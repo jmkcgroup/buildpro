@@ -1,0 +1,170 @@
+// Shared TypeScript types. Har module ke types yahan add honge.
+export type Status = "completed" | "in-progress" | "at-risk" | "delayed";
+
+export type KpiIcon = "projects" | "sites" | "progress" | "issues" | "critical";
+
+export type Kpi = {
+  id: string;
+  label: string;
+  value: string;
+  icon: KpiIcon;
+  href: string;
+  trend: {
+    text: string;         // "2 this month"
+    direction: "up" | "down";
+    good: boolean;        // green (true) ya red (false)
+  };
+  history: number[];      // pichhle 6 mahine (sparkline)
+  highlight?: boolean;    // critical card ko laal highlight
+};
+
+export type HealthSlice = {
+  key: Health;
+  label: string;
+  value: number;          // projects count
+  color: string;          // CSS color / variable
+};
+
+export type Health = "on-track" | "at-risk" | "delayed";
+
+export type SiteSummary = {
+  id: string;
+  name: string;
+  area: string;
+  stage: string;
+  progress: number;
+  health: Health;
+  lat: number;
+  lng: number;
+};
+
+export type Project = SiteSummary & {
+  stageProgress: number;  // current stage kitni poori hui (%)
+  manager: string;
+  budgetCr: number;       // budget (crore)
+  startDate: string;      // ISO "2026-04-01"
+  targetDate: string;
+  openIssues: number;
+  sites: number;
+  contractors: number;
+};
+
+export type StageStatus = "completed" | "in-progress" | "pending";
+
+export type ProjectStage = {
+  name: string;
+  color: string;
+  status: StageStatus;
+  progress: number;       // 0-100
+  plannedStart: string;   // ISO date
+  plannedEnd: string;
+  startFraction: number;  // project timeline par position (0-1), Gantt ke liye
+  endFraction: number;
+  activities: { name: string; done: boolean }[];
+  schedule: { text: string; tone: "success" | "warning" | "danger" | "muted" };
+};
+
+export type Priority = "critical" | "high" | "medium" | "low";
+
+export type IssueStatus = "open" | "in-progress" | "resolved" | "closed";
+
+export type Issue = {
+  id: string;             // "IR-1042"
+  projectId: string;
+  projectName: string;
+  title: string;
+  stage: string;
+  location: string;       // "Block A, 5th floor"
+  priority: Priority;
+  status: IssueStatus;
+  assignedTo: string;     // contractor
+  raisedBy: string;
+  raisedOn: string;       // ISO date
+  resolvedOn?: string;
+  closedOn?: string;
+};
+
+export type IssueStep = {
+  label: string;
+  done: boolean;
+  date?: string;
+  by?: string;
+  note?: string;
+};
+
+export type ChecklistStatus = "pending" | "in-progress" | "approved" | "rejected";
+
+export type Checklist = {
+  id: string;             // "CL-301"
+  projectId: string;
+  projectName: string;
+  title: string;
+  type: "safety" | "quality";
+  stage: string;
+  location: string;
+  items: { text: string; result: "ok" | "not-ok" | "pending" }[];
+  status: ChecklistStatus;
+  submittedBy: string;
+  submittedOn: string;    // ISO date
+  remarks?: string;
+};
+
+export type Contractor = {
+  id: string;
+  name: string;
+  trade: string;
+  rating: number;         // 1-5
+  phone: string;
+};
+
+// Contractor kis project par kaam kar raha hai
+export type Assignment = {
+  projectId: string;
+  contractorId: string;
+  behindSchedule: boolean;
+};
+
+export type AttendanceStatus = "present" | "late" | "absent";
+
+export type Worker = {
+  id: string;             // "W-10234"
+  name: string;
+  projectId: string;
+  contractorId: string;
+  skill: "Skilled" | "Semi-skilled" | "Helper";
+  status: AttendanceStatus;
+  inTime?: string;        // "08:05"
+  outTime?: string;
+  wage: number;           // aaj ki wage (absent = 0)
+  kyc: "verified" | "pending";
+};
+
+export type ReplacementRequest = {
+  id: string;
+  projectId: string;
+  contractorId: string;
+  workerName: string;
+  reason: string;
+  raisedOn: string;       // ISO date
+};
+
+export type TeamMember = { name: string; role: string };
+
+export type KeyAlert = {
+  id: string;
+  count: number;
+  text: string;
+  severity: "danger" | "warning" | "info";
+  icon: "critical" | "checklist" | "contractor" | "worker";
+  href: string;
+};
+
+export type IssuePriority = { label: string; count: number; color: string };
+
+export type WeeklyIssues = { week: string; raised: number; closed: number };
+
+export type StageCount = {
+  stage: string;
+  sites: number;
+  color: string;
+};

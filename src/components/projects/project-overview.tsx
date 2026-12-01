@@ -1,0 +1,202 @@
+import Link from "next/link";
+import { ArrowRight, Check, ChevronRight, CircleAlert, ClipboardList, Flag, Handshake, HardHat } from "lucide-react";
+import type { Project } from "@/types";
+import { getProjectStages, getProjectStats, getProjectTeam } from "@/data/project-details";
+import { getRecentIssues } from "@/data/issues";
+import { priorityMeta } from "@/lib/health";
+import { daysAgoText, formatDate } from "@/lib/stages";
+import { cn } from "@/lib/utils";
+import { Card, CardTitle } from "@/components/ui/card";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { initials } from "./project-card";
+
+export function ProjectOverview({ project }: { project: Project }) {
+  const base = `/projects/${project.id}`;
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-3">
+      <div className="space-y-5 lg:col-span-2">
+        <StageProgress project={project} base={base} />
+        <RecentIssues project={project} base={base} />
+      </div>
+      <div className="space-y-5">
+        <QuickStats project={project} base={base} />
+        <NextMilestone project={project} />
+        <ProjectTeam project={project} />
+      </div>
+    </div>
+  );
+}
+
+function viewLink(href: string, label = "View all") {
+  return (
+    <Link href={href} className="text-xs font-medium text-primary hover:underline">
+      {label}
+    </Link>
+  );
+}
+
+// Horizontal stage timeline
+function StageProgress({ project, base }: { project: Project; base: string }) {
+  const stages = getProjectStages(project);
+
+  return (
+    <Card>
+      <CardTitle title="Stage Progress" action={viewLink(`${base}/stages`, "Stage details")} />
+      <ol className="grid grid-cols-5">
+        {stages.map((s, i) => (
+          <li key={s.name} className="relative flex flex-col items-center text-center">
+            {/* Connector line */}
+            {i > 0 && (
+              <span
+                className="absolute right-1/2 top-5 h-0.5 w-full -translate-y-1/2"
+                style={{ background: s.status === "pending" ? "var(--border)" : stages[i - 1].color }}
+              />
+            )}
+            <span className="relative z-10">
+              {s.status === "completed" ? (
+                <span className="flex h-10 w-10 items-center justify-center rounded-full text-white" style={{ background: s.color }}>
+                  <Check size={18} strokeWidth={3} />
+                </span>
+              ) : s.status === "in-progress" ? (
+                <span className="block rounded-full bg-surface" style={{ color: s.color }}>
+                  <ProgressRing value={s.progress} size={40} stroke={4} />
+                </span>
+              ) : (
+                <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-dashed border-border bg-surface text-xs text-muted">
+                  {i + 1}
+                </span>
+              )}
+            </span>
+            <span className={cn("mt-2 text-xs font-medium", s.status === "pending" && "text-muted")}>{s.name}</span>
+            <span className="text-[11px] text-muted">
+              {s.status === "completed" ? "Completed" : s.status === "in-progress" ? "In progress" : "Pending"}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+function RecentIssues({ project, base }: { project: Project; base: string }) {
+  const issues = getRecentIssues(project);
+
+  return (
+    <Card>
+      <CardTitle title="Recent Issues" action={viewLink(`${base}/issues`)} />
+      <ul className="divide-y divide-border">
+        {issues.map((issue) => {
+          const pr = priorityMeta[issue.priority];
+          return (
+            <li key={issue.id}>
+              <Link href={`${base}/issues`} className="group flex items-center gap-3 py-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted">
+                  <CircleAlert size={16} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium group-hover:text-primary">{issue.title}</span>
+                  <span className="block truncate text-xs text-muted">
+                    {issue.location} · {issue.stage} · Raised by {issue.raisedBy}
+                  </span>
+                </span>
+                <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", pr.badge)}>{pr.label}</span>
+                <span className="hidden w-20 shrink-0 text-right text-xs text-muted sm:block">{daysAgoText(issue.raisedOn)}</span>
+                <ChevronRight size={16} className="shrink-0 text-muted" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+function QuickStats({ project, base }: { project: Project; base: string }) {
+  const s = getProjectStats(project);
+  const tiles = [
+    { label: "Open issues", value: s.openIssues, icon: CircleAlert, href: `${base}/issues`, tone: "bg-danger/10 text-danger" },
+    { label: "Checklists pending", value: s.checklistPending, icon: ClipboardList, href: `${base}/checklist`, tone: "bg-warning/10 text-warning" },
+    { label: "Workers today", value: s.workersToday, icon: HardHat, href: `${base}/workforce`, tone: "bg-info/10 text-info" },
+    { label: "Contractors", value: s.contractors, icon: Handshake, href: `${base}/workforce`, tone: "bg-primary-soft text-primary" },
+  ];
+
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {tiles.map((t) => (
+        <Link
+          key={t.label}
+          href={t.href}
+          className="rounded-2xl border border-border bg-surface p-4 transition-all hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", t.tone)}>
+            <t.icon size={16} />
+          </span>
+          <p className="mt-3 text-2xl font-semibold">{t.value}</p>
+          <p className="text-xs text-muted">{t.label}</p>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function NextMilestone({ project }: { project: Project }) {
+  const stages = getProjectStages(project);
+  const idx = stages.findIndex((s) => s.status === "in-progress");
+  const current = stages[idx];
+  const next = stages[idx + 1];
+
+  return (
+    <Card>
+      <CardTitle title="Next Milestone" />
+      <div className="flex gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style={{ background: `${current.color}20`, color: current.color }}>
+          <Flag size={16} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium">{current.name} completion</p>
+          <p className="text-xs text-muted">Planned by {formatDate(current.plannedEnd)}</p>
+          <div className="mt-2 flex items-center gap-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
+              <div className="h-full rounded-full" style={{ width: `${current.progress}%`, background: current.color }} />
+            </div>
+            <span className="text-xs font-semibold">{current.progress}%</span>
+          </div>
+        </div>
+      </div>
+      <p className="mt-4 flex items-center gap-1.5 border-t border-border pt-3 text-xs text-muted">
+        {next ? (
+          <>
+            Up next <ArrowRight size={12} />
+            <span className="font-medium text-foreground">{next.name}</span>
+          </>
+        ) : (
+          "Final stage: project handover"
+        )}
+      </p>
+    </Card>
+  );
+}
+
+function ProjectTeam({ project }: { project: Project }) {
+  const team = getProjectTeam(project);
+
+  return (
+    <Card>
+      <CardTitle title="Project Team" />
+      <ul className="space-y-3">
+        {team.map((m) => (
+          <li key={m.role} className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
+              {initials(m.name)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{m.name}</p>
+              <p className="text-xs text-muted">{m.role}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
