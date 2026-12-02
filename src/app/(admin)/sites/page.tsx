@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/page-header";
-import { ComingSoon } from "@/components/ui/coming-soon";
+import { notFound } from "next/navigation";
 
-export const metadata: Metadata = { title: "Sites & Stages" };
-
-export default function SitesPage() {
-  return (
-    <>
-      <PageHeader title="Sites & Stages" description="Every site and the construction stage it is in." />
-      <ComingSoon step="Step 4" features={["Sites list","Stage timeline","Stage-wise board"]} />
-    </>
-  );
+// Page abhi bana nahi hai -> 404 dikhao.
+export default function Page() {
+  notFound();
 }

@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/page-header";
-import { ComingSoon } from "@/components/ui/coming-soon";
+import { notFound } from "next/navigation";
 
-export const metadata: Metadata = { title: "Settings" };
-
-export default function SettingsPage() {
-  return (
-    <>
-      <PageHeader title="Settings" description="Profile, company and notification preferences." />
-      <ComingSoon step="Step 11" features={["My profile","Company details","Notification preferences"]} />
-    </>
-  );
+// Page abhi bana nahi hai -> 404 dikhao.
+export default function Page() {
+  notFound();
 }

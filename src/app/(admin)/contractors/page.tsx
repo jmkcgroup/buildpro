@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/page-header";
-import { ComingSoon } from "@/components/ui/coming-soon";
+import { notFound } from "next/navigation";
 
-export const metadata: Metadata = { title: "Contracts & Contractors" };
-
-export default function ContractorsPage() {
-  return (
-    <>
-      <PageHeader title="Contracts & Contractors" description="Contractors, work orders and delays." />
-      <ComingSoon step="Step 5" features={["Contractors list","Contractor detail","Work orders"]} />
-    </>
-  );
+// Page abhi bana nahi hai -> 404 dikhao.
+export default function Page() {
+  notFound();
 }

@@ -1,5 +1,6 @@
-import { ComingSoon } from "@/components/ui/coming-soon";
+import { notFound } from "next/navigation";
 
-export default function ProjectReportPage() {
-  return <ComingSoon step="Step 3H" features={["Progress by stage","Issue trend","Cost vs budget"]} />;
+// Page abhi bana nahi hai -> 404 dikhao.
+export default function Page() {
+  notFound();
 }

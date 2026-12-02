@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/page-header";
-import { ComingSoon } from "@/components/ui/coming-soon";
+import { notFound } from "next/navigation";
 
-export const metadata: Metadata = { title: "Safety & Quality" };
-
-export default function SafetyQualityPage() {
-  return (
-    <>
-      <PageHeader title="Safety & Quality" description="Safety and quality checklists and observations." />
-      <ComingSoon step="Step 7" features={["Safety checklists","Quality checklists","Checklist detail","Observations"]} />
-    </>
-  );
+// Page abhi bana nahi hai -> 404 dikhao.
+export default function Page() {
+  notFound();
 }

@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/page-header";
-import { ComingSoon } from "@/components/ui/coming-soon";
+import { notFound } from "next/navigation";
 
-export const metadata: Metadata = { title: "Workforce & Gate Pass" };
-
-export default function WorkforcePage() {
-  return (
-    <>
-      <PageHeader title="Workforce & Gate Pass" description="Workers, attendance, gate entries and wages." />
-      <ComingSoon step="Step 8" features={["Workers (KYC)","Daily attendance + wages","Gate in/out log","Replacement requests"]} />
-    </>
-  );
+// Page abhi bana nahi hai -> 404 dikhao.
+export default function Page() {
+  notFound();
 }
