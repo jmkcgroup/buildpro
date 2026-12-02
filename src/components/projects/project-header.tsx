@@ -26,10 +26,10 @@ export function ProjectHeader({ project: p }: { project: Project }) {
     <div className="overflow-hidden rounded-2xl border border-border bg-surface">
       {/* Cover band */}
       <div className="flex h-20 items-start justify-between px-5 pt-4" style={{ background: `linear-gradient(135deg, ${color}45, ${color}10)` }}>
-        <Link href="/projects" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground">
+        <Link href="/projects" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground print:invisible">
           <ArrowLeft size={14} /> All projects
         </Link>
-        <Link href={`/projects/${p.id}/edit`} className={cn(buttonStyles("outline"), "h-8 text-xs")}>
+        <Link href={`/projects/${p.id}/edit`} className={cn(buttonStyles("outline"), "h-8 text-xs print:hidden")}>
           <Pencil size={14} /> Edit
         </Link>
       </div>

@@ -98,7 +98,13 @@ export const issuePriority: IssuePriority[] = [
   { label: "Low", count: openCount("low"), color: "var(--info)" },
 ];
 
-export const avgResolution = { days: 2.6, changeDays: 0.4, faster: true };
+// Closed issues ka average (raised -> closed). changeDays abhi dummy hai.
+const closedIssues = issues.filter((i) => i.closedOn);
+export const avgResolution = {
+  days: Math.round((closedIssues.reduce((s, i) => s + daysBetween(i.raisedOn, i.closedOn!), 0) / closedIssues.length) * 10) / 10,
+  changeDays: 0.4,
+  faster: true,
+};
 
 export const weeklyIssues: WeeklyIssues[] = [
   { week: "W1", raised: 18, closed: 14 },

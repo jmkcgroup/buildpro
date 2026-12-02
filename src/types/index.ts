@@ -49,6 +49,23 @@ export type Project = SiteSummary & {
   contractors: number;
 };
 
+// Project ke andar ek block/tower (Sites & Stages page)
+export type Site = {
+  id: string;             // "riverside-a"
+  name: string;           // "Block A"
+  projectId: string;
+  projectName: string;
+  area: string;
+  stage: string;
+  stageProgress: number;
+  progress: number;
+  health: Health;
+  engineer: string;
+  workersToday: number;
+  openIssues: number;
+  stages: Pick<ProjectStage, "name" | "color" | "status" | "progress" | "plannedEnd">[];
+};
+
 export type StageStatus = "completed" | "in-progress" | "pending";
 
 export type ProjectStage = {

@@ -19,7 +19,7 @@ export function ProjectTabs({ projectId, openIssues }: { projectId: string; open
   const base = `/projects/${projectId}`;
 
   return (
-    <nav className="-mb-px flex gap-1 overflow-x-auto border-b border-border">
+    <nav className="-mb-px flex gap-1 overflow-x-auto border-b border-border print:hidden">
       {tabs.map((t) => {
         const href = t.slug ? `${base}/${t.slug}` : base;
         const active = t.slug ? pathname.startsWith(href) : pathname === base;
