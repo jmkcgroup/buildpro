@@ -11,7 +11,7 @@ import { ProgressRing } from "@/components/ui/progress-ring";
 import { initials } from "./project-card";
 
 export function ProjectOverview({ project }: { project: Project }) {
-  const base = `/projects/${project.id}`;
+  const base = `/sites/${project.id}`;
 
   return (
     <div className="grid gap-5 lg:grid-cols-3">
@@ -171,7 +171,7 @@ function NextMilestone({ project }: { project: Project }) {
             <span className="font-medium text-foreground">{next.name}</span>
           </>
         ) : (
-          "Final stage: project handover"
+          "Final stage: site handover"
         )}
       </p>
     </Card>
@@ -183,7 +183,7 @@ function ProjectTeam({ project }: { project: Project }) {
 
   return (
     <Card>
-      <CardTitle title="Project Team" />
+      <CardTitle title="Site Team" />
       <ul className="space-y-3">
         {team.map((m) => (
           <li key={m.role} className="flex items-center gap-3">

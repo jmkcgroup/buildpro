@@ -11,8 +11,8 @@ export function DashboardActions() {
       <button onClick={() => window.print()} className={buttonStyles("outline")}>
         <Download size={16} /> Export report
       </button>
-      <Link href="/projects/new" className={buttonStyles("primary")}>
-        <Plus size={16} /> New Project
+      <Link href="/sites/new" className={buttonStyles("primary")}>
+        <Plus size={16} /> New Site
       </Link>
     </div>
   );

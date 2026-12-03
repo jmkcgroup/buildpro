@@ -98,7 +98,7 @@ const safety = ["Pooja Bhosale", "Arjun Rao", "Kavita More"];
 export function getProjectTeam(p: Project): TeamMember[] {
   const i = projects.findIndex((x) => x.id === p.id);
   return [
-    { name: p.manager, role: "Project Manager" },
+    { name: p.manager, role: "Site Manager" },
     { name: engineers[i % engineers.length], role: "Senior Engineer" },
     { name: supervisors[i % supervisors.length], role: "Site Supervisor" },
     { name: safety[i % safety.length], role: "Safety Officer" },

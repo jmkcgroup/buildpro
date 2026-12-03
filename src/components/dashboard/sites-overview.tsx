@@ -44,7 +44,7 @@ export function SitesOverview() {
     <Card className="p-0">
       <div className="px-5 pt-5">
         <CardTitle
-          title="Project Sites"
+          title="Sites"
           action={
             <Link href="/sites" className="text-xs font-medium text-primary hover:underline">
               View all sites

@@ -28,7 +28,7 @@ export function ProjectsTable({
       <table className="w-full min-w-[820px] text-sm">
         <thead className="border-b border-border bg-surface-muted text-left text-xs text-muted">
           <tr>
-            <SortHeader label="Project" k="name" {...sortProps} />
+            <SortHeader label="Site" k="name" {...sortProps} />
             <th className="px-4 py-3 font-medium">Stage</th>
             <SortHeader label="Progress" k="progress" {...sortProps} />
             <th className="px-4 py-3 font-medium">Health</th>
@@ -44,7 +44,7 @@ export function ProjectsTable({
             return (
               <tr
                 key={p.id}
-                onClick={() => router.push(`/projects/${p.id}`)}
+                onClick={() => router.push(`/sites/${p.id}`)}
                 className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-muted"
               >
                 <td className="px-4 py-3">

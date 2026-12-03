@@ -1,15 +1,19 @@
+"use client";
+
 import { DoorOpen, HardHat, Star, UserRoundX, UserX } from "lucide-react";
 import type { Project } from "@/types";
-import { getAssignmentsByProject, getContractor } from "@/data/contractors";
+import { contractors, getAssignmentsByProject, getContractor } from "@/data/contractors";
 import { gateActivity, gateEntriesFor, getReplacementsByProject, getWorkersByProject } from "@/data/workforce";
 import { daysAgoText } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
+import { useSiteItems } from "@/lib/site-store";
+import { AddButton } from "@/components/projects/add-menu";
 import { GateActivity } from "./gate-activity";
 import { AttendanceTable } from "./attendance-table";
 
 export function ProjectWorkforce({ project }: { project: Project }) {
-  const workers = getWorkersByProject(project.id);
+  const workers = useSiteItems("workforce", project.id, getWorkersByProject(project.id));
   const assignments = getAssignmentsByProject(project.id);
   const replacements = getReplacementsByProject(project.id);
 
@@ -17,7 +21,7 @@ export function ProjectWorkforce({ project }: { project: Project }) {
   const late = workers.filter((w) => w.status === "late").length;
   const absent = workers.length - present.length;
   const gate = gateEntriesFor(project.id);
-  const contractorNames = Object.fromEntries(assignments.map((a) => [a.contractorId, getContractor(a.contractorId).name]));
+  const contractorNames = Object.fromEntries(contractors.map((c) => [c.id, c.name]));
 
   const tiles = [
     { label: "Present today", value: present.length, sub: `${late} came late`, icon: HardHat, tone: "bg-success/10 text-success" },
@@ -28,6 +32,8 @@ export function ProjectWorkforce({ project }: { project: Project }) {
 
   return (
     <div className="space-y-5">
+      <div className="flex justify-end"><AddButton project={project} kind="workforce" /></div>
+
       {/* Tiles */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((t) => (
@@ -74,7 +80,7 @@ export function ProjectWorkforce({ project }: { project: Project }) {
       {/* Contractors */}
       <Card className="p-0">
         <div className="px-5 pt-5">
-          <CardTitle title="Contractors on this Project" action={<span className="text-xs text-muted">{assignments.length} contractors</span>} />
+          <CardTitle title="Contractors on this Site" action={<span className="text-xs text-muted">{assignments.length} contractors</span>} />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">

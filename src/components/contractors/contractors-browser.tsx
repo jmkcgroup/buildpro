@@ -106,7 +106,7 @@ export function ContractorsBrowser({ contractors, contracts, projectNames }: Pro
                       <span className="flex items-center gap-1 text-sm font-medium"><Star size={14} className="fill-amber-400 text-amber-400" />{c.rating.toFixed(1)}</span>
                     </div>
                     <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                      {[["Projects", c.projects.length], ["Workers", c.workersToday], ["Open issues", c.openIssues]].map(([l, v]) => (
+                      {[["Sites", c.projects.length], ["Workers", c.workersToday], ["Open issues", c.openIssues]].map(([l, v]) => (
                         <div key={l} className="rounded-lg bg-surface-muted py-2">
                           <p className="text-base font-semibold">{v}</p>
                           <p className="text-[11px] text-muted">{l}</p>
@@ -114,7 +114,7 @@ export function ContractorsBrowser({ contractors, contracts, projectNames }: Pro
                       ))}
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {behind > 0 && <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning">Behind on {behind} project{behind > 1 && "s"}</span>}
+                      {behind > 0 && <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning">Behind on {behind} site{behind > 1 && "s"}</span>}
                       {c.contracts.map((k) => (
                         <span key={k.id} className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", contractStatusMeta[k.status].badge)}>{k.type}</span>
                       ))}

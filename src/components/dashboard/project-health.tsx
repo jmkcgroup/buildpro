@@ -18,7 +18,7 @@ export function ProjectHealth() {
   return (
     <Card className="flex flex-col">
       <CardTitle
-        title="Project Health"
+        title="Site Health"
         action={<span className="text-xs text-muted">{total} active projects</span>}
       />
 
@@ -56,7 +56,7 @@ export function ProjectHealth() {
 
       {/* Needs attention callout */}
       <Link
-        href="/projects"
+        href="/sites"
         className="group mt-5 flex items-center gap-3 rounded-xl bg-danger/5 p-3 transition-colors hover:bg-danger/10"
       >
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-danger/10 text-danger">

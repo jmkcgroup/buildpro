@@ -40,7 +40,7 @@ export function ContractorDrawer({ contractor: c, projectNames, onClose }: { con
           </div>
 
           <dl className="grid grid-cols-3 gap-2 text-center">
-            {[["Projects", c.projects.length], ["Workers today", c.workersToday], ["Open issues", c.openIssues]].map(([l, v]) => (
+            {[["Sites", c.projects.length], ["Workers today", c.workersToday], ["Open issues", c.openIssues]].map(([l, v]) => (
               <div key={l} className="rounded-xl bg-surface-muted p-3">
                 <dd className="text-lg font-semibold">{v}</dd>
                 <dt className="text-[11px] text-muted">{l}</dt>
@@ -49,11 +49,11 @@ export function ContractorDrawer({ contractor: c, projectNames, onClose }: { con
           </dl>
 
           <div>
-            <p className="mb-2 text-sm font-semibold">Assigned projects</p>
+            <p className="mb-2 text-sm font-semibold">Assigned sites</p>
             <ul className="divide-y divide-border rounded-xl border border-border">
               {c.projects.map((p) => (
                 <li key={p.id}>
-                  <Link href={`/projects/${p.id}`} className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-surface-muted">
+                  <Link href={`/sites/${p.id}`} className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-surface-muted">
                     <span className="flex-1">{p.name}</span>
                     <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", p.behind ? "bg-warning/10 text-warning" : "bg-success/10 text-success")}>
                       {p.behind ? "Behind schedule" : "On schedule"}

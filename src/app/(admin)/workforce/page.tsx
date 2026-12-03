@@ -58,7 +58,7 @@ export default function WorkforcePage() {
           <GateActivity data={gateActivity(workers)} className="lg:col-span-2" />
 
           <Card>
-            <CardTitle title="Attendance by project" />
+            <CardTitle title="Attendance by site" />
             <ul className="space-y-3">
               {byProject.map((r) => (
                 <li key={r.id} className="text-sm">

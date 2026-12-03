@@ -22,7 +22,7 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => v
   const canResolve = issue.status === "open" || issue.status === "in-progress";
 
   const details = [
-    ["Project", issue.projectName],
+    ["Site", issue.projectName],
     ["Stage", issue.stage],
     ["Assigned to", issue.assignedTo],
     ["Raised by", issue.raisedBy],

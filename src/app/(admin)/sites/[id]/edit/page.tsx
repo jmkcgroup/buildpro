@@ -3,7 +3,7 @@ import { getProject, projects } from "@/data/projects";
 import { contractors, getAssignmentsByProject } from "@/data/contractors";
 import { ProjectForm } from "@/components/projects/project-form";
 
-export default async function EditProjectPage({ params }: PageProps<"/projects/[id]/edit">) {
+export default async function EditProjectPage({ params }: PageProps<"/sites/[id]/edit">) {
   const { id } = await params;
   const project = getProject(id);
   if (!project) notFound();
@@ -12,7 +12,7 @@ export default async function EditProjectPage({ params }: PageProps<"/projects/[
 
   return (
     <div className="max-w-4xl">
-      <h2 className="mb-4 text-lg font-semibold">Edit project</h2>
+      <h2 className="mb-4 text-lg font-semibold">Edit site</h2>
       <ProjectForm
         project={project}
         managers={managers}

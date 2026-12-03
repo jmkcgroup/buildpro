@@ -8,13 +8,14 @@ import { buttonStyles } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { initials } from "./project-card";
 import { DaysLeft } from "./days-left";
+import { AddMenu } from "./add-menu";
 
 export function ProjectHeader({ project: p }: { project: Project }) {
   const health = healthMeta[p.health];
   const color = stageColor(p.stage);
 
   const facts = [
-    { icon: UserRound, label: "Project Manager", value: p.manager },
+    { icon: UserRound, label: "Site Manager", value: p.manager },
     { icon: CalendarDays, label: "Timeline", value: `${formatDate(p.startDate)} → ${formatDate(p.targetDate)}` },
     { icon: Hourglass, label: "Remaining", value: <DaysLeft targetDate={p.targetDate} /> },
     { icon: IndianRupee, label: "Budget", value: `₹${p.budgetCr} Cr` },
@@ -23,15 +24,18 @@ export function ProjectHeader({ project: p }: { project: Project }) {
   ];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+    <div className="relative z-10 rounded-2xl border border-border bg-surface">
       {/* Cover band */}
-      <div className="flex h-20 items-start justify-between px-5 pt-4" style={{ background: `linear-gradient(135deg, ${color}45, ${color}10)` }}>
-        <Link href="/projects" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground print:invisible">
-          <ArrowLeft size={14} /> All projects
+      <div className="flex h-20 items-start justify-between rounded-t-2xl px-5 pt-4" style={{ background: `linear-gradient(135deg, ${color}45, ${color}10)` }}>
+        <Link href="/sites" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground print:invisible">
+          <ArrowLeft size={14} /> All sites
         </Link>
-        <Link href={`/projects/${p.id}/edit`} className={cn(buttonStyles("outline"), "h-8 text-xs print:hidden")}>
-          <Pencil size={14} /> Edit
-        </Link>
+        <div className="flex gap-2">
+          <Link href={`/sites/${p.id}/edit`} className={cn(buttonStyles("outline"), "h-8 text-xs print:hidden")}>
+            <Pencil size={14} /> Edit
+          </Link>
+          <AddMenu project={p} />
+        </div>
       </div>
 
       <div className="px-5 pb-5">

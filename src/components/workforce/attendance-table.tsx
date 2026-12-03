@@ -70,9 +70,9 @@ export function AttendanceTable({
               setLimit(PAGE);
             }}
             className={selectClass}
-            aria-label="Filter by project"
+            aria-label="Filter by site"
           >
-            <option value="all">All projects</option>
+            <option value="all">All sites</option>
             {projectOptions.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}

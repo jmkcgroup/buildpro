@@ -15,7 +15,7 @@ export function ProjectCard({ project: p }: { project: Project }) {
 
   return (
     <Link
-      href={`/projects/${p.id}`}
+      href={`/sites/${p.id}`}
       className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all hover:-translate-y-0.5 hover:shadow-lg"
     >
       {/* Cover: stage color gradient + initials */}
@@ -60,7 +60,7 @@ export function ProjectCard({ project: p }: { project: Project }) {
           <span className={cn("flex items-center gap-1", p.openIssues >= 8 && "text-danger")} title="Open issues">
             <CircleAlert size={13} className="shrink-0" /> {p.openIssues} issues
           </span>
-          <span className="flex items-center gap-1" title="Project manager">
+          <span className="flex items-center gap-1" title="Site manager">
             <UserRound size={13} className="shrink-0" /> <span className="truncate">{p.manager.split(" ")[0]}</span>
           </span>
         </div>

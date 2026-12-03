@@ -8,13 +8,13 @@ export function generateStaticParams() {
   return projects.map((p) => ({ id: p.id }));
 }
 
-export async function generateMetadata({ params }: LayoutProps<"/projects/[id]">): Promise<Metadata> {
+export async function generateMetadata({ params }: LayoutProps<"/sites/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: getProject(id)?.name ?? "Project" };
+  return { title: getProject(id)?.name ?? "Site" };
 }
 
 // Project detail ka frame: header + tabs. Har tab ka content niche children mein.
-export default async function ProjectLayout({ children, params }: LayoutProps<"/projects/[id]">) {
+export default async function ProjectLayout({ children, params }: LayoutProps<"/sites/[id]">) {
   const { id } = await params;
   const project = getProject(id);
   if (!project) notFound();

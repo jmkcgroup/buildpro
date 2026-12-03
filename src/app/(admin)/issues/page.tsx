@@ -48,7 +48,7 @@ export default function IssuesPage() {
 
   return (
     <>
-      <PageHeader title="Issues & Resolution" description="Track every site issue across all projects, from raised to closed." />
+      <PageHeader title="Issues & Resolution" description="Track every site issue across all sites, from raised to closed." />
 
       <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((s) => (
@@ -69,7 +69,7 @@ export default function IssuesPage() {
         <IssueList issues={issues} showProject projectOptions={projects.map((p) => ({ id: p.id, name: p.name }))} />
         <div className="space-y-6">
           <Card>
-            <CardTitle title="Active issues by project" />
+            <CardTitle title="Active issues by site" />
             <BarList rows={topBy("projectName", 6)} color="var(--warning)" />
           </Card>
           <Card>

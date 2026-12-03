@@ -66,7 +66,7 @@ export default function SafetyQualityPage() {
           </Card>
 
           <Card>
-            <CardTitle title="Pending approval by project" />
+            <CardTitle title="Pending approval by site" />
             <ul className="space-y-2 text-sm">
               {pendingByProject.map((r) => (
                 <li key={r.name} className="flex items-center justify-between">

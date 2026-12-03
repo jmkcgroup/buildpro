@@ -29,7 +29,7 @@ export function Greeting() {
       <h1 className="text-2xl font-semibold tracking-tight">
         {greeting}, {firstName} 👋
       </h1>
-      <p className="mt-1 h-5 text-sm text-muted">{today && `${today} · Here's what's happening across your projects.`}</p>
+      <p className="mt-1 h-5 text-sm text-muted">{today && `${today} · Here's what's happening across your sites.`}</p>
     </div>
   );
 }

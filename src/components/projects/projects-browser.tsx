@@ -57,7 +57,7 @@ export function ProjectsBrowser() {
   }
 
   const summary: { key: Health | "all"; label: string; count: number; dot?: string }[] = [
-    { key: "all", label: "All projects", count: projects.length },
+    { key: "all", label: "All sites", count: projects.length },
     ...(Object.keys(healthMeta) as Health[]).map((h) => ({
       key: h,
       label: healthMeta[h].label,
@@ -95,7 +95,7 @@ export function ProjectsBrowser() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by project or area…"
+            placeholder="Search by site or area…"
             className={cn(selectClass, "w-full pl-9")}
           />
         </div>
@@ -113,7 +113,7 @@ export function ProjectsBrowser() {
               setSort({ key, dir });
             }}
             className={selectClass}
-            aria-label="Sort projects"
+            aria-label="Sort sites"
           >
             {sortOptions.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
@@ -138,14 +138,14 @@ export function ProjectsBrowser() {
       </div>
 
       <p className="text-xs text-muted">
-        Showing <span className="font-semibold text-foreground">{visible.length}</span> of {projects.length} projects
+        Showing <span className="font-semibold text-foreground">{visible.length}</span> of {projects.length} sites
       </p>
 
       {/* Results */}
       {visible.length === 0 ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-surface py-14 text-center">
           <SearchX size={28} className="text-muted" />
-          <p className="mt-3 font-medium">No projects match your filters</p>
+          <p className="mt-3 font-medium">No sites match your filters</p>
           <p className="mt-1 text-sm text-muted">Try a different search or clear the filters.</p>
           <button onClick={clearFilters} className={cn(buttonStyles("outline"), "mt-4")}>Clear filters</button>
         </div>

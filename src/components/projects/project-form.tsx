@@ -38,14 +38,14 @@ function Field({ label, error, children, className }: { label: string; error?: s
 
 function validate(v: Values) {
   const e: Partial<Record<keyof Values, string>> = {};
-  if (!v.name.trim()) e.name = "Project name is required";
+  if (!v.name.trim()) e.name = "Site name is required";
   if (!v.area.trim()) e.area = "Area is required";
   if (!v.startDate) e.startDate = "Start date is required";
   if (!v.targetDate) e.targetDate = "Target date is required";
   else if (v.startDate && v.targetDate <= v.startDate) e.targetDate = "Target date must be after start date";
   if (!(Number(v.budgetCr) > 0)) e.budgetCr = "Enter a budget greater than 0";
   if (!(Number(v.sites) >= 1)) e.sites = "At least 1 site";
-  if (!v.manager) e.manager = "Select a project manager";
+  if (!v.manager) e.manager = "Select a site manager";
   if (v.contractorIds.length === 0) e.contractorIds = "Select at least one contractor";
   return e;
 }
@@ -92,14 +92,14 @@ export function ProjectForm({
     setSaved(Object.keys(found).length === 0);
   }
 
-  const backHref = project ? `/projects/${project.id}` : "/projects";
+  const backHref = project ? `/sites/${project.id}` : "/sites";
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
       <Card>
-        <CardTitle title="Project details" />
+        <CardTitle title="Site details" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Project name" error={errors.name}>
+          <Field label="Site name" error={errors.name}>
             <input value={values.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Riverside Residency" className={inputClass} />
           </Field>
           <Field label="Area (Pune)" error={errors.area}>
@@ -135,7 +135,7 @@ export function ProjectForm({
 
       <Card>
         <CardTitle title="Team & contractors" />
-        <Field label="Project manager" error={errors.manager} className="sm:max-w-sm">
+        <Field label="Site manager" error={errors.manager} className="sm:max-w-sm">
           <select value={values.manager} onChange={(e) => set("manager", e.target.value)} className={inputClass}>
             <option value="">Select manager…</option>
             {managers.map((m) => (
@@ -181,7 +181,7 @@ export function ProjectForm({
         )}
         <Link href={backHref} className={buttonStyles("outline")}>Cancel</Link>
         <button type="submit" className={buttonStyles("primary")}>
-          <Save size={16} /> {project ? "Save changes" : "Create project"}
+          <Save size={16} /> {project ? "Save changes" : "Create site"}
         </button>
       </div>
     </form>

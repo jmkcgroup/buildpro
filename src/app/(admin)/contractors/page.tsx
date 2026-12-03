@@ -11,7 +11,7 @@ export default function ContractorsPage() {
 
   return (
     <>
-      <PageHeader title="Contracts & Contractors" description="Contractor performance, project assignments and contracts." />
+      <PageHeader title="Contracts & Contractors" description="Contractor performance, site assignments and contracts." />
       <ContractorsBrowser contractors={getContractorSummaries()} contracts={contracts} projectNames={projectNames} />
     </>
   );

@@ -1,15 +1,25 @@
 import type { Metadata } from "next";
-import { sites } from "@/data/sites";
+import Link from "next/link";
+import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
-import { SitesBrowser } from "@/components/sites/sites-browser";
+import { buttonStyles } from "@/components/ui/button";
+import { ProjectsBrowser } from "@/components/projects/projects-browser";
 
-export const metadata: Metadata = { title: "Sites & Stages" };
+export const metadata: Metadata = { title: "Sites" };
 
-export default function SitesPage() {
+export default function ProjectsPage() {
   return (
     <>
-      <PageHeader title="Sites & Stages" description="Every block across all projects, grouped by construction stage." />
-      <SitesBrowser sites={sites} />
+      <PageHeader
+        title="Sites"
+        description="All construction sites, their stage, progress and health."
+        actions={
+          <Link href="/sites/new" className={buttonStyles("primary")}>
+            <Plus size={16} /> New Site
+          </Link>
+        }
+      />
+      <ProjectsBrowser />
     </>
   );
 }

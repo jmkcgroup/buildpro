@@ -13,11 +13,11 @@ import { getProject } from "@/data/projects";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { CommandPalette } from "./command-palette";
 
-// "/projects/riverside/..." -> ["Riverside Residency"]
+// "/sites/riverside/..." -> ["Riverside Residency"]
 function projectCrumb(pathname: string): string[] {
-  const id = pathname.match(/^\/projects\/([^/]+)/)?.[1];
+  const id = pathname.match(/^\/sites\/([^/]+)/)?.[1];
   if (!id) return [];
-  if (id === "new") return ["New Project"];
+  if (id === "new") return ["New Site"];
   const project = getProject(id);
   return project ? [project.name] : [];
 }

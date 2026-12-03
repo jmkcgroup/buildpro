@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, ChartColumn, Building2, Layers, CircleAlert, ShieldCheck,
+  LayoutDashboard, ChartColumn, Building2, CircleAlert, ShieldCheck,
   Handshake, HardHat, Database, Settings, Users, ListChecks, ClipboardList, Tags,
   type LucideIcon,
 } from "lucide-react";
@@ -26,8 +26,7 @@ export const navigation: NavGroup[] = [
   {
     title: "Operations",
     items: [
-      { label: "Projects", href: "/projects", icon: Building2 },
-      { label: "Sites & Stages", href: "/sites", icon: Layers },
+      { label: "Sites", href: "/sites", icon: Building2 },
       { label: "Issues & Resolution", href: "/issues", icon: CircleAlert, badge: 64 },
       { label: "Safety & Quality", href: "/safety-quality", icon: ShieldCheck },
     ],

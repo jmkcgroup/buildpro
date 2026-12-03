@@ -105,10 +105,10 @@ export function IssueList({
               setProject(e.target.value);
               setLimit(PAGE);
             }}
-            aria-label="Filter by project"
+            aria-label="Filter by site"
             className="h-9 rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary"
           >
-            <option value="all">All projects</option>
+            <option value="all">All sites</option>
             {projectOptions.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}

@@ -6,6 +6,9 @@ import { cn } from "@/lib/utils";
 
 const tabs = [
   { slug: "", label: "Overview" },
+  { slug: "blocks", label: "Blocks & Work" },
+  { slug: "team", label: "In-house Team" },
+  { slug: "contractors", label: "Contractors" },
   { slug: "stages", label: "Stages" },
   { slug: "issues", label: "Issues" },
   { slug: "checklist", label: "Checklist" },
@@ -13,10 +16,10 @@ const tabs = [
   { slug: "report", label: "Report" },
 ];
 
-// Har tab ka apna URL: /projects/[id], /projects/[id]/stages ...
+// Har tab ka apna URL: /sites/[id], /sites/[id]/stages ...
 export function ProjectTabs({ projectId, openIssues }: { projectId: string; openIssues: number }) {
   const pathname = usePathname();
-  const base = `/projects/${projectId}`;
+  const base = `/sites/${projectId}`;
 
   return (
     <nav className="-mb-px flex gap-1 overflow-x-auto border-b border-border print:hidden">

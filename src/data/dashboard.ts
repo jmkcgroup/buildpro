@@ -10,16 +10,16 @@ import { gateEntriesFor, presentCount, replacementRequests } from "./workforce";
 export const kpis: Kpi[] = [
   {
     id: "projects",
-    label: "Active Projects",
+    label: "Active Sites",
     value: "12",
     icon: "projects",
-    href: "/projects",
+    href: "/sites",
     trend: { text: "2 this month", direction: "up", good: true },
     history: [8, 9, 9, 10, 10, 12],
   },
   {
     id: "sites",
-    label: "Project Sites",
+    label: "Total Blocks",
     value: "36",
     icon: "sites",
     href: "/sites",

@@ -24,7 +24,7 @@ export function ProjectReport({ project }: { project: Project }) {
       {/* Report header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Project Report</h2>
+          <h2 className="text-lg font-semibold">Site Report</h2>
           <p className="text-sm text-muted">
             {project.name} · Data as of {formatDate(DATA_AS_OF)}
           </p>
