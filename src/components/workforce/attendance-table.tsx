@@ -16,8 +16,18 @@ const PAGE = 20;
 const selectClass = "h-9 rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary";
 
 // Aaj ki attendance: search + contractor filter + status chips.
-export function AttendanceTable({ workers, contractorNames }: { workers: Worker[]; contractorNames: Record<string, string> }) {
+// projectOptions diya ho to project filter + project naam bhi dikhta hai (global /workforce page).
+export function AttendanceTable({
+  workers,
+  contractorNames,
+  projectOptions,
+}: {
+  workers: Worker[];
+  contractorNames: Record<string, string>;
+  projectOptions?: { id: string; name: string }[];
+}) {
   const [query, setQuery] = useState("");
+  const [project, setProject] = useState("all");
   const [contractor, setContractor] = useState("all");
   const [status, setStatus] = useState<AttendanceStatus | "all">("all");
   const [limit, setLimit] = useState(PAGE);
@@ -26,12 +36,14 @@ export function AttendanceTable({ workers, contractorNames }: { workers: Worker[
     const q = query.trim().toLowerCase();
     return workers.filter(
       (w) =>
+        (project === "all" || w.projectId === project) &&
         (contractor === "all" || w.contractorId === contractor) &&
         (status === "all" || w.status === status) &&
         (!q || w.name.toLowerCase().includes(q) || w.id.toLowerCase().includes(q)),
     );
-  }, [workers, query, contractor, status]);
+  }, [workers, query, project, contractor, status]);
 
+  const projectNames = Object.fromEntries((projectOptions ?? []).map((p) => [p.id, p.name]));
   const totalWages = visible.reduce((s, w) => s + w.wage, 0);
 
   return (
@@ -50,6 +62,22 @@ export function AttendanceTable({ workers, contractorNames }: { workers: Worker[
             className={cn(selectClass, "w-full pl-9 lg:w-48")}
           />
         </div>
+        {projectOptions && (
+          <select
+            value={project}
+            onChange={(e) => {
+              setProject(e.target.value);
+              setLimit(PAGE);
+            }}
+            className={selectClass}
+            aria-label="Filter by project"
+          >
+            <option value="all">All projects</option>
+            {projectOptions.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        )}
         <select
           value={contractor}
           onChange={(e) => {
@@ -115,7 +143,10 @@ export function AttendanceTable({ workers, contractorNames }: { workers: Worker[
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-muted">{contractorNames[w.contractorId]}</td>
+                  <td className="px-4 py-2.5 text-muted">
+                    {contractorNames[w.contractorId]}
+                    {projectOptions && <p className="text-xs">{projectNames[w.projectId]}</p>}
+                  </td>
                   <td className={cn("px-4 py-2.5 tabular-nums", w.status === "late" && "font-medium text-warning")}>{w.inTime ?? "—"}</td>
                   <td className="px-4 py-2.5 tabular-nums">{w.outTime ?? "—"}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{w.wage ? `₹${w.wage}` : "—"}</td>

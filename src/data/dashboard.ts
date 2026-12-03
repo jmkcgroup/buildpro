@@ -88,7 +88,7 @@ const openIssues = issues.filter((i) => i.status === "open");
 const openCount = (p: Priority) => openIssues.filter((i) => i.priority === p).length;
 
 // Open critical issues jo 3 din se zyada purane hain (Key alerts)
-const criticalOverdue = openIssues.filter((i) => i.priority === "critical" && daysBetween(i.raisedOn, DATA_AS_OF) > 3).length;
+export const criticalOverdue = openIssues.filter((i) => i.priority === "critical" && daysBetween(i.raisedOn, DATA_AS_OF) > 3).length;
 
 // Sirf open issues
 export const issuePriority: IssuePriority[] = [

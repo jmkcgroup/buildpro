@@ -1,4 +1,11 @@
-import type { ChecklistStatus, Health, IssueStatus, Priority } from "@/types";
+import type { ChecklistStatus, ContractStatus, Health, IssueStatus, Priority } from "@/types";
+
+// Contract status ke labels aur badge colors
+export const contractStatusMeta: Record<ContractStatus, { label: string; badge: string }> = {
+  active: { label: "Active", badge: "bg-success/10 text-success" },
+  expiring: { label: "Expiring soon", badge: "bg-warning/10 text-warning" },
+  completed: { label: "Completed", badge: "bg-surface-muted text-muted" },
+};
 
 // Checklist status ke labels aur colors
 export const checklistStatusMeta: Record<ChecklistStatus, { label: string; badge: string; tile: string }> = {

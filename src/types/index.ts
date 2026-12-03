@@ -134,6 +134,30 @@ export type Contractor = {
   phone: string;
 };
 
+export type ContractType = "Item rate" | "Lump sum" | "Labour supply" | "Rate contract";
+export type ContractStatus = "active" | "expiring" | "completed";
+
+export type Contract = {
+  id: string;             // "CT-2026-001"
+  contractorId: string;
+  projectId: string;
+  type: ContractType;
+  scope: string;
+  valueLakh: number;      // contract value (lakh)
+  paidLakh: number;
+  startDate: string;
+  endDate: string;
+  status: ContractStatus;
+};
+
+// Contractors page ke liye ek contractor ka summary (server par calculate)
+export type ContractorSummary = Contractor & {
+  projects: { id: string; name: string; behind: boolean }[];
+  workersToday: number;
+  openIssues: number;
+  contracts: Contract[];
+};
+
 // Contractor kis project par kaam kar raha hai
 export type Assignment = {
   projectId: string;

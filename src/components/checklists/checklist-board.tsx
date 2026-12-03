@@ -14,12 +14,25 @@ const statusOrder: Record<ChecklistStatus, number> = { pending: 0, rejected: 1, 
 
 // Checklists: status tiles + safety/quality toggle + cards + drawer.
 // Project tab aur Step 7 ke Safety & Quality page dono mein reuse hoga.
-export function ChecklistBoard({ checklists, showProject = false }: { checklists: Checklist[]; showProject?: boolean }) {
+// projectOptions diya ho to project filter dropdown bhi dikhta hai (global page).
+export function ChecklistBoard({
+  checklists,
+  showProject = false,
+  projectOptions,
+}: {
+  checklists: Checklist[];
+  showProject?: boolean;
+  projectOptions?: { id: string; name: string }[];
+}) {
   const [type, setType] = useState<TypeFilter>("all");
+  const [project, setProject] = useState("all");
   const [status, setStatus] = useState<ChecklistStatus | null>(null);
   const [selected, setSelected] = useState<Checklist | null>(null);
 
-  const byType = useMemo(() => checklists.filter((c) => type === "all" || c.type === type), [checklists, type]);
+  const byType = useMemo(
+    () => checklists.filter((c) => (type === "all" || c.type === type) && (project === "all" || c.projectId === project)),
+    [checklists, type, project],
+  );
   const visible = useMemo(
     () =>
       byType
@@ -69,11 +82,26 @@ export function ChecklistBoard({ checklists, showProject = false }: { checklists
             </button>
           ))}
         </div>
-        {status && (
-          <button onClick={() => setStatus(null)} className="text-xs font-medium text-primary hover:underline">
-            Clear status filter
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {status && (
+            <button onClick={() => setStatus(null)} className="text-xs font-medium text-primary hover:underline">
+              Clear status filter
+            </button>
+          )}
+          {projectOptions && (
+            <select
+              value={project}
+              onChange={(e) => setProject(e.target.value)}
+              aria-label="Filter by project"
+              className="h-9 rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary"
+            >
+              <option value="all">All projects</option>
+              {projectOptions.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
 
       {/* Cards */}

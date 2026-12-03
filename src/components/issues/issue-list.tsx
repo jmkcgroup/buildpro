@@ -22,7 +22,18 @@ function ageText(issue: Issue) {
 
 // Issues ki list: status tabs + priority filter + search + detail drawer.
 // Project tab aur Step 6 ke global Issues page dono mein reuse hogi.
-export function IssueList({ issues, showProject = false }: { issues: Issue[]; showProject?: boolean }) {
+// projectOptions diya ho to project filter dropdown bhi dikhta hai (global page).
+export function IssueList({
+  issues: all,
+  showProject = false,
+  projectOptions,
+}: {
+  issues: Issue[];
+  showProject?: boolean;
+  projectOptions?: { id: string; name: string }[];
+}) {
+  const [project, setProject] = useState("all");
+  const issues = useMemo(() => (project === "all" ? all : all.filter((i) => i.projectId === project)), [all, project]);
   const [tab, setTab] = useState<Tab>("open");
   const [priority, setPriority] = useState<Priority | null>(null);
   const [query, setQuery] = useState("");
@@ -87,6 +98,22 @@ export function IssueList({ issues, showProject = false }: { issues: Issue[]; sh
             className="h-9 w-full rounded-lg border border-border bg-surface pl-9 pr-3 text-sm outline-none focus:border-primary"
           />
         </div>
+        {projectOptions && (
+          <select
+            value={project}
+            onChange={(e) => {
+              setProject(e.target.value);
+              setLimit(PAGE);
+            }}
+            aria-label="Filter by project"
+            className="h-9 rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary"
+          >
+            <option value="all">All projects</option>
+            {projectOptions.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        )}
         <div className="flex flex-wrap gap-1.5">
           {priorities.map((p) => (
             <button
