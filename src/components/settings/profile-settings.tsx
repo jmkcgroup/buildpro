@@ -48,7 +48,7 @@ function Form({ saved, save }: { saved: AppSettings; save: (s: AppSettings) => v
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
               {initialsOf(v.shortName)}
             </span>
-            <p className="text-xs text-muted">Logo short name ke initials se banta hai.</p>
+            <p className="text-xs text-muted">Logo uses the short name&apos;s initials.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {field("companyName", "Company name")}

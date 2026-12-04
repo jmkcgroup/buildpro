@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertCircle, FileText, HardHat, Search, SearchX, Star, Users } from "lucide-react";
+import { AlertCircle, FileText, HardHat, Layers, Search, SearchX, Star, Users } from "lucide-react";
+import { useAllZones } from "@/components/projects/block-zones";
 import type { Contract, ContractorSummary } from "@/types";
 import { contractStatusMeta } from "@/lib/health";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,8 @@ export function ContractorsBrowser({ contractors, contracts, projectNames }: Pro
       (!query.trim() || c.name.toLowerCase().includes(query.trim().toLowerCase())),
   );
   const open = contractors.find((c) => c.id === openId);
+  // Har contractor ke floor zones (saari sites ke blocks se)
+  const zones = Object.groupBy(useAllZones(), (z) => z.contractorId);
   // Dashboard key alert jaisa: behind-schedule assignments ginte hain
   const behindCount = contractors.reduce((s, c) => s + c.projects.filter((p) => p.behind).length, 0);
 
@@ -113,6 +116,12 @@ export function ContractorsBrowser({ contractors, contracts, projectNames }: Pro
                         </div>
                       ))}
                     </div>
+                    <p className="mt-3 flex items-start gap-1.5 text-xs text-muted">
+                      <Layers size={13} className="mt-px shrink-0" />
+                      <span className="line-clamp-2">
+                        {zones[c.id]?.map((z) => `${z.blockName} · F${z.from}–${z.to}`).join(", ") || "No floors assigned"}
+                      </span>
+                    </p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {behind > 0 && <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning">Behind on {behind} site{behind > 1 && "s"}</span>}
                       {c.contracts.map((k) => (
@@ -127,7 +136,7 @@ export function ContractorsBrowser({ contractors, contracts, projectNames }: Pro
         </>
       )}
 
-      {open && <ContractorDrawer contractor={open} projectNames={projectNames} onClose={() => setOpenId(null)} />}
+      {open && <ContractorDrawer contractor={open} zones={zones[open.id] ?? []} projectNames={projectNames} onClose={() => setOpenId(null)} />}
     </div>
   );
 }

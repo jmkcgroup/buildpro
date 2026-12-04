@@ -6,7 +6,7 @@ import type { Issue } from "@/types";
 import { getIssueTimeline } from "@/lib/issue-timeline";
 import { issueStatusMeta, priorityMeta } from "@/lib/health";
 import { formatDate } from "@/lib/stages";
-import { useDismiss } from "@/lib/use-dismiss";
+import { useDialog } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "@/components/ui/button";
 
@@ -14,7 +14,7 @@ import { buttonStyles } from "@/components/ui/button";
 export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  useDismiss(panelRef, true, onClose);
+  useDialog(panelRef, onClose);
 
   const status = issueStatusMeta[issue.status];
   const priority = priorityMeta[issue.priority];
@@ -26,13 +26,14 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => v
     ["Stage", issue.stage],
     ...(issue.category ? [["Category", issue.category]] : []),
     ["Assigned to", issue.assignedTo],
+    ...(issue.manager ? [["Project manager", issue.manager]] : []),
     ["Raised by", issue.raisedBy],
     ["Raised on", formatDate(issue.raisedOn)],
   ];
 
   return (
     <div className="fixed inset-0 z-[60] flex justify-end bg-black/40">
-      <div ref={panelRef} className="flex h-full w-full max-w-md flex-col bg-surface shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="issue-drawer-title" tabIndex={-1} className="flex h-full w-full max-w-md flex-col bg-surface shadow-2xl outline-none">
         {/* Header */}
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
           <span className="font-mono text-sm text-muted">#{issue.id}</span>
@@ -45,7 +46,7 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => v
 
         <div className="flex-1 space-y-5 overflow-y-auto p-5">
           <div>
-            <h2 className="text-lg font-semibold">{issue.title}</h2>
+            <h2 id="issue-drawer-title" className="text-lg font-semibold">{issue.title}</h2>
             <p className="mt-1 flex items-center gap-1 text-sm text-muted">
               <MapPin size={14} /> {issue.location}
             </p>

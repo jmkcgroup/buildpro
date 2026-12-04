@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CornerDownLeft, Search } from "lucide-react";
 import { flatNavigation } from "@/lib/navigation";
-import { useDismiss } from "@/lib/use-dismiss";
+import { useDialog } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 
 // Ctrl+K search popup: type karke kisi bhi page par jump karein.
@@ -13,7 +13,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  useDismiss(boxRef, true, onClose);
+  useDialog(boxRef, onClose);
 
   const q = query.trim().toLowerCase();
   const results = flatNavigation.filter(
@@ -39,7 +39,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/40 px-4 pt-[15vh]">
-      <div ref={boxRef} className="w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
+      <div ref={boxRef} role="dialog" aria-modal="true" aria-label="Search pages" tabIndex={-1} className="w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl outline-none">
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search size={18} className="text-muted" />
           <input
@@ -51,6 +51,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             }}
             onKeyDown={onKeyDown}
             placeholder="Search pages…"
+            aria-label="Search pages"
             className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
           />
           <kbd className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted">ESC</kbd>

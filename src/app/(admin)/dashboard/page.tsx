@@ -21,7 +21,7 @@ export default function DashboardPage() {
       </div>
 
       {/* KPI cards */}
-      <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {kpis.map((kpi) => (
           <KpiCard key={kpi.id} kpi={kpi} />
         ))}

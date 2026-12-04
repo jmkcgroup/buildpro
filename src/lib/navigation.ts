@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, ChartColumn, Building2, CircleAlert, ShieldCheck,
   Handshake, HardHat, Database, Settings, Users, ListChecks, ClipboardList, Tags,
-  BadgeCheck, Wrench, Boxes,
+  BadgeCheck, Wrench, Boxes, Package, FileCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -63,6 +63,9 @@ export const navigation: NavGroup[] = [
           { label: "Worker Skills", href: "/masters/skills", icon: HardHat },
           { label: "Stage Templates", href: "/masters/stage-templates", icon: ListChecks },
           { label: "Issue Categories", href: "/masters/issue-categories", icon: Tags },
+          { label: "Materials", href: "/masters/materials", icon: Package },
+          { label: "Project Types", href: "/masters/project-types", icon: Building2 },
+          { label: "Approval Types", href: "/masters/approval-types", icon: FileCheck },
         ],
       },      { label: "Settings", href: "/settings", icon: Settings },
     ],

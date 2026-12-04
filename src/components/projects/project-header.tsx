@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Handshake, Hourglass, IndianRupee, Layers, MapPin, Pencil, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Handshake, Hourglass, IndianRupee, Layers, MapPin, Pencil, UserRound } from "lucide-react";
+import { setEditMode, useEditMode, useSiteItems } from "@/lib/site-store";
 import type { Project } from "@/types";
 import { healthMeta } from "@/lib/health";
 import { formatDate, stageColor } from "@/lib/stages";
@@ -10,12 +13,15 @@ import { initials } from "./project-card";
 import { DaysLeft } from "./days-left";
 import { AddMenu } from "./add-menu";
 
-export function ProjectHeader({ project: p }: { project: Project }) {
+export function ProjectHeader({ project }: { project: Project }) {
+  // Edit details form se save hui values dummy project ke upar
+  const p = useSiteItems("details", project.id, [project])[0] ?? project;
+  const editMode = useEditMode();
   const health = healthMeta[p.health];
   const color = stageColor(p.stage);
 
   const facts = [
-    { icon: UserRound, label: "Site Manager", value: p.manager },
+    { icon: UserRound, label: "Project Manager", value: p.manager },
     { icon: CalendarDays, label: "Timeline", value: `${formatDate(p.startDate)} → ${formatDate(p.targetDate)}` },
     { icon: Hourglass, label: "Remaining", value: <DaysLeft targetDate={p.targetDate} /> },
     { icon: IndianRupee, label: "Budget", value: `₹${p.budgetCr} Cr` },
@@ -24,17 +30,35 @@ export function ProjectHeader({ project: p }: { project: Project }) {
   ];
 
   return (
-    <div className="relative z-10 rounded-2xl border border-border bg-surface">
+    <div className={cn("relative z-10 rounded-2xl border bg-surface", editMode ? "border-primary" : "border-border")}>
+      {editMode && (
+        <p className="rounded-t-2xl bg-primary px-5 py-1.5 text-xs font-medium text-white print:hidden">
+          Edit mode on: use ✏️ / 🗑 in each tab. Use &quot;Edit details&quot; for site info.
+        </p>
+      )}
       {/* Cover band */}
-      <div className="flex h-20 items-start justify-between rounded-t-2xl px-5 pt-4" style={{ background: `linear-gradient(135deg, ${color}45, ${color}10)` }}>
+      <div className={cn("flex h-20 items-start justify-between px-5 pt-4", !editMode && "rounded-t-2xl")} style={{ background: `linear-gradient(135deg, ${color}45, ${color}10)` }}>
         <Link href="/sites" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground print:invisible">
           <ArrowLeft size={14} /> All sites
         </Link>
-        <div className="flex gap-2">
-          <Link href={`/sites/${p.id}/edit`} className={cn(buttonStyles("outline"), "h-8 text-xs print:hidden")}>
-            <Pencil size={14} /> Edit
-          </Link>
-          <AddMenu project={p} />
+        <div className="flex gap-2 print:hidden">
+          {editMode ? (
+            <>
+              <Link href={`/sites/${p.id}/edit`} className={cn(buttonStyles("outline"), "h-8 text-xs")}>
+                <Pencil size={14} /> Edit details
+              </Link>
+              <button onClick={() => setEditMode(false)} className={cn(buttonStyles("primary"), "h-8 text-xs")}>
+                <Check size={14} /> Done
+              </button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => setEditMode(true)} className={cn(buttonStyles("outline"), "h-8 text-xs")}>
+                <Pencil size={14} /> Edit
+              </button>
+              <AddMenu project={p} />
+            </>
+          )}
         </div>
       </div>
 

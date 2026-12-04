@@ -5,14 +5,14 @@ import { Camera, Check, CircleCheck, CircleX, MapPin, MessageSquareText, ShieldC
 import type { Checklist } from "@/types";
 import { checklistStatusMeta } from "@/lib/health";
 import { formatDate } from "@/lib/stages";
-import { useDismiss } from "@/lib/use-dismiss";
+import { useDialog } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "@/components/ui/button";
 
 export function ChecklistDrawer({ checklist: c, onClose }: { checklist: Checklist; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  useDismiss(panelRef, true, onClose);
+  useDialog(panelRef, onClose);
 
   const status = checklistStatusMeta[c.status];
   const TypeIcon = c.type === "safety" ? ShieldCheck : ClipboardCheck;
@@ -20,7 +20,7 @@ export function ChecklistDrawer({ checklist: c, onClose }: { checklist: Checklis
 
   return (
     <div className="fixed inset-0 z-[60] flex justify-end bg-black/40">
-      <div ref={panelRef} className="flex h-full w-full max-w-md flex-col bg-surface shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="checklist-drawer-title" tabIndex={-1} className="flex h-full w-full max-w-md flex-col bg-surface shadow-2xl outline-none">
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
           <span className="font-mono text-sm text-muted">#{c.id}</span>
           <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", status.badge)}>{status.label}</span>
@@ -34,7 +34,7 @@ export function ChecklistDrawer({ checklist: c, onClose }: { checklist: Checklis
             <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
               <TypeIcon size={14} /> {c.type} checklist · {c.stage}
             </p>
-            <h2 className="mt-1 text-lg font-semibold">{c.title}</h2>
+            <h2 id="checklist-drawer-title" className="mt-1 text-lg font-semibold">{c.title}</h2>
             <p className="mt-1 flex items-center gap-1 text-sm text-muted">
               <MapPin size={14} /> {c.projectName} · {c.location}
             </p>

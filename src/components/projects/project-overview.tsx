@@ -69,7 +69,7 @@ function StageProgress({ project, base }: { project: Project; base: string }) {
               )}
             </span>
             <span className={cn("mt-2 text-xs font-medium", s.status === "pending" && "text-muted")}>{s.name}</span>
-            <span className="text-[11px] text-muted">
+            <span className="hidden text-[11px] text-muted sm:block">
               {s.status === "completed" ? "Completed" : s.status === "in-progress" ? "In progress" : "Pending"}
             </span>
           </li>
@@ -183,10 +183,10 @@ function ProjectTeam({ project }: { project: Project }) {
 
   return (
     <Card>
-      <CardTitle title="Site Team" />
+      <CardTitle title="Project Team" />
       <ul className="space-y-3">
         {team.map((m) => (
-          <li key={m.role} className="flex items-center gap-3">
+          <li key={m.name}className="flex items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
               {initials(m.name)}
             </span>

@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import { getProject, projects } from "@/data/projects";
-import { contractors, getAssignmentsByProject } from "@/data/contractors";
+import { getProject } from "@/data/projects";
 import { ProjectForm } from "@/components/projects/project-form";
 
 export default async function EditProjectPage({ params }: PageProps<"/sites/[id]/edit">) {
@@ -8,17 +7,10 @@ export default async function EditProjectPage({ params }: PageProps<"/sites/[id]
   const project = getProject(id);
   if (!project) notFound();
 
-  const managers = [...new Set(projects.map((p) => p.manager))].sort();
-
   return (
     <div className="max-w-4xl">
       <h2 className="mb-4 text-lg font-semibold">Edit site</h2>
-      <ProjectForm
-        project={project}
-        managers={managers}
-        contractors={contractors}
-        assignedContractorIds={getAssignmentsByProject(project.id).map((a) => a.contractorId)}
-      />
+      <ProjectForm project={project} />
     </div>
   );
 }

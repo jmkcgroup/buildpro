@@ -9,7 +9,7 @@ export default function Page() {
     <>
       <PageHeader
         title="Stage Templates"
-        description="Har Block / Work Type ki apni stages. Naya block add karne par uske type ki stages apne aap lagti hain."
+        description="Stages for each Block / Work Type. A new block gets its type's stages automatically."
       />
       <StageTemplateEditor />
     </>

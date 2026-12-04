@@ -18,15 +18,6 @@ export const kpis: Kpi[] = [
     history: [8, 9, 9, 10, 10, 12],
   },
   {
-    id: "sites",
-    label: "Total Blocks",
-    value: "36",
-    icon: "sites",
-    href: "/sites",
-    trend: { text: "4 this month", direction: "up", good: true },
-    history: [24, 27, 29, 30, 32, 36],
-  },
-  {
     id: "progress",
     label: "Overall Progress",
     value: "78%",

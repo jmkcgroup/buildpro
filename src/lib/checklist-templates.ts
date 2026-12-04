@@ -27,20 +27,20 @@ const defaults: ChecklistTemplate[] = [
     id: "safety-walk", title: "Daily Site Safety Walk", type: "Safety", workType: "", frequency: "Daily", mandatory: true,
     points: [
       p("sw1", "Workers wearing helmets & shoes", "Safety Officer", true),
-      p("sw2", "Barricading at open edges", "Site Supervisor", true),
+      p("sw2", "Barricading at open edges", "Project Supervisor", true),
       p("sw3", "First aid kit & fire extinguishers checked", "Safety Officer"),
-      p("sw4", "Housekeeping done", "Site Supervisor", false, false),
+      p("sw4", "Housekeeping done", "Project Supervisor", false, false),
     ],
   },
   {
     id: "parking", title: "Parking", type: "Quality", workType: "Parking", frequency: "Per stage", mandatory: true,
     points: [
       p("pk1", "Excavation level as per drawing", "Surveyor"),
-      p("pk2", "PCC & ramp slope checked", "Site Engineer", true),
-      p("pk3", "Drainage & storm water outlets", "Site Engineer"),
-      p("pk4", "Line marking & bay numbering", "Site Supervisor", true, false),
+      p("pk2", "PCC & ramp slope checked", "Project Engineer", true),
+      p("pk3", "Drainage & storm water outlets", "Project Engineer"),
+      p("pk4", "Line marking & bay numbering", "Project Supervisor", true, false),
       p("pk5", "Lighting & fire exit signage", "Safety Officer", true),
-      p("pk6", "Final sign-off", "Site Manager"),
+      p("pk6", "Final sign-off", "Project Manager"),
     ],
   },
 ];

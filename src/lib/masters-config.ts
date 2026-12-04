@@ -4,7 +4,7 @@ import { getProjectTeam } from "@/data/project-details";
 
 // Masters = sidebar se edit hone wali lists. Baaki pages ke dropdowns sirf yahi options dikhate hain.
 // Browser (localStorage) me save; ek baar edit kiya to dummy default ki jagah saved list chalegi.
-export type MasterKey = "team" | "contractors" | "roles" | "trades" | "block-types" | "skills" | "issue-categories";
+export type MasterKey = "team" | "contractors" | "roles" | "trades" | "block-types" | "skills" | "issue-categories" | "materials" | "project-types" | "approval-types";
 export type MasterItem = { id: string; name: string; note?: string } & Record<string, string>;
 export type MasterField = { name: string; label: string; from?: MasterKey; optional?: boolean };
 
@@ -31,33 +31,51 @@ export function stagesOf(type?: MasterItem): string[] {
 
 export const masters: Record<MasterKey, { label: string; singular: string; hint: string; replace?: boolean; fields: MasterField[]; defaults: MasterItem[] }> = {
   team: {
-    label: "In-house Team", singular: "team member", hint: "Company staff. Site ke 'Add team member' me sirf yahi log dikhenge.", replace: true,
+    label: "In-house Team", singular: "team member", hint: "Company staff. Only these people appear in a site's 'Add team member'.", replace: true,
     fields: [{ name: "name", label: "Full name" }, { name: "role", label: "Role", from: "roles" }, { name: "phone", label: "Phone", optional: true }],
     defaults: [...new Map(projects.flatMap(getProjectTeam).map((m) => [m.name, m])).values()].map((m) => ({ id: m.name, name: m.name, role: m.role, phone: "" })),
   },
   contractors: {
-    label: "Contractors", singular: "contractor", hint: "Site pe 'Add contractor' aur worker form me sirf yahi contractors dikhenge.", replace: true,
+    label: "Contractors", singular: "contractor", hint: "Only these contractors appear in a site's 'Add contractor' and worker form.", replace: true,
     fields: [{ name: "name", label: "Company name" }, { name: "trade", label: "Trade", from: "trades" }, { name: "phone", label: "Phone", optional: true }],
     defaults: contractors.map((c) => ({ id: c.id, name: c.name, trade: c.trade, phone: c.phone, rating: String(c.rating) })),
   },
   roles: {
-    label: "Team Roles", singular: "role", hint: "In-house team member ke role ka dropdown.", fields: [{ name: "name", label: "Role" }],
-    defaults: simple(["Site Manager", "Senior Engineer", "Site Engineer", "Site Supervisor", "Safety Officer", "Store Keeper", "Surveyor"]),
+    label: "Team Roles", singular: "role", hint: "Role dropdown for in-house team members.", fields: [{ name: "name", label: "Role" }],
+    defaults: simple(["Project Manager", "Assistant Project Manager", "Project Engineer", "Senior Engineer", "Junior Engineer", "Project Supervisor", "Gate Keeper", "Store Keeper", "Surveyor", "Safety Officer", "Quality Engineer"]),
   },
   trades: {
-    label: "Contractor Trades", singular: "trade", hint: "Contractor ke kaam (trade) ka dropdown.", fields: [{ name: "name", label: "Trade" }],
+    label: "Contractor Trades", singular: "trade", hint: "Trade dropdown for contractors.", fields: [{ name: "name", label: "Trade" }],
     defaults: simple([...new Set(contractors.map((c) => c.trade))]),
   },
   "block-types": {
-    label: "Block / Work Types", singular: "type", hint: "Site pe 'Add block / work' ka Type dropdown. Har type ki stages 'Stage Templates' me set karo.", fields: [{ name: "name", label: "Type" }],
+    label: "Block / Work Types", singular: "type", hint: "Type dropdown for a site's 'Add block / work'. Set each type's stages in 'Stage Templates'.", fields: [{ name: "name", label: "Type" }],
     defaults: Object.entries(DEFAULT_STAGES).map(([name, stages]) => ({ id: name, name, stages: stages.join("\n") })),
   },
   skills: {
-    label: "Worker Skills", singular: "skill", hint: "Site pe 'Add worker' ka Skill dropdown.", fields: [{ name: "name", label: "Skill" }],
+    label: "Worker Skills", singular: "skill", hint: "Skill dropdown for a site's 'Add worker'.", fields: [{ name: "name", label: "Skill" }],
     defaults: simple(["Skilled", "Semi-skilled", "Helper"]),
   },
   "issue-categories": {
-    label: "Issue Categories", singular: "category", hint: "Site pe 'Add issue' ka Category dropdown.", fields: [{ name: "name", label: "Category" }],
+    label: "Issue Categories", singular: "category", hint: "Category dropdown for a site's 'Add issue'.", fields: [{ name: "name", label: "Category" }],
     defaults: simple(["Quality Defect", "Safety Hazard", "Workmanship", "Material", "Design / Drawing", "Documentation", "Delay"]),
+  },
+  materials: {
+    label: "Materials", singular: "material", hint: "Material dropdown for a new site's stock plan.",
+    fields: [{ name: "name", label: "Material" }, { name: "unit", label: "Unit" }],
+    defaults: [
+      { id: "Cement", name: "Cement", unit: "bags" },
+      { id: "Bricks", name: "Bricks", unit: "nos" },
+      { id: "Steel", name: "Steel (TMT)", unit: "tonnes" },
+      { id: "Sand", name: "Sand", unit: "brass" },
+    ],
+  },
+  "project-types": {
+    label: "Project Types", singular: "project type", hint: "Project type dropdown for a new site.", fields: [{ name: "name", label: "Type" }],
+    defaults: simple(["Residential", "Commercial", "Mixed use"]),
+  },
+  "approval-types": {
+    label: "Approval Types", singular: "approval", hint: "Permits / NOCs tracked on a new site.", fields: [{ name: "name", label: "Approval" }],
+    defaults: simple(["Building Permission", "Environment NOC", "Fire NOC"]),
   },
 };

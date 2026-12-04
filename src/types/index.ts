@@ -96,6 +96,7 @@ export type Issue = {
   priority: Priority;
   status: IssueStatus;
   assignedTo: string;     // contractor
+  manager?: string;       // floor zone ka project manager (block + floor se auto)
   raisedBy: string;
   raisedOn: string;       // ISO date
   resolvedOn?: string;

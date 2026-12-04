@@ -67,7 +67,7 @@ function DataCard() {
   return (
     <Card>
       <CardTitle title="Data management" action={<Database size={16} className="text-muted" />} />
-      <p className="mb-3 text-xs text-muted">Aapke changes abhi sirf is browser me saved hain. Reset karne par default data wapas aa jayega.</p>
+      <p className="mb-3 text-xs text-muted">Your changes are saved only in this browser. Reset restores the default data.</p>
       <ul className="divide-y divide-border">
         {groups.map((g) => {
           const n = counts?.[g.key] ?? 0;

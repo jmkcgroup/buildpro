@@ -12,7 +12,7 @@ const clamp = (v: number) => Math.min(Math.max(Math.round(v), 5), 98);
 
 export const sites: Site[] = projects.flatMap((p) => {
   const stages = getProjectStages(p);
-  const engineer = getProjectTeam(p)[1].name;
+  const engineer = getProjectTeam(p)[2].name;
   const workers = presentCount(p.id);
 
   return Array.from({ length: p.sites }, (_, k) => {

@@ -94,13 +94,17 @@ export function getProjectStats(p: Project) {
 const engineers = ["Rahul Pawar", "Anjali Desai", "Suresh Iyer", "Meera Nair"];
 const supervisors = ["Ganesh Shinde", "Imran Shaikh", "Prakash Jadhav", "Ravi Kumar"];
 const safety = ["Pooja Bhosale", "Arjun Rao", "Kavita More"];
+// Upar ke floors sambhalne wala 2nd project manager (floor zones me kaam aata hai)
+const managers2 = ["Vikram Joshi", "Sneha Kulkarni", "Rohit Patil"];
 
+// [0] = main Project Manager, [1] = 2nd PM, [2] = engineer
 export function getProjectTeam(p: Project): TeamMember[] {
   const i = projects.findIndex((x) => x.id === p.id);
   return [
-    { name: p.manager, role: "Site Manager" },
-    { name: engineers[i % engineers.length], role: "Senior Engineer" },
-    { name: supervisors[i % supervisors.length], role: "Site Supervisor" },
+    { name: p.manager, role: "Project Manager" },
+    { name: managers2[i % managers2.length], role: "Project Manager" },
+    { name: engineers[i % engineers.length], role: "Project Engineer" },
+    { name: supervisors[i % supervisors.length], role: "Project Supervisor" },
     { name: safety[i % safety.length], role: "Safety Officer" },
   ];
 }

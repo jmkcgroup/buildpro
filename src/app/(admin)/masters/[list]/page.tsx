@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { masters, type MasterKey } from "@/lib/masters-config";
 import { PageHeader } from "@/components/ui/page-header";
@@ -5,6 +6,11 @@ import { MasterEditor } from "@/components/masters/master-editor";
 
 export function generateStaticParams() {
   return Object.keys(masters).map((list) => ({ list }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/masters/[list]">): Promise<Metadata> {
+  const { list } = await params;
+  return { title: masters[list as MasterKey]?.label ?? "Masters" };
 }
 
 // /masters/team, /masters/contractors, /masters/roles ... sab ek hi editor se

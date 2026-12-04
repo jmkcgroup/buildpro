@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default function Page() {
   return (
     <>
-      <PageHeader title="Settings" description="Company details aur aapki profile. Save karte hi poore app me update hoga." />
+      <PageHeader title="Settings" description="Company details and your profile. Changes apply across the app on save." />
       <div className="space-y-5">
         <ProfileSettings />
         <PreferencesSettings />

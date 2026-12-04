@@ -1,41 +1,81 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDialog } from "@/lib/use-dismiss";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import { AlertTriangle, Boxes, ClipboardCheck, Handshake, HardHat, Plus, UserPlus, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Boxes, ClipboardCheck, Handshake, HardHat, Pencil, Plus, Trash2, UserPlus, X, type LucideIcon } from "lucide-react";
 import type { Checklist, Issue, Project, Worker } from "@/types";
 import { getAssignmentsByProject } from "@/data/contractors";
 import { stagesOf, useContractorLookup, useMaster, type MasterItem } from "@/lib/masters";
+import { floorOf, useSiteBlocks, useSiteZones, type Zone } from "./block-zones";
 import { priorityMeta } from "@/lib/health";
 import { DATA_AS_OF } from "@/lib/stages";
-import { saveSiteItem, useSiteItems, type SiteKind } from "@/lib/site-store";
+import { removeSiteItem, saveSiteItem, updateSiteItem, useEditMode, useSiteItems, type SiteKind } from "@/lib/site-store";
 import { buttonStyles } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-type Field = { name: string; label: string; options?: { value: string; label: string }[]; placeholder?: string; long?: boolean; optional?: boolean };
+// auto = default jo doosre fields se nikla (e.g. floor zone ka contractor); note = field ke neeche chhota hint
+type Field = { name: string; label: string; options?: { value: string; label: string }[]; placeholder?: string; long?: boolean; optional?: boolean; auto?: string; note?: string };
 type Values = Record<string, string>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Item = { id: string } & Record<string, any>;
 
 const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
 const shortId = () => Date.now().toString().slice(-5);
+// Galat / khali value = 0 floors (floor zones nahi banenge)
+const toFloors = (v: string) => Math.max(0, Math.floor(Number(v)) || 0);
 
 // Dropdown options sirf Masters (sidebar) se aate hain
-type Lists = { team: MasterItem[]; contractors: MasterItem[]; blockTypes: MasterItem[]; skills: MasterItem[]; issueCategories: MasterItem[] };
-const noLists: Lists = { team: [], contractors: [], blockTypes: [], skills: [], issueCategories: [] };
+// blocks / zones / contractorName = site ka apna data (issue ko floor zone se assign karne ke liye)
+type Lists = {
+  team: MasterItem[]; contractors: MasterItem[]; blockTypes: MasterItem[]; skills: MasterItem[]; issueCategories: MasterItem[];
+  blocks: { id: string; name: string; floors?: number }[]; zones: Zone[]; contractorName: (id: string) => string;
+};
+const noLists: Lists = { team: [], contractors: [], blockTypes: [], skills: [], issueCategories: [], blocks: [], zones: [], contractorName: () => "" };
+// 1 → "1st", 7 → "7th", 12 → "12th"
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 
 // Site pe kya kya add ho sakta hai: har option ka form + save hone wala object
-function addOptions(p: Project, siteContractors: { value: string; label: string }[], lists: Lists) {
-  const options: { kind: SiteKind; label: string; hint: string; icon: LucideIcon; fields: Field[]; build: (v: Values) => { id: string } }[] = [
+// patch = edit pe purane item me kya badalna hai (na ho to form values seedhe merge)
+// picked(name) = form me abhi chuni value (dependent dropdowns ke liye, e.g. block → floors)
+function addOptions(p: Project, siteContractors: { value: string; label: string }[], lists: Lists, editingId?: string, picked: (name: string) => string | undefined = () => undefined) {
+  // Issue: block + floor → us floor ka zone → contractor + PM apne aap
+  const block = lists.blocks.find((b) => b.name === (picked("block") ?? lists.blocks[0]?.name));
+  const zoneFor = (blockName: string, floor: string) => {
+    const b = lists.blocks.find((x) => x.name === blockName);
+    return b && floor ? lists.zones.find((z) => z.blockId === b.id && +floor >= z.from && +floor <= z.to) : undefined;
+  };
+  const zone = block && zoneFor(block.name, picked("floor") ?? "");
+  const zoneContractor = zone && lists.contractorName(zone.contractorId);
+  const assignOpts = siteContractors.map((c) => ({ value: c.label, label: c.label }));
+  if (zoneContractor && !assignOpts.some((o) => o.value === zoneContractor)) assignOpts.unshift({ value: zoneContractor, label: zoneContractor });
+  const issueValues = (v: Values) => {
+    const z = zoneFor(v.block, v.floor);
+    return {
+      title: v.title, category: v.category, priority: v.priority as Issue["priority"], assignedTo: v.assignedTo, manager: z?.manager,
+      location: v.block ? (v.floor ? `${v.block}, ${ordinal(+v.floor)} floor` : v.block) : "Site",
+    };
+  };
+
+  const options: { kind: SiteKind; label: string; hint: string; icon: LucideIcon; fields: Field[]; build: (v: Values) => { id: string }; patch?: (v: Values, prev: Item) => object }[] = [
     {
       kind: "blocks", label: "Block / Work", hint: "Tower, tank, parking…", icon: Boxes,
       fields: [
         { name: "type", label: "Type", options: opts(lists.blockTypes.map((b) => b.name)) },
         { name: "name", label: "Name", placeholder: "e.g. Block C, Overhead Tank" },
+        { name: "floors", label: "Total floors (tower ho to)", placeholder: "e.g. 100", optional: true },
       ],
       // Type ki stages (Stage Templates) block pe copy; pehli stage se shuru
       build: (v) => {
         const stages = stagesOf(lists.blockTypes.find((b) => b.name === v.type));
-        return { id: `${Date.now()}`, name: v.name, type: v.type, stages, stage: stages[0] ?? "Not started", progress: 0, workers: 0, issues: 0 };
+        return { id: `${Date.now()}`, name: v.name, type: v.type, floors: toFloors(v.floors), stages, stage: stages[0] ?? "Not started", progress: 0, workers: 0, issues: 0 };
+      },
+      // Type same ho to progress rakho, type badla to nayi stages
+      patch: (v, prev) => {
+        if (prev.type === v.type) return { name: v.name, floors: toFloors(v.floors) };
+        const stages = stagesOf(lists.blockTypes.find((b) => b.name === v.type));
+        return { name: v.name, type: v.type, floors: toFloors(v.floors), stages, stage: stages[0] ?? "Not started", progress: 0 };
       },
     },
     {
@@ -45,16 +85,23 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
         const m = lists.team.find((t) => t.id === v.member)!;
         return { id: `${Date.now()}`, name: m.name, role: m.role };
       },
+      patch: (v) => {
+        const m = lists.team.find((t) => t.id === v.member)!;
+        return { name: m.name, role: m.role };
+      },
     },
     {
       kind: "contractors", label: "Contractor", hint: "From Contractors master", icon: Handshake,
       fields: [
         {
           name: "contractorId", label: "Contractor",
-          options: lists.contractors.filter((c) => !siteContractors.some((s) => s.value === c.id)).map((c) => ({ value: c.id, label: `${c.name} · ${c.trade}` })),
+          options: lists.contractors
+            .filter((c) => c.id === editingId || !siteContractors.some((s) => s.value === c.id))
+            .map((c) => ({ value: c.id, label: `${c.name} · ${c.trade}` })),
         },
       ],
       build: (v) => ({ id: v.contractorId, contractorId: v.contractorId, behindSchedule: false }),
+      patch: (v) => ({ id: v.contractorId, contractorId: v.contractorId }),
     },
     {
       kind: "issues", label: "Issue", hint: "Problem / defect on site", icon: AlertTriangle,
@@ -62,13 +109,20 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
         { name: "title", label: "Title", placeholder: "e.g. Water leakage in lift pit" },
         { name: "category", label: "Category", options: opts(lists.issueCategories.map((c) => c.name)) },
         { name: "priority", label: "Priority", options: Object.entries(priorityMeta).map(([k, m]) => ({ value: k, label: m.label })) },
-        { name: "location", label: "Location", placeholder: "e.g. Block A, 5th floor", optional: true },
-        { name: "assignedTo", label: "Assign to", options: siteContractors.map((c) => ({ value: c.label, label: c.label })) },
+        { name: "block", label: "Block", optional: true, options: [...lists.blocks.map((b) => ({ value: b.name, label: b.name })), { value: "", label: "General site area" }] },
+        {
+          name: "floor", label: "Floor", optional: true,
+          options: [{ value: "", label: "Whole block" }, ...Array.from({ length: block?.floors ?? 0 }, (_, i) => ({ value: String(i + 1), label: `Floor ${i + 1}` }))],
+        },
+        {
+          name: "assignedTo", label: "Assign to", options: assignOpts, auto: zoneContractor || undefined,
+          note: zone ? `Auto from zone floors ${zone.from}–${zone.to} · PM: ${zone.manager}` : picked("floor") ? "No zone covers this floor — pick contractor" : undefined,
+        },
       ],
       build: (v): Issue => ({
-        id: `IR-${shortId()}`, projectId: p.id, projectName: p.name, title: v.title, category: v.category, stage: p.stage, location: v.location || "Site",
-        priority: v.priority as Issue["priority"], status: "open", assignedTo: v.assignedTo, raisedBy: "Super Admin", raisedOn: DATA_AS_OF,
+        id: `IR-${shortId()}`, projectId: p.id, projectName: p.name, stage: p.stage, status: "open", raisedBy: "Super Admin", raisedOn: DATA_AS_OF, ...issueValues(v),
       }),
+      patch: (v) => issueValues(v),
     },
     {
       kind: "checklist", label: "Checklist", hint: "Safety / quality inspection", icon: ClipboardCheck,
@@ -82,6 +136,12 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
         id: `CL-${shortId()}`, projectId: p.id, projectName: p.name, title: v.title, type: v.type as Checklist["type"], stage: p.stage,
         location: v.location || "Site", status: "pending", submittedBy: p.manager, submittedOn: DATA_AS_OF,
         items: (v.items || "General check").split("\n").map((t) => t.trim()).filter(Boolean).map((text) => ({ text, result: "pending" as const })),
+      }),
+      // Jo point pehle se tha uska result (ok / not-ok) bana rahe
+      patch: (v, prev) => ({
+        type: v.type, title: v.title, location: v.location || "Site",
+        items: (v.items || "General check").split("\n").map((t) => t.trim()).filter(Boolean)
+          .map((text) => prev.items.find((i: { text: string }) => i.text === text) ?? { text, result: "pending" }),
       }),
     },
     {
@@ -101,25 +161,51 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
 }
 
 // Site ke contractors (dummy + naye assign kiye)
-function useSiteContractors(projectId: string) {
+export function useSiteContractors(projectId: string) {
   const lookup = useContractorLookup();
   const list = useSiteItems("contractors", projectId, getAssignmentsByProject(projectId).map((a) => ({ id: a.contractorId })));
   return list.map((a) => ({ value: a.id, label: lookup(a.id).name }));
 }
 
 // Popup form: header menu aur tabs ke Add button dono yahi use karte hain
-function AddDialog({ project, kind, onClose }: { project: Project; kind: SiteKind; onClose: () => void }) {
+function AddDialog({ project, kind, item, onClose }: { project: Project; kind: SiteKind; item?: Item; onClose: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
-  const lists: Lists = { team: useMaster("team")[0], contractors: useMaster("contractors")[0], blockTypes: useMaster("block-types")[0], skills: useMaster("skills")[0], issueCategories: useMaster("issue-categories")[0] };
-  const option = addOptions(project, useSiteContractors(project.id), lists).find((o) => o.kind === kind)!;
+  const contractorName = useContractorLookup();
+  const lists: Lists = {
+    team: useMaster("team")[0], contractors: useMaster("contractors")[0], blockTypes: useMaster("block-types")[0], skills: useMaster("skills")[0], issueCategories: useMaster("issue-categories")[0],
+    blocks: useSiteBlocks(project), zones: useSiteZones(project), contractorName: (id) => contractorName(id).name,
+  };
   const [values, setValues] = useState<Values>({});
-  const value = (f: Field) => values[f.name] ?? f.options?.[0]?.value ?? "";
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialog(panelRef, onClose);
+  // Edit me form purani values se bhara hota hai
+  const initial = (name: string): string | undefined => {
+    if (!item) return undefined;
+    if (name === "member") return lists.team.find((t) => t.name === item.name)?.id;
+    if (name === "items") return item.items?.map((i: { text: string }) => i.text).join("\n");
+    // Issue location "Block A, 7th floor" → block + floor
+    if (kind === "issues" && name === "block") return lists.blocks.find((b) => item.location.split(",")[0] === b.name)?.name ?? "";
+    if (kind === "issues" && name === "floor") return Number.isNaN(floorOf(item.location)) ? "" : String(floorOf(item.location));
+    if (typeof item[name] === "number") return item[name] ? String(item[name]) : "";
+    return typeof item[name] === "string" ? item[name] : undefined;
+  };
+  const option = addOptions(project, useSiteContractors(project.id), lists, item?.id, (n) => values[n] ?? initial(n)).find((o) => o.kind === kind)!;
+  // auto value (zone contractor) naye issue pe, ya edit me block/floor badalne ke baad hi lagta hai
+  const touched = "block" in values || "floor" in values;
+  const value = (f: Field) =>
+    values[f.name] ?? (f.auto !== undefined && (touched || !item) ? f.auto : initial(f.name)) ?? f.options?.[0]?.value ?? "";
   const empty = option.fields.some((f) => !f.optional && !value(f).trim());
 
   function save() {
     if (empty) return;
     const all = Object.fromEntries(option.fields.map((f) => [f.name, value(f).trim()]));
+    if (item) {
+      const next = { ...item, ...(option.patch ? option.patch(all, item) : all) };
+      if (next.id !== item.id) removeSiteItem(kind, project.id, item.id);
+      updateSiteItem(kind, project.id, next);
+      return onClose();
+    }
     saveSiteItem(kind, project.id, option.build(all));
     onClose();
     const tab = `/sites/${project.id}/${kind}`;
@@ -128,11 +214,11 @@ function AddDialog({ project, kind, onClose }: { project: Project; kind: SiteKin
 
   // body me render, taaki koi bhi card / icon popup ke upar na aaye
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px] print:hidden" onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px] print:hidden">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="add-dialog-title" tabIndex={-1} className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-xl outline-none">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <option.icon size={18} className="text-primary" /> Add {option.label}
+          <h2 id="add-dialog-title" className="flex items-center gap-2 font-semibold">
+            <option.icon size={18} className="text-primary" /> {item ? "Edit" : "Add"} {option.label}
           </h2>
           <button onClick={onClose} className="text-muted hover:text-foreground" aria-label="Close"><X size={18} /></button>
         </div>
@@ -140,7 +226,12 @@ function AddDialog({ project, kind, onClose }: { project: Project; kind: SiteKin
         <div className="space-y-3">
           {option.fields.map((f, i) => {
             const cls = "w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary";
-            const set = (v: string) => setValues({ ...values, [f.name]: v });
+            // Block/floor badla to contractor phir se zone se auto aaye (block badla to floor reset)
+            const set = (v: string) => {
+              const next: Values = { ...values, [f.name]: v, ...(f.name === "block" && { floor: "" }) };
+              if (f.name === "block" || f.name === "floor") delete next.assignedTo;
+              setValues(next);
+            };
             return (
               <label key={f.name} className="block">
                 <span className="mb-1 block text-xs font-medium text-muted">{f.label}</span>
@@ -157,6 +248,7 @@ function AddDialog({ project, kind, onClose }: { project: Project; kind: SiteKin
                 ) : (
                   <input autoFocus={i === 0} value={value(f)} onChange={(e) => set(e.target.value)} placeholder={f.placeholder} className={cn(cls, "h-9")} />
                 )}
+                {f.note && <span className="mt-1 block text-[11px] text-primary">{f.note}</span>}
               </label>
             );
           })}
@@ -219,6 +311,42 @@ export function AddMenu({ project }: { project: Project }) {
         </div>
       )}
       {kind && <AddDialog project={project} kind={kind} onClose={() => setKind(null)} />}
+    </div>
+  );
+}
+
+// Edit mode me har item ke saath: pencil (edit popup) + trash (delete)
+export function ItemActions({ project, kind, item }: { project: Project; kind: SiteKind; item: Item }) {
+  const editMode = useEditMode();
+  const [open, setOpen] = useState(false);
+  if (!editMode) return null;
+  const btn = "rounded-md p-1.5 text-muted hover:bg-surface-muted";
+  return (
+    <span className="flex shrink-0 gap-1 print:hidden" onClick={(e) => e.stopPropagation()}>
+      <button onClick={() => setOpen(true)} className={cn(btn, "hover:text-primary")} aria-label="Edit"><Pencil size={14} /></button>
+      <button
+        onClick={() => confirm("Delete this item?") && removeSiteItem(kind, project.id, item.id)}
+        className={cn(btn, "hover:text-danger")}
+        aria-label="Delete"
+      >
+        <Trash2 size={14} />
+      </button>
+      {open && <AddDialog project={project} kind={kind} item={item} onClose={() => setOpen(false)} />}
+    </span>
+  );
+}
+
+// Issues / Checklist / Workforce: edit mode me simple list, har row pe edit + delete
+export function EditList({ project, kind, items, label }: { project: Project; kind: SiteKind; items: Item[]; label: (i: Item) => string }) {
+  return (
+    <div className="divide-y divide-border rounded-2xl border border-primary/40 bg-surface">
+      {items.map((i) => (
+        <div key={i.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+          <span className="min-w-0 truncate text-sm">{label(i)}</span>
+          <ItemActions project={project} kind={kind} item={i} />
+        </div>
+      ))}
+      {items.length === 0 && <p className="p-4 text-sm text-muted">Nothing here yet.</p>}
     </div>
   );
 }

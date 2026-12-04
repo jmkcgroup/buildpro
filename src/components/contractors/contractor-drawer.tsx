@@ -2,23 +2,26 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import { ChevronRight, Phone, Star, X } from "lucide-react";
+import { ChevronRight, Layers, Phone, Star, X } from "lucide-react";
 import type { ContractorSummary } from "@/types";
+import type { ZoneRow } from "@/components/projects/block-zones";
 import { contractStatusMeta } from "@/lib/health";
 import { formatDate } from "@/lib/stages";
-import { useDismiss } from "@/lib/use-dismiss";
+import { useDialog } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 
-export function ContractorDrawer({ contractor: c, projectNames, onClose }: { contractor: ContractorSummary; projectNames: Record<string, string>; onClose: () => void }) {
+type Props = { contractor: ContractorSummary; zones: ZoneRow[]; projectNames: Record<string, string>; onClose: () => void };
+
+export function ContractorDrawer({ contractor: c, zones, projectNames, onClose }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
-  useDismiss(panelRef, true, onClose);
+  useDialog(panelRef, onClose);
 
   return (
     <div className="fixed inset-0 z-[60] flex justify-end bg-black/40">
-      <div ref={panelRef} className="flex h-full w-full max-w-md flex-col bg-surface shadow-2xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="contractor-drawer-title" tabIndex={-1} className="flex h-full w-full max-w-md flex-col bg-surface shadow-2xl outline-none">
         <div className="flex items-center gap-2 border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold">{c.name}</h2>
+            <h2 id="contractor-drawer-title" className="text-lg font-semibold">{c.name}</h2>
             <p className="text-xs text-muted">{c.trade}</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="ml-auto rounded-lg p-1.5 text-muted hover:bg-surface-muted">
@@ -63,6 +66,26 @@ export function ContractorDrawer({ contractor: c, projectNames, onClose }: { con
                 </li>
               ))}
             </ul>
+          </div>
+
+          <div>
+            <p className="mb-2 text-sm font-semibold">Floor zones ({zones.reduce((s, z) => s + z.to - z.from + 1, 0)} floors)</p>
+            {zones.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border py-5 text-center text-xs text-muted">No floors assigned</p>
+            ) : (
+              <ul className="divide-y divide-border rounded-xl border border-border">
+                {zones.map((z) => (
+                  <li key={`${z.projectId}-${z.id}`} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                    <Layers size={15} className="shrink-0 text-primary" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{z.blockName} · Floors {z.from}–{z.to}</p>
+                      <p className="truncate text-xs text-muted">{z.projectName} · PM: {z.manager}</p>
+                    </div>
+                    <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted">{z.stage}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div>

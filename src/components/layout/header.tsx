@@ -71,10 +71,11 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
         {/* Search */}
         <button
           onClick={() => setSearchOpen(true)}
+          aria-label="Search"
           className="flex h-9 items-center gap-2 rounded-lg border border-border bg-surface-muted px-3 text-sm text-muted transition-colors hover:text-foreground md:w-64"
         >
           <Search size={16} />
-          <span className="hidden flex-1 text-left md:inline">Searchâ€¦</span>
+          <span className="hidden flex-1 text-left md:inline">Search...</span>
           <kbd className="hidden rounded border border-border bg-surface px-1.5 text-[10px] md:inline">Ctrl K</kbd>
         </button>
 
@@ -148,7 +149,7 @@ function ProfileMenu() {
 
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-lg p-1 transition-colors hover:bg-surface-muted">
+      <button onClick={() => setOpen(!open)} aria-label="Account menu" className="flex items-center gap-2 rounded-lg p-1 transition-colors hover:bg-surface-muted">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
           {user.initials}
         </span>

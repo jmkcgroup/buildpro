@@ -2,16 +2,31 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { removeSiteItem, updateSiteItem, useSiteItems, useSiteTick } from "@/lib/site-store";
 import { CircleCheck, Save } from "lucide-react";
 import type { Project } from "@/types";
 import { STAGES } from "@/lib/stages";
+import { useMaster } from "@/lib/masters";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { useSiteTeam } from "./block-zones";
+import { useSiteContractors } from "./add-menu";
+import {
+  ChecklistPicker, DocumentPicker, MaterialPlan, TeamRoles, inputClass, isSafetyRole,
+  type ExtraPoint, type MaterialRow, type SiteDoc, type TeamPick,
+} from "./site-plan-sections";
+import {
+  ApprovalList, BlockPlan, BudgetSplit, Err, GateSetup, Milestones, SiteInfoFields, WorkforcePlan,
+  emptyPlan, validatePlan, type SitePlan,
+} from "./site-plan-extra";
 
-type Option = { id: string; name: string; trade?: string };
+// Site ka full plan: details ke saath "details" store me save hota hai
+type Extras = { checklistIds: string[]; extraPoints: ExtraPoint[]; docs: SiteDoc[]; materials: MaterialRow[]; plan: SitePlan };
+type SavedProject = Project & Partial<Extras>;
 
-type Values = {
+type Values = Extras & {
   name: string;
   area: string;
   stage: string;
@@ -21,10 +36,9 @@ type Values = {
   manager: string;
   sites: string;
   contractorIds: string[];
+  team: TeamPick;
+  safetyTeam: TeamPick;
 };
-
-const inputClass =
-  "h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none transition-colors focus:border-primary";
 
 function Field({ label, error, children, className }: { label: string; error?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -37,31 +51,39 @@ function Field({ label, error, children, className }: { label: string; error?: s
 }
 
 function validate(v: Values) {
-  const e: Partial<Record<keyof Values, string>> = {};
+  const e: Record<string, string> = validatePlan(v.plan, v.startDate, v.targetDate, v.budgetCr);
   if (!v.name.trim()) e.name = "Site name is required";
-  if (!v.area.trim()) e.area = "Area is required";
-  if (!v.startDate) e.startDate = "Start date is required";
-  if (!v.targetDate) e.targetDate = "Target date is required";
-  else if (v.startDate && v.targetDate <= v.startDate) e.targetDate = "Target date must be after start date";
-  if (!(Number(v.budgetCr) > 0)) e.budgetCr = "Enter a budget greater than 0";
-  if (!(Number(v.sites) >= 1)) e.sites = "At least 1 site";
-  if (!v.manager) e.manager = "Select a site manager";
-  if (v.contractorIds.length === 0) e.contractorIds = "Select at least one contractor";
+  // Baaki sab optional: sirf bhari hui value galat ho tab error
+  if (v.startDate && v.targetDate && v.targetDate <= v.startDate) e.targetDate = "Target date must be after start date";
+  if (v.budgetCr && Number(v.budgetCr) < 0) e.budgetCr = "Budget can't be negative";
   return e;
 }
 
-// Add + Edit dono ke liye ek hi form. Backend nahi hai, isliye save sirf demo hai.
-export function ProjectForm({
-  project,
-  managers,
-  contractors,
-  assignedContractorIds = [],
-}: {
-  project?: Project;
-  managers: string[];
-  contractors: Option[];
-  assignedContractorIds?: string[];
-}) {
+// Site team list -> role-wise pick (safety/quality roles alag)
+function groupTeam(members: { name: string; role: string }[], safety: boolean) {
+  const out: TeamPick = {};
+  for (const m of members) if (isSafetyRole(m.role) === safety) (out[m.role] ??= []).push(m.name);
+  return out;
+}
+
+// Add + Edit dono ke liye ek hi form. Edit: saved details + site ke team/contractor tabs se bharta hai.
+// Browser data load hone (tick > 0) ke baad hi form banta hai, taaki purani values se bhare.
+export function ProjectForm({ project }: { project?: Project }) {
+  const tick = useSiteTick();
+  if (project && !tick) return null;
+  return project ? <EditForm project={project} /> : <Form />;
+}
+
+function EditForm({ project }: { project: Project }) {
+  const saved = useSiteItems<SavedProject>("details", project.id, [project])[0] ?? project;
+  const team = useSiteTeam(project);
+  const contractorIds = useSiteContractors(project.id).map((c) => c.value);
+  return <Form project={saved} team={team} contractorIds={contractorIds} />;
+}
+
+function Form({ project, team = [], contractorIds = [] }: { project?: SavedProject; team?: { id: string; name: string; role: string }[]; contractorIds?: string[] }) {
+  const router = useRouter();
+  const [contractorList] = useMaster("contractors");
   const [values, setValues] = useState<Values>({
     name: project?.name ?? "",
     area: project?.area ?? "",
@@ -71,25 +93,53 @@ export function ProjectForm({
     budgetCr: project ? String(project.budgetCr) : "",
     manager: project?.manager ?? "",
     sites: project ? String(project.sites) : "1",
-    contractorIds: assignedContractorIds,
+    contractorIds,
+    team: groupTeam(team, false),
+    safetyTeam: groupTeam(team, true),
+    checklistIds: project?.checklistIds ?? [],
+    extraPoints: project?.extraPoints ?? [],
+    docs: project?.docs ?? [],
+    materials: project?.materials ?? [],
+    plan: { ...emptyPlan, ...project?.plan },
   });
-  const [errors, setErrors] = useState<ReturnType<typeof validate>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
     setSaved(false);
   };
+  const setPlan = (p: Partial<SitePlan>) => set("plan", { ...values.plan, ...p });
 
   function toggleContractor(id: string) {
     set("contractorIds", values.contractorIds.includes(id) ? values.contractorIds.filter((c) => c !== id) : [...values.contractorIds, id]);
+  }
+
+  // Edit: team / contractors tabs ko form ke hisaab se sync karo (hataye gaye remove, naye add)
+  function syncTabs(id: string) {
+    const want = Object.entries({ ...values.team, ...values.safetyTeam }).flatMap(([role, names]) => names.map((name) => ({ id: name, name, role })));
+    team.filter((m) => !want.some((w) => w.id === m.id && w.role === m.role)).forEach((m) => removeSiteItem("team", id, m.id));
+    want.filter((w) => !team.some((m) => m.id === w.id && m.role === w.role)).forEach((w) => updateSiteItem("team", id, w));
+    contractorIds.filter((c) => !values.contractorIds.includes(c)).forEach((c) => removeSiteItem("contractors", id, c));
+    values.contractorIds.filter((c) => !contractorIds.includes(c)).forEach((c) => updateSiteItem("contractors", id, { id: c }));
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const found = validate(values);
     setErrors(found);
-    setSaved(Object.keys(found).length === 0);
+    const ok = Object.keys(found).length === 0;
+    setSaved(ok);
+    if (ok && project) {
+      const { name, area, stage, startDate, targetDate, manager, budgetCr, sites, checklistIds, extraPoints, docs, materials, plan } = values;
+      updateSiteItem<SavedProject>("details", project.id, {
+        ...project, name, area, stage, startDate, targetDate, manager, budgetCr: Number(budgetCr), sites: Number(sites),
+        checklistIds, extraPoints, materials, plan,
+        docs: docs.map(({ file: _f, ...d }) => d), // eslint-disable-line @typescript-eslint/no-unused-vars -- file browser me save nahi hoti
+      });
+      syncTabs(project.id);
+      router.push(`/sites/${project.id}`);
+    }
   }
 
   const backHref = project ? `/sites/${project.id}` : "/sites";
@@ -116,6 +166,13 @@ export function ProjectForm({
             <input type="number" min={1} value={values.sites} onChange={(e) => set("sites", e.target.value)} className={inputClass} />
           </Field>
         </div>
+        <SiteInfoFields plan={values.plan} onChange={setPlan} />
+      </Card>
+
+      <Card>
+        <CardTitle title="Planning structure (blocks / towers)" />
+        <BlockPlan plan={values.plan} onChange={setPlan} />
+        <Err msg={errors.blocks} />
       </Card>
 
       <Card>
@@ -131,24 +188,37 @@ export function ProjectForm({
             <input type="number" min={0} step={0.1} value={values.budgetCr} onChange={(e) => set("budgetCr", e.target.value)} placeholder="e.g. 28.4" className={inputClass} />
           </Field>
         </div>
+        <p className="mb-2 mt-5 text-sm font-medium">Stage milestones <span className="font-normal text-muted">· target completion date per stage</span></p>
+        <Milestones plan={values.plan} onChange={setPlan} />
+        <Err msg={errors.milestones} />
+        <p className="mb-2 mt-5 text-sm font-medium">Budget split</p>
+        <BudgetSplit plan={values.plan} onChange={setPlan} total={values.budgetCr} />
+        <Err msg={errors.budget} />
+      </Card>
+
+      <Card>
+        <CardTitle title="Approvals & permits" />
+        <ApprovalList plan={values.plan} onChange={setPlan} />
+        <Err msg={errors.approvals} />
       </Card>
 
       <Card>
         <CardTitle title="Team & contractors" />
-        <Field label="Site manager" error={errors.manager} className="sm:max-w-sm">
-          <select value={values.manager} onChange={(e) => set("manager", e.target.value)} className={inputClass}>
-            <option value="">Select manager…</option>
-            {managers.map((m) => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
-        </Field>
+        <p className="mb-2 text-sm font-medium">
+          In-house team <span className="font-normal text-muted">· tick the roles to hire for this site, then pick people</span>
+        </p>
+        {/* Pehla Project Manager hi site ka main manager banta hai */}
+        <TeamRoles value={values.team} onChange={(t) => setValues((v) => ({ ...v, team: t, manager: t["Project Manager"]?.[0] ?? "" }))} />
+        <Err msg={errors.manager} />
+
+        <p className="mb-2 mt-5 text-sm font-medium">Safety & quality team</p>
+        <TeamRoles safety value={values.safetyTeam} onChange={(t) => set("safetyTeam", t)} />
 
         <p className="mb-2 mt-5 text-sm font-medium">
           Contractors <span className="font-normal text-muted">· {values.contractorIds.length} selected</span>
         </p>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {contractors.map((c) => {
+          {contractorList.map((c) => {
             const on = values.contractorIds.includes(c.id);
             return (
               <button
@@ -169,16 +239,50 @@ export function ProjectForm({
             );
           })}
         </div>
-        {errors.contractorIds && <p className="mt-2 text-xs text-danger">{errors.contractorIds}</p>}
+        <Err msg={errors.contractorIds} />
+      </Card>
+
+      <Card>
+        <CardTitle title="Checklists" />
+        <ChecklistPicker
+          ids={values.checklistIds}
+          onIds={(v) => set("checklistIds", v)}
+          points={values.extraPoints}
+          onPoints={(v) => set("extraPoints", v)}
+        />
+      </Card>
+
+      <Card>
+        <CardTitle title="Documents & drawings" />
+        <DocumentPicker docs={values.docs} onChange={(v) => set("docs", v)} />
+      </Card>
+
+      <Card>
+        <CardTitle title="Stock plan (total material needed)" />
+        <MaterialPlan rows={values.materials} onChange={(v) => set("materials", v)} />
+        <Err msg={errors.materials} />
+      </Card>
+
+      <Card>
+        <CardTitle title="Workforce plan" />
+        <WorkforcePlan plan={values.plan} onChange={setPlan} />
+        <Err msg={errors.workforce} />
+      </Card>
+
+      <Card>
+        <CardTitle title="Gate & safety setup" />
+        <GateSetup plan={values.plan} onChange={setPlan} />
+        <Err msg={errors.contacts} />
       </Card>
 
       {/* Actions */}
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {saved && (
+        {saved && !project && (
           <p className="mr-auto flex items-center gap-1.5 rounded-lg bg-success/10 px-3 py-2 text-sm text-success">
             <CircleCheck size={16} /> Looks good! Demo only: the project will be saved once the backend is connected.
           </p>
         )}
+        {Object.keys(errors).length > 0 && <p className="mr-auto text-sm text-danger">Please fix the highlighted fields.</p>}
         <Link href={backHref} className={buttonStyles("outline")}>Cancel</Link>
         <button type="submit" className={buttonStyles("primary")}>
           <Save size={16} /> {project ? "Save changes" : "Create site"}

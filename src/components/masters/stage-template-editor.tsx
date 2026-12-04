@@ -84,7 +84,7 @@ function StageList({ type, onSave }: { type: MasterItem; onSave: (stages: string
         }
       />
       <p className="-mt-2 mb-4 text-xs text-muted">
-        Naya &quot;{type.name}&quot; add karne par site pe yahi stages, isi order me lagengi.
+        A new &quot;{type.name}&quot; on a site gets these stages, in this order.
         {invalid && <span className="ml-2 text-danger">Stage names must be filled and unique.</span>}
       </p>
 

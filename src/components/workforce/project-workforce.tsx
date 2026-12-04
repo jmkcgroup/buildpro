@@ -8,8 +8,8 @@ import { gateActivity, gateEntriesFor, getReplacementsByProject, getWorkersByPro
 import { daysAgoText } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
-import { useSiteItems } from "@/lib/site-store";
-import { AddButton } from "@/components/projects/add-menu";
+import { useEditMode, useSiteItems } from "@/lib/site-store";
+import { AddButton, EditList } from "@/components/projects/add-menu";
 import { GateActivity } from "./gate-activity";
 import { AttendanceTable } from "./attendance-table";
 
@@ -17,6 +17,7 @@ export function ProjectWorkforce({ project }: { project: Project }) {
   const workers = useSiteItems("workforce", project.id, getWorkersByProject(project.id));
   const assignments = getAssignmentsByProject(project.id);
   const replacements = getReplacementsByProject(project.id);
+  const editMode = useEditMode();
 
   const present = workers.filter((w) => w.status !== "absent");
   const late = workers.filter((w) => w.status === "late").length;
@@ -35,6 +36,9 @@ export function ProjectWorkforce({ project }: { project: Project }) {
   return (
     <div className="space-y-5">
       <div className="flex justify-end"><AddButton project={project} kind="workforce" /></div>
+      {editMode && (
+        <EditList project={project} kind="workforce" items={workers} label={(w) => `${w.name} · ${w.skill} · ${contractorNames[w.contractorId]}`} />
+      )}
 
       {/* Tiles */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
