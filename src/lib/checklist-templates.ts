@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-// Checklist template = title (e.g. "Parking") + points. Har point ek role ka kaam hai,
-// to us role ke user ko sirf apne points dikhenge.
+// Checklist template = har process (e.g. "Parking") ki apni checklist: type + points.
 // mandatory template: har site pe frequency ke hisaab se submit hona zaroori (iske bina stage close nahi).
 // required point: is point ke bina checklist submit nahi hogi; fail hua to checklist reject.
-export type ChecklistPoint = { id: string; text: string; role: string; photo: boolean; required: boolean };
+export type ChecklistPoint = { id: string; text: string; photo: boolean; required: boolean };
 export type ChecklistTemplate = {
   id: string;
   title: string;
@@ -20,27 +19,27 @@ export type ChecklistTemplate = {
 export const templateTypes: ChecklistTemplate["type"][] = ["Safety", "Quality"];
 export const frequencies: ChecklistTemplate["frequency"][] = ["Daily", "Weekly", "Per stage", "One time"];
 
-const p = (id: string, text: string, role: string, photo = false, required = true): ChecklistPoint => ({ id, text, role, photo, required });
+const p = (id: string, text: string, photo = false, required = true): ChecklistPoint => ({ id, text, photo, required });
 
 const defaults: ChecklistTemplate[] = [
   {
     id: "safety-walk", title: "Daily Site Safety Walk", type: "Safety", workType: "", frequency: "Daily", mandatory: true,
     points: [
-      p("sw1", "Workers wearing helmets & shoes", "Safety Officer", true),
-      p("sw2", "Barricading at open edges", "Project Supervisor", true),
-      p("sw3", "First aid kit & fire extinguishers checked", "Safety Officer"),
-      p("sw4", "Housekeeping done", "Project Supervisor", false, false),
+      p("sw1", "Workers wearing helmets & shoes", true),
+      p("sw2", "Barricading at open edges", true),
+      p("sw3", "First aid kit & fire extinguishers checked"),
+      p("sw4", "Housekeeping done", false, false),
     ],
   },
   {
     id: "parking", title: "Parking", type: "Quality", workType: "Parking", frequency: "Per stage", mandatory: true,
     points: [
-      p("pk1", "Excavation level as per drawing", "Surveyor"),
-      p("pk2", "PCC & ramp slope checked", "Project Engineer", true),
-      p("pk3", "Drainage & storm water outlets", "Project Engineer"),
-      p("pk4", "Line marking & bay numbering", "Project Supervisor", true, false),
-      p("pk5", "Lighting & fire exit signage", "Safety Officer", true),
-      p("pk6", "Final sign-off", "Project Manager"),
+      p("pk1", "Excavation level as per drawing"),
+      p("pk2", "PCC & ramp slope checked", true),
+      p("pk3", "Drainage & storm water outlets"),
+      p("pk4", "Line marking & bay numbering", true, false),
+      p("pk5", "Lighting & fire exit signage", true),
+      p("pk6", "Final sign-off"),
     ],
   },
 ];
@@ -54,7 +53,7 @@ const normalize = (list: ChecklistTemplate[]): ChecklistTemplate[] =>
     ...t,
     type: t.type === "Safety" ? "Safety" : "Quality",
     mandatory: t.mandatory ?? false,
-    points: t.points.map((pt) => ({ ...pt, required: pt.required ?? true })),
+    points: t.points.map(({ id, text, photo, required }) => ({ id, text, photo: !!photo, required: required ?? true })),
   }));
 
 export function useChecklistTemplates() {

@@ -48,7 +48,7 @@ function NotificationCard() {
 
 const groups: { key: LocalGroup; label: string; hint: string }[] = [
   { key: "masters", label: "Masters", hint: "Team, contractors, roles, trades, block types, stages" },
-  { key: "templates", label: "Checklist templates", hint: "Role-wise checklist builder" },
+  { key: "templates", label: "Checklist templates", hint: "Process-wise checklist builder" },
   { key: "siteData", label: "Site entries", hint: "Blocks, issues etc. added on projects" },
   { key: "settings", label: "Settings", hint: "Company, profile, notification choices" },
 ];

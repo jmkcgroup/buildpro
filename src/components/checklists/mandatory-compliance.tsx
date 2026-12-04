@@ -13,7 +13,7 @@ export function MandatoryCompliance({ submissions, sites }: { submissions: { tit
 
   return (
     <Card>
-      <CardTitle title="Mandatory checklists" action={<Link href="/safety-quality/checklists" className="text-xs font-medium text-primary hover:underline">Manage</Link>} />
+      <CardTitle title="Mandatory checklists" action={<Link href="/masters/checklist-templates" className="text-xs font-medium text-primary hover:underline">Manage</Link>} />
       {mandatory.length === 0 ? (
         <p className="text-sm text-muted">None marked mandatory yet.</p>
       ) : (

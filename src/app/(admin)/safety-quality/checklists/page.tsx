@@ -1,15 +1,6 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/page-header";
-import { TemplateBuilder } from "@/components/checklists/template-builder";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Checklists" };
-
-// Role-wise custom checklists: title (e.g. Parking) + points, har point ek role ko.
+// Checklists ab Masters me hain.
 export default function Page() {
-  return (
-    <>
-      <PageHeader title="Checklists" description="Build checklists for any work, mark them mandatory and assign every point to the role that does it." />
-      <TemplateBuilder />
-    </>
-  );
+  redirect("/masters/checklist-templates");
 }

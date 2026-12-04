@@ -29,15 +29,7 @@ export const navigation: NavGroup[] = [
     items: [
       { label: "Sites", href: "/sites", icon: Building2 },
       { label: "Issues & Resolution", href: "/issues", icon: CircleAlert, badge: 64 },
-      {
-        label: "Safety & Quality",
-        href: "/safety-quality",
-        icon: ShieldCheck,
-        children: [
-          { label: "Inspections", href: "/safety-quality", icon: ShieldCheck },
-          { label: "Checklists", href: "/safety-quality/checklists", icon: ClipboardList },
-        ],
-      },
+      { label: "Safety & Quality", href: "/safety-quality", icon: ShieldCheck },
     ],
   },
   {
@@ -62,6 +54,7 @@ export const navigation: NavGroup[] = [
           { label: "Block / Work Types", href: "/masters/block-types", icon: Boxes },
           { label: "Worker Skills", href: "/masters/skills", icon: HardHat },
           { label: "Stage Templates", href: "/masters/stage-templates", icon: ListChecks },
+          { label: "Checklists", href: "/masters/checklist-templates", icon: ClipboardList },
           { label: "Issue Categories", href: "/masters/issue-categories", icon: Tags },
           { label: "Materials", href: "/masters/materials", icon: Package },
           { label: "Project Types", href: "/masters/project-types", icon: Building2 },
@@ -76,7 +69,7 @@ export function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-// Sub-menu me sabse specific match (e.g. "/safety-quality/checklists" pe "Inspections" active na ho)
+// Sub-menu me sabse specific match (parent href wala child har sub-page pe active na ho)
 export function activeChild<T extends { href: string }>(pathname: string, children: T[] = []) {
   return children.filter((c) => isActivePath(pathname, c.href)).sort((a, b) => b.href.length - a.href.length)[0];
 }

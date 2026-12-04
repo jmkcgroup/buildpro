@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 // New Site form ke extra sections: team roles, checklists, documents, stock plan.
 export type TeamPick = Record<string, string[]>; // role -> member names
-export type ExtraPoint = { id: string; text: string; role: string };
+export type ExtraPoint = { id: string; text: string };
 export type SiteDoc = { id: string; name: string; size: number; category: string; file?: File }; // file sirf abhi chuni hui (save nahi hoti)
 export type MaterialRow = { id: string; material: string; qty: string };
 
@@ -94,13 +94,11 @@ export function ChecklistPicker({
   ids, onIds, points, onPoints,
 }: { ids: string[]; onIds: (v: string[]) => void; points: ExtraPoint[]; onPoints: (v: ExtraPoint[]) => void }) {
   const { items } = useChecklistTemplates();
-  const [roles] = useMaster("roles");
   const [text, setText] = useState("");
-  const [role, setRole] = useState("");
 
   function add() {
-    if (!text.trim() || !role) return;
-    onPoints([...points, { id: uid(), text: text.trim(), role }]);
+    if (!text.trim()) return;
+    onPoints([...points, { id: uid(), text: text.trim() }]);
     setText("");
   }
 
@@ -127,7 +125,7 @@ export function ChecklistPicker({
         })}
       </div>
       <p className="mt-2 text-xs text-muted">
-        Need a new template? <Link href="/safety-quality/checklists" className="text-primary underline">Open checklist builder</Link>
+        Need a new template? <Link href="/masters/checklist-templates" className="text-primary underline">Open checklist builder</Link>
       </p>
 
       <p className="mb-2 mt-5 text-sm font-medium">Site-specific points</p>
@@ -136,7 +134,6 @@ export function ChecklistPicker({
           {points.map((p) => (
             <li key={p.id} className="flex items-center gap-3 px-3 py-2 text-sm">
               <span className="flex-1">{p.text}</span>
-              <span className="text-xs text-muted">{p.role}</span>
               <button type="button" aria-label="Remove point" onClick={() => onPoints(points.filter((x) => x.id !== p.id))} className="text-muted hover:text-danger">
                 <Trash2 size={14} />
               </button>
@@ -146,12 +143,6 @@ export function ChecklistPicker({
       )}
       <div className="flex flex-col gap-2 sm:flex-row">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Soil test report verified" className={inputClass} />
-        <select value={role} onChange={(e) => setRole(e.target.value)} className={cn(inputClass, "sm:w-56")}>
-          <option value="">Responsible role…</option>
-          {roles.map((r) => (
-            <option key={r.id} value={r.name}>{r.name}</option>
-          ))}
-        </select>
         <button type="button" onClick={add} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm hover:bg-surface-muted">
           <Plus size={16} /> Add
         </button>
