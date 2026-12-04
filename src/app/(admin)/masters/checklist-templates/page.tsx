@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
-// Page abhi bana nahi hai -> 404 dikhao.
+// Checklists ab Safety & Quality ke andar hain.
 export default function Page() {
-  notFound();
+  redirect("/safety-quality/checklists");
 }

@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { AlertTriangle, Boxes, ClipboardCheck, Handshake, HardHat, Plus, UserPlus, X, type LucideIcon } from "lucide-react";
 import type { Checklist, Issue, Project, Worker } from "@/types";
-import { contractors, getAssignmentsByProject, getContractor } from "@/data/contractors";
+import { getAssignmentsByProject } from "@/data/contractors";
+import { stagesOf, useContractorLookup, useMaster, type MasterItem } from "@/lib/masters";
 import { priorityMeta } from "@/lib/health";
 import { DATA_AS_OF } from "@/lib/stages";
 import { saveSiteItem, useSiteItems, type SiteKind } from "@/lib/site-store";
@@ -18,31 +19,39 @@ type Values = Record<string, string>;
 const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
 const shortId = () => Date.now().toString().slice(-5);
 
+// Dropdown options sirf Masters (sidebar) se aate hain
+type Lists = { team: MasterItem[]; contractors: MasterItem[]; blockTypes: MasterItem[]; skills: MasterItem[]; issueCategories: MasterItem[] };
+const noLists: Lists = { team: [], contractors: [], blockTypes: [], skills: [], issueCategories: [] };
+
 // Site pe kya kya add ho sakta hai: har option ka form + save hone wala object
-function addOptions(p: Project, siteContractors: { value: string; label: string }[]) {
+function addOptions(p: Project, siteContractors: { value: string; label: string }[], lists: Lists) {
   const options: { kind: SiteKind; label: string; hint: string; icon: LucideIcon; fields: Field[]; build: (v: Values) => { id: string } }[] = [
     {
       kind: "blocks", label: "Block / Work", hint: "Tower, tank, parking…", icon: Boxes,
       fields: [
-        { name: "type", label: "Type", options: opts(["Block", "Water Tank", "Parking", "Clubhouse", "STP", "Road", "Boundary Wall", "Other"]) },
+        { name: "type", label: "Type", options: opts(lists.blockTypes.map((b) => b.name)) },
         { name: "name", label: "Name", placeholder: "e.g. Block C, Overhead Tank" },
       ],
-      build: (v) => ({ id: `${Date.now()}`, name: v.name, type: v.type, stage: "Not started", progress: 0, workers: 0, issues: 0 }),
+      // Type ki stages (Stage Templates) block pe copy; pehli stage se shuru
+      build: (v) => {
+        const stages = stagesOf(lists.blockTypes.find((b) => b.name === v.type));
+        return { id: `${Date.now()}`, name: v.name, type: v.type, stages, stage: stages[0] ?? "Not started", progress: 0, workers: 0, issues: 0 };
+      },
     },
     {
-      kind: "team", label: "Team member", hint: "Engineer, supervisor…", icon: UserPlus,
-      fields: [
-        { name: "role", label: "Role", options: opts(["Senior Engineer", "Site Engineer", "Site Supervisor", "Safety Officer", "Store Keeper", "Surveyor", "Other"]) },
-        { name: "name", label: "Full name", placeholder: "e.g. Amit Kulkarni" },
-      ],
-      build: (v) => ({ id: `${Date.now()}`, name: v.name, role: v.role }),
+      kind: "team", label: "Team member", hint: "From In-house Team master", icon: UserPlus,
+      fields: [{ name: "member", label: "Team member", options: lists.team.map((m) => ({ value: m.id, label: `${m.name} · ${m.role}` })) }],
+      build: (v) => {
+        const m = lists.team.find((t) => t.id === v.member)!;
+        return { id: `${Date.now()}`, name: m.name, role: m.role };
+      },
     },
     {
-      kind: "contractors", label: "Contractor", hint: "Assign to this site", icon: Handshake,
+      kind: "contractors", label: "Contractor", hint: "From Contractors master", icon: Handshake,
       fields: [
         {
           name: "contractorId", label: "Contractor",
-          options: contractors.filter((c) => !siteContractors.some((s) => s.value === c.id)).map((c) => ({ value: c.id, label: `${c.name} · ${c.trade}` })),
+          options: lists.contractors.filter((c) => !siteContractors.some((s) => s.value === c.id)).map((c) => ({ value: c.id, label: `${c.name} · ${c.trade}` })),
         },
       ],
       build: (v) => ({ id: v.contractorId, contractorId: v.contractorId, behindSchedule: false }),
@@ -51,12 +60,13 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
       kind: "issues", label: "Issue", hint: "Problem / defect on site", icon: AlertTriangle,
       fields: [
         { name: "title", label: "Title", placeholder: "e.g. Water leakage in lift pit" },
+        { name: "category", label: "Category", options: opts(lists.issueCategories.map((c) => c.name)) },
         { name: "priority", label: "Priority", options: Object.entries(priorityMeta).map(([k, m]) => ({ value: k, label: m.label })) },
         { name: "location", label: "Location", placeholder: "e.g. Block A, 5th floor", optional: true },
         { name: "assignedTo", label: "Assign to", options: siteContractors.map((c) => ({ value: c.label, label: c.label })) },
       ],
       build: (v): Issue => ({
-        id: `IR-${shortId()}`, projectId: p.id, projectName: p.name, title: v.title, stage: p.stage, location: v.location || "Site",
+        id: `IR-${shortId()}`, projectId: p.id, projectName: p.name, title: v.title, category: v.category, stage: p.stage, location: v.location || "Site",
         priority: v.priority as Issue["priority"], status: "open", assignedTo: v.assignedTo, raisedBy: "Super Admin", raisedOn: DATA_AS_OF,
       }),
     },
@@ -79,11 +89,11 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
       fields: [
         { name: "name", label: "Worker name", placeholder: "e.g. Ramesh Pawar" },
         { name: "contractorId", label: "Contractor", options: siteContractors },
-        { name: "skill", label: "Skill", options: opts(["Skilled", "Semi-skilled", "Helper"]) },
+        { name: "skill", label: "Skill", options: opts(lists.skills.map((s) => s.name)) },
       ],
       build: (v): Worker => ({
         id: `W-${shortId()}`, name: v.name, projectId: p.id, contractorId: v.contractorId, skill: v.skill as Worker["skill"],
-        status: "present", inTime: "09:00", wage: { Skilled: 900, "Semi-skilled": 700, Helper: 550 }[v.skill] ?? 550, kyc: "pending",
+        status: "present", inTime: "09:00", wage: ({ Skilled: 900, "Semi-skilled": 700, Helper: 550 } as Record<string, number>)[v.skill] ?? 550, kyc: "pending",
       }),
     },
   ];
@@ -92,15 +102,17 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
 
 // Site ke contractors (dummy + naye assign kiye)
 function useSiteContractors(projectId: string) {
+  const lookup = useContractorLookup();
   const list = useSiteItems("contractors", projectId, getAssignmentsByProject(projectId).map((a) => ({ id: a.contractorId })));
-  return list.map((a) => ({ value: a.id, label: getContractor(a.id).name }));
+  return list.map((a) => ({ value: a.id, label: lookup(a.id).name }));
 }
 
 // Popup form: header menu aur tabs ke Add button dono yahi use karte hain
 function AddDialog({ project, kind, onClose }: { project: Project; kind: SiteKind; onClose: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
-  const option = addOptions(project, useSiteContractors(project.id)).find((o) => o.kind === kind)!;
+  const lists: Lists = { team: useMaster("team")[0], contractors: useMaster("contractors")[0], blockTypes: useMaster("block-types")[0], skills: useMaster("skills")[0], issueCategories: useMaster("issue-categories")[0] };
+  const option = addOptions(project, useSiteContractors(project.id), lists).find((o) => o.kind === kind)!;
   const [values, setValues] = useState<Values>({});
   const value = (f: Field) => values[f.name] ?? f.options?.[0]?.value ?? "";
   const empty = option.fields.some((f) => !f.optional && !value(f).trim());
@@ -177,7 +189,7 @@ export function AddButton({ project, kind }: { project: Project; kind: SiteKind 
 export function AddMenu({ project }: { project: Project }) {
   const [menu, setMenu] = useState(false);
   const [kind, setKind] = useState<SiteKind | null>(null);
-  const options = addOptions(project, []);
+  const options = addOptions(project, [], noLists);
 
   return (
     <div className="relative print:hidden" onMouseLeave={() => setMenu(false)}>

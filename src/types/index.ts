@@ -90,6 +90,7 @@ export type Issue = {
   projectId: string;
   projectName: string;
   title: string;
+  category?: string;      // Issue Categories master se (naye issues)
   stage: string;
   location: string;       // "Block A, 5th floor"
   priority: Priority;

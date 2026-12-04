@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { appConfig } from "@/lib/config";
-import { navigation, isActivePath, type NavItem } from "@/lib/navigation";
+import { navigation, isActivePath, activeChild, type NavItem } from "@/lib/navigation";
+import { initialsOf, useSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 type SidebarProps = {
@@ -16,6 +17,7 @@ type SidebarProps = {
 };
 
 export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMobileClose }: SidebarProps) {
+  const [s] = useSettings();
   return (
     <>
       {/* Mobile: piche ka dark overlay */}
@@ -38,10 +40,10 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMobileClose
         {/* Logo */}
         <div className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-4">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
-            {appConfig.logoText}
+            {initialsOf(s.shortName)}
           </div>
           <div className={cn("min-w-0 flex-1", collapsed && "lg:hidden")}>
-            <p className="truncate text-sm font-semibold">{appConfig.shortName}</p>
+            <p className="truncate text-sm font-semibold">{s.shortName}</p>
             <p className="truncate text-xs text-muted">{appConfig.dashboardTitle}</p>
           </div>
           <button onClick={onMobileClose} aria-label="Close menu" className="text-muted lg:hidden">
@@ -74,11 +76,11 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMobileClose
         <div className="shrink-0 border-t border-border p-3">
           <div className={cn("flex items-center gap-3 rounded-lg p-2", collapsed && "lg:justify-center")}>
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
-              {appConfig.currentUser.initials}
+              {initialsOf(s.userName)}
             </div>
             <div className={cn("min-w-0", collapsed && "lg:hidden")}>
-              <p className="truncate text-sm font-medium">{appConfig.currentUser.name}</p>
-              <p className="truncate text-xs text-muted">{appConfig.currentUser.role}</p>
+              <p className="truncate text-sm font-medium">{s.userName}</p>
+              <p className="truncate text-xs text-muted">{s.userRole}</p>
             </div>
           </div>
           <button
@@ -152,7 +154,7 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
         {open && (
           <ul className={cn("mt-0.5 space-y-0.5 border-l border-border pl-3 ml-5", collapsed && "lg:hidden")}>
             {item.children.map((child) => {
-              const childActive = isActivePath(pathname, child.href);
+              const childActive = child === activeChild(pathname, item.children);
               return (
                 <li key={child.href}>
                   <Link

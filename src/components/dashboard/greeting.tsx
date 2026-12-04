@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { appConfig } from "@/lib/config";
+import { useSettings } from "@/lib/settings";
 
 const noop = () => () => {};
 
@@ -22,7 +22,8 @@ function todayText() {
 export function Greeting() {
   const greeting = useNow(greetingText, "Welcome back");
   const today = useNow(todayText, "");
-  const firstName = appConfig.currentUser.name.split(" ")[0];
+  const [s] = useSettings();
+  const firstName = s.userName.split(" ")[0];
 
   return (
     <div>

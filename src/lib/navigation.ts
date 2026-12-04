@@ -1,6 +1,7 @@
 import {
   LayoutDashboard, ChartColumn, Building2, CircleAlert, ShieldCheck,
   Handshake, HardHat, Database, Settings, Users, ListChecks, ClipboardList, Tags,
+  BadgeCheck, Wrench, Boxes,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,7 +29,15 @@ export const navigation: NavGroup[] = [
     items: [
       { label: "Sites", href: "/sites", icon: Building2 },
       { label: "Issues & Resolution", href: "/issues", icon: CircleAlert, badge: 64 },
-      { label: "Safety & Quality", href: "/safety-quality", icon: ShieldCheck },
+      {
+        label: "Safety & Quality",
+        href: "/safety-quality",
+        icon: ShieldCheck,
+        children: [
+          { label: "Inspections", href: "/safety-quality", icon: ShieldCheck },
+          { label: "Checklists", href: "/safety-quality/checklists", icon: ClipboardList },
+        ],
+      },
     ],
   },
   {
@@ -46,19 +55,27 @@ export const navigation: NavGroup[] = [
         href: "/masters",
         icon: Database,
         children: [
-          { label: "Users & Roles", href: "/masters/users", icon: Users },
+          { label: "In-house Team", href: "/masters/team", icon: Users },
+          { label: "Contractors", href: "/masters/contractors", icon: Handshake },
+          { label: "Team Roles", href: "/masters/roles", icon: BadgeCheck },
+          { label: "Contractor Trades", href: "/masters/trades", icon: Wrench },
+          { label: "Block / Work Types", href: "/masters/block-types", icon: Boxes },
+          { label: "Worker Skills", href: "/masters/skills", icon: HardHat },
           { label: "Stage Templates", href: "/masters/stage-templates", icon: ListChecks },
-          { label: "Checklist Templates", href: "/masters/checklist-templates", icon: ClipboardList },
           { label: "Issue Categories", href: "/masters/issue-categories", icon: Tags },
         ],
-      },
-      { label: "Settings", href: "/settings", icon: Settings },
+      },      { label: "Settings", href: "/settings", icon: Settings },
     ],
   },
 ];
 
 export function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
+}
+
+// Sub-menu me sabse specific match (e.g. "/safety-quality/checklists" pe "Inspections" active na ho)
+export function activeChild<T extends { href: string }>(pathname: string, children: T[] = []) {
+  return children.filter((c) => isActivePath(pathname, c.href)).sort((a, b) => b.href.length - a.href.length)[0];
 }
 
 export type FlatNavItem = { label: string; href: string; icon: LucideIcon; group: string };
@@ -77,7 +94,7 @@ export function getBreadcrumb(pathname: string): string[] {
   for (const group of navigation) {
     for (const item of group.items) {
       if (!isActivePath(pathname, item.href)) continue;
-      const child = item.children?.find((c) => isActivePath(pathname, c.href));
+      const child = activeChild(pathname, item.children);
       return child ? [group.title, item.label, child.label] : [group.title, item.label];
     }
   }

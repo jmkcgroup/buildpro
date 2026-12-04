@@ -3,12 +3,14 @@ import Link from "next/link";
 import { CircleCheck, Gauge, IndianRupee, ShieldCheck } from "lucide-react";
 import { projects } from "@/data/projects";
 import { getProjectReport } from "@/data/project-report";
+import { getContractorRanking } from "@/data/contractor-performance";
 import { healthMeta } from "@/lib/health";
 import { DATA_AS_OF, formatDate } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { PrintButton } from "@/components/ui/print-button";
+import { CostByProjectChart, IssueTrendChart } from "@/components/projects/report/charts";
 
 export const metadata: Metadata = { title: "Reports & Analytics" };
 
@@ -23,6 +25,21 @@ export default function ReportsPage() {
   const raised = sum((x) => x.r.issuesTotal);
   const avgProgress = Math.round(sum((x) => x.p.progress) / rows.length);
   const avgPass = Math.round(sum((x) => x.r.safety.passRate) / rows.length);
+
+  // 9B: sab sites ka issue trend jod do (month-wise), aur har site ka cost snapshot
+  const issueTrend = rows[0].r.issueTrend.map((m, i) => ({
+    label: m.label,
+    raised: sum((x) => x.r.issueTrend[i].raised),
+    closed: sum((x) => x.r.issueTrend[i].closed),
+  }));
+  const costByProject = rows.map(({ p, r }) => ({
+    label: p.name.split(" ")[0],
+    budget: r.cost.budget,
+    planned: r.cost.plannedToDate,
+    spent: r.cost.spent,
+  }));
+
+  const ranking = getContractorRanking();
 
   const kpis = [
     { label: "Portfolio progress", value: `${avgProgress}%`, sub: `${projects.length} sites`, icon: Gauge, tone: "bg-primary-soft text-primary" },
@@ -51,6 +68,17 @@ export default function ReportsPage() {
               <p className="mt-0.5 text-[11px] text-muted">{k.sub}</p>
             </div>
           ))}
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-5">
+          <Card className="break-inside-avoid lg:col-span-2">
+            <CardTitle title="Issue Trend" action={<span className="text-[11px] text-muted">Raised vs closed · 6 months</span>} />
+            <IssueTrendChart data={issueTrend} />
+          </Card>
+          <Card className="break-inside-avoid lg:col-span-3">
+            <CardTitle title="Cost by Site" action={<span className="text-[11px] text-muted">Budget · Planned to date · Spent (₹ Cr)</span>} />
+            <CostByProjectChart data={costByProject} />
+          </Card>
         </div>
 
         {/* Project scorecard: har project ek row, click par uski detailed report */}
@@ -103,6 +131,66 @@ export default function ReportsPage() {
                       <td className="px-3 tabular-nums">{r.issuesClosed}/{r.issuesTotal}</td>
                       <td className="px-3 tabular-nums">{r.avgResolution} days</td>
                       <td className={cn("pl-3 tabular-nums", r.safety.passRate < 80 && "text-danger")}>{r.safety.passRate}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        {/* 9C: contractor ranking, score ke hisaab se */}
+        <Card className="break-inside-avoid">
+          <CardTitle
+            title="Contractor Performance"
+            action={<span className="text-[11px] text-muted">Score = closure 35 · speed 25 · on-schedule 25 · rating 15</span>}
+          />
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-muted">
+                  <th className="py-2 pr-3 font-medium">#</th>
+                  <th className="px-3 font-medium">Contractor</th>
+                  <th className="px-3 font-medium">Score</th>
+                  <th className="px-3 font-medium">Issues closed</th>
+                  <th className="px-3 font-medium">Avg. resolution</th>
+                  <th className="px-3 font-medium">On schedule</th>
+                  <th className="pl-3 font-medium">Rating</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ranking.map((c, i) => {
+                  const tone = c.score >= 75 ? "var(--success)" : c.score >= 60 ? "var(--warning)" : "var(--danger)";
+                  return (
+                    <tr key={c.id} className="border-b border-border last:border-0 hover:bg-surface-muted/50">
+                      <td className="py-3 pr-3">
+                        <span
+                          className={cn(
+                            "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                            i < 3 ? "bg-primary-soft text-primary" : "text-muted",
+                          )}
+                        >
+                          {i + 1}
+                        </span>
+                      </td>
+                      <td className="px-3">
+                        <p className="font-medium">{c.name}</p>
+                        <p className="text-[11px] text-muted">{c.trade}</p>
+                      </td>
+                      <td className="px-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-muted">
+                            <div className="h-full rounded-full" style={{ width: `${c.score}%`, background: tone }} />
+                          </div>
+                          <span className="text-xs font-semibold tabular-nums">{c.score}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 tabular-nums">{c.closed}/{c.total}</td>
+                      <td className="px-3 tabular-nums">{c.total ? `${c.avgDays} days` : "–"}</td>
+                      <td className={cn("px-3 tabular-nums", c.onTime < c.sites && "text-danger")}>
+                        {c.onTime}/{c.sites} sites
+                      </td>
+                      <td className="pl-3 tabular-nums">★ {c.rating.toFixed(1)}</td>
                     </tr>
                   );
                 })}

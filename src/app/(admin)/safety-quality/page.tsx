@@ -6,10 +6,11 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { ChecklistBoard } from "@/components/checklists/checklist-board";
-
+import { MandatoryCompliance } from "@/components/checklists/mandatory-compliance";
 export const metadata: Metadata = { title: "Safety & Quality" };
 
 export default function SafetyQualityPage() {
+  const sites = projects.map((p) => ({ id: p.id, name: p.name }));
   const items = checklists.flatMap((c) => c.items);
   const checked = items.filter((i) => i.result !== "pending");
   const passRate = Math.round((checked.filter((i) => i.result === "ok").length / checked.length) * 100);
@@ -31,9 +32,11 @@ export default function SafetyQualityPage() {
       <PageHeader title="Safety & Quality" description="Inspection checklists from every site, waiting for your review." />
 
       <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
-        <ChecklistBoard checklists={checklists} showProject projectOptions={projects.map((p) => ({ id: p.id, name: p.name }))} />
+        <ChecklistBoard checklists={checklists} showProject projectOptions={sites} />
 
         <div className="space-y-6">
+          <MandatoryCompliance submissions={checklists.map((c) => ({ title: c.title, projectId: c.projectId }))} sites={sites} />
+
           <Card>
             <CardTitle title="Inspection pass rate" />
             <div className="flex items-center gap-4">

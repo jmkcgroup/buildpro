@@ -1,0 +1,21 @@
+import { notFound } from "next/navigation";
+import { masters, type MasterKey } from "@/lib/masters-config";
+import { PageHeader } from "@/components/ui/page-header";
+import { MasterEditor } from "@/components/masters/master-editor";
+
+export function generateStaticParams() {
+  return Object.keys(masters).map((list) => ({ list }));
+}
+
+// /masters/team, /masters/contractors, /masters/roles ... sab ek hi editor se
+export default async function Page({ params }: PageProps<"/masters/[list]">) {
+  const { list } = await params;
+  if (!(list in masters)) notFound();
+  const key = list as MasterKey;
+  return (
+    <>
+      <PageHeader title={masters[key].label} description="Add, edit, replace or delete. Other pages only show these options in their dropdowns." />
+      <MasterEditor listKey={key} />
+    </>
+  );
+}

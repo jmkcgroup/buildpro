@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, ChevronRight, LogOut, Menu, Search, Settings, User } from "lucide-react";
 import { appConfig } from "@/lib/config";
+import { initialsOf, useNotifyPrefs, useSettings } from "@/lib/settings";
 import { getBreadcrumb } from "@/lib/navigation";
 import { useDismiss } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
@@ -92,7 +93,9 @@ function NotificationsMenu() {
   const ref = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
   useDismiss(ref, open, close);
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const [prefs] = useNotifyPrefs();
+  const list = notifications.filter((n) => prefs[n.category]);
+  const unreadCount = list.filter((n) => n.unread).length;
 
   return (
     <div ref={ref} className="relative">
@@ -112,7 +115,8 @@ function NotificationsMenu() {
             <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">{unreadCount} new</span>
           </div>
           <ul className="max-h-80 overflow-y-auto">
-            {notifications.map((n) => (
+            {list.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">No notifications</li>}
+            {list.map((n) => (
               <li key={n.id} className={cn("flex gap-3 border-b border-border px-4 py-3 last:border-0", n.unread && "bg-surface-muted")}>
                 <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", dotColor[n.type])} />
                 <div className="min-w-0">
@@ -137,7 +141,8 @@ function ProfileMenu() {
   const ref = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
   useDismiss(ref, open, close);
-  const user = appConfig.currentUser;
+  const [s] = useSettings();
+  const user = { name: s.userName, role: s.userRole, initials: initialsOf(s.userName) };
 
   const itemClass = "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm hover:bg-surface-muted";
 
@@ -158,7 +163,7 @@ function ProfileMenu() {
         <div className="absolute right-0 mt-2 w-56 rounded-xl border border-border bg-surface p-1.5 shadow-xl">
           <div className="px-3 py-2">
             <p className="text-sm font-medium">{user.name}</p>
-            <p className="text-xs text-muted">{user.role} Â· {appConfig.dashboardTitle}</p>
+            <p className="text-xs text-muted">{user.role} · {appConfig.dashboardTitle}</p>
           </div>
           <div className="my-1 border-t border-border" />
           <Link href="/settings" onClick={close} className={itemClass}><User size={16} /> My Profile</Link>

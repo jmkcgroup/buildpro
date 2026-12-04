@@ -7,7 +7,9 @@ import { ChecklistBoard } from "@/components/checklists/checklist-board";
 import { Card, CardTitle } from "@/components/ui/card";
 import { sites } from "@/data/sites";
 import { getProjectTeam } from "@/data/project-details";
-import { getAssignmentsByProject, getContractor } from "@/data/contractors";
+import { getAssignmentsByProject } from "@/data/contractors";
+import { DEFAULT_STAGES, useContractorLookup } from "@/lib/masters";
+import { cn } from "@/lib/utils";
 import { useSiteItems } from "@/lib/site-store";
 import { AddButton } from "./add-menu";
 
@@ -45,6 +47,7 @@ export function SiteContractors({ project }: { project: Project }) {
     project.id,
     getAssignmentsByProject(project.id).map((a) => ({ id: a.contractorId, contractorId: a.contractorId, behindSchedule: a.behindSchedule })),
   );
+  const getContractor = useContractorLookup();
   return (
     <Card>
       <CardTitle title={`Contractors (${list.length})`} action={<AddButton project={project} kind="contractors" />} />
@@ -77,7 +80,7 @@ export function SiteBlocks({ project }: { project: Project }) {
     project.id,
     sites
       .filter((s) => s.projectId === project.id)
-      .map((s) => ({ id: s.id, name: s.name, type: "Block", stage: s.stage, progress: s.stageProgress, workers: s.workersToday, issues: s.openIssues })),
+      .map((s) => ({ id: s.id, name: s.name, type: "Block", stages: DEFAULT_STAGES.Block, stage: s.stage as string, progress: s.stageProgress, workers: s.workersToday, issues: s.openIssues })),
   );
   return (
     <Card>
@@ -90,6 +93,7 @@ export function SiteBlocks({ project }: { project: Project }) {
               <span className="text-xs text-muted">{it.type}</span>
             </div>
             <p className="mt-1 text-xs text-muted">Stage: {it.stage}</p>
+            <StageSteps stages={it.stages ?? DEFAULT_STAGES.Block} current={it.stage} />
             <div className="mt-2 h-1.5 rounded-full bg-surface-muted">
               <div className="h-full rounded-full bg-primary" style={{ width: `${it.progress}%` }} />
             </div>
@@ -101,6 +105,26 @@ export function SiteBlocks({ project }: { project: Project }) {
         ))}
       </div>
     </Card>
+  );
+}
+
+// Block ke type ki stages: pichhli done (green), current highlight, aage wali muted
+function StageSteps({ stages, current }: { stages: string[]; current: string }) {
+  const at = stages.indexOf(current);
+  return (
+    <div className="mt-2 flex flex-wrap gap-1">
+      {stages.map((s, i) => (
+        <span
+          key={s}
+          className={cn(
+            "rounded-full px-2 py-0.5 text-[10px] font-medium",
+            i < at ? "bg-success/10 text-success" : i === at ? "bg-primary text-white" : "bg-surface-muted text-muted",
+          )}
+        >
+          {s}
+        </span>
+      ))}
+    </div>
   );
 }
 

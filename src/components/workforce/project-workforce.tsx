@@ -2,7 +2,8 @@
 
 import { DoorOpen, HardHat, Star, UserRoundX, UserX } from "lucide-react";
 import type { Project } from "@/types";
-import { contractors, getAssignmentsByProject, getContractor } from "@/data/contractors";
+import { getAssignmentsByProject } from "@/data/contractors";
+import { useContractorLookup } from "@/lib/masters";
 import { gateActivity, gateEntriesFor, getReplacementsByProject, getWorkersByProject } from "@/data/workforce";
 import { daysAgoText } from "@/lib/stages";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,8 @@ export function ProjectWorkforce({ project }: { project: Project }) {
   const late = workers.filter((w) => w.status === "late").length;
   const absent = workers.length - present.length;
   const gate = gateEntriesFor(project.id);
-  const contractorNames = Object.fromEntries(contractors.map((c) => [c.id, c.name]));
+  const getContractor = useContractorLookup();
+  const contractorNames = Object.fromEntries(workers.map((w) => [w.contractorId, getContractor(w.contractorId).name]));
 
   const tiles = [
     { label: "Present today", value: present.length, sub: `${late} came late`, icon: HardHat, tone: "bg-success/10 text-success" },

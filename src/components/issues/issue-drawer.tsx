@@ -24,6 +24,7 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => v
   const details = [
     ["Site", issue.projectName],
     ["Stage", issue.stage],
+    ...(issue.category ? [["Category", issue.category]] : []),
     ["Assigned to", issue.assignedTo],
     ["Raised by", issue.raisedBy],
     ["Raised on", formatDate(issue.raisedOn)],

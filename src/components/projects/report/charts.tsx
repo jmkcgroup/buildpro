@@ -12,7 +12,12 @@ export const IssueTrendChart = dynamic(() => import("./report-charts").then((m) 
   loading: () => <Skeleton height={200} />,
 });
 
-export const CostChart = dynamic(() => import("./report-charts").then((m) => m.CostChart), {
+export const CostByProjectChart = dynamic(() => import("./report-charts").then((m) => m.CostByProjectChart), {
+  ssr: false,
+  loading: () => <Skeleton height={240} />,
+});
+
+export const CostChart =dynamic(() => import("./report-charts").then((m) => m.CostChart), {
   ssr: false,
   loading: () => <Skeleton height={220} />,
 });

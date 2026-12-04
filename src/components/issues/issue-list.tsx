@@ -157,6 +157,7 @@ export function IssueList({
                         {showProject && <span className="font-medium text-foreground">{issue.projectName}</span>}
                         <span className="flex items-center gap-0.5"><MapPin size={11} />{issue.location}</span>
                         <span>· {issue.stage}</span>
+                        {issue.category && <span>· {issue.category}</span>}
                         <span className="hidden md:inline">· {issue.assignedTo}</span>
                       </span>
                     </span>
