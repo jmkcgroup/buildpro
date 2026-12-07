@@ -13,6 +13,7 @@ const tabs = [
   { slug: "issues", label: "Issues" },
   { slug: "checklist", label: "Checklist" },
   { slug: "workforce", label: "Workforce" },
+  { slug: "stock", label: "Stock" },
   { slug: "report", label: "Report" },
 ];
 

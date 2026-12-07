@@ -46,6 +46,7 @@ const defaults: ChecklistTemplate[] = [
 
 const KEY = "checklist-templates";
 const EVENT = "checklist-templates-saved";
+const API = "/api/checklist-templates";
 
 // Purane saved data me naye fields na ho to default bhar do
 const normalize = (list: ChecklistTemplate[]): ChecklistTemplate[] =>
@@ -64,6 +65,10 @@ export function useChecklistTemplates() {
       setItems(raw ? normalize(JSON.parse(raw)) : defaults);
     };
     load();
+    // Server ki saved copy sabse upar (wahi baaki dashboards ko dikhti hai)
+    fetch(API).then((r) => r.json()).then((d) => {
+      if (Array.isArray(d.items)) { localStorage.setItem(KEY, JSON.stringify(d.items)); load(); }
+    }).catch(() => {});
     window.addEventListener(EVENT, load);
     return () => window.removeEventListener(EVENT, load);
   }, []);
@@ -71,6 +76,8 @@ export function useChecklistTemplates() {
   const save = (next: ChecklistTemplate[]) => {
     localStorage.setItem(KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));
+    // Super Admin ka save sabke liye: server pe bhi
+    fetch(API, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: next }) }).catch(() => {});
   };
   const reset = () => save(defaults);
   return { items, save, reset };

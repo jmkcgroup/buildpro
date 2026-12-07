@@ -1,29 +1,26 @@
-import type { Metadata } from "next";
-import { Clock, DoorOpen, HardHat, UserRoundX, UserX } from "lucide-react";
+﻿import type { Metadata } from "next";
+import { Clock, HardHat, UserRoundX, UserX } from "lucide-react";
 import { contractors, getContractor } from "@/data/contractors";
 import { projects } from "@/data/projects";
-import { gateActivity, gateEntriesFor, presentCount, replacementRequests, workers } from "@/data/workforce";
+import { presentCount, replacementRequests, workers } from "@/data/workforce";
 import { daysAgoText } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { GateActivity } from "@/components/workforce/gate-activity";
 import { AttendanceTable } from "@/components/workforce/attendance-table";
 
-export const metadata: Metadata = { title: "Workforce & Gate Pass" };
+export const metadata: Metadata = { title: "Workforce" };
 
 export default function WorkforcePage() {
   const present = presentCount();
   const late = workers.filter((w) => w.status === "late").length;
   const absent = workers.length - present;
-  const gate = gateEntriesFor();
   const projectName = Object.fromEntries(projects.map((p) => [p.id, p.name]));
 
   const tiles = [
     { label: "Present today", value: present, sub: `of ${workers.length} assigned`, icon: HardHat, tone: "bg-success/10 text-success" },
     { label: "Came late", value: late, sub: "after 9:15 AM", icon: Clock, tone: "bg-warning/10 text-warning" },
     { label: "Absent", value: absent, sub: `${Math.round((absent / workers.length) * 100)}% of workforce`, icon: UserX, tone: "bg-danger/10 text-danger" },
-    { label: "Gate entries", value: gate, sub: `${gate - present} visitors / vehicles`, icon: DoorOpen, tone: "bg-info/10 text-info" },
     { label: "Replacements", value: replacementRequests.length, sub: "requests open", icon: UserRoundX, tone: "bg-primary/10 text-primary" },
   ];
 
@@ -38,10 +35,10 @@ export default function WorkforcePage() {
 
   return (
     <>
-      <PageHeader title="Workforce & Gate Pass" description="Today's attendance and gate movement across every site." />
+      <PageHeader title="Workforce" description="Labour attendance, wages and replacement requests across every site. Visitors and vehicles are in Gate Pass." />
 
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           {tiles.map((t) => (
             <div key={t.label} className="rounded-2xl border border-border bg-surface p-4">
               <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", t.tone)}>
@@ -54,8 +51,7 @@ export default function WorkforcePage() {
           ))}
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <GateActivity data={gateActivity(workers)} className="lg:col-span-2" />
+        <div>
 
           <Card>
             <CardTitle title="Attendance by site" />

@@ -6,6 +6,7 @@ import type { Issue, IssueStatus, Priority } from "@/types";
 import { issueStatusMeta, priorityMeta } from "@/lib/health";
 import { DATA_AS_OF, daysBetween } from "@/lib/stages";
 import { cn } from "@/lib/utils";
+import { readSiteItems, useSiteTick } from "@/lib/site-store";
 import { buttonStyles } from "@/components/ui/button";
 import { IssueDrawer } from "./issue-drawer";
 
@@ -24,7 +25,7 @@ function ageText(issue: Issue) {
 // Project tab aur Step 6 ke global Issues page dono mein reuse hogi.
 // projectOptions diya ho to project filter dropdown bhi dikhta hai (global page).
 export function IssueList({
-  issues: all,
+  issues: base,
   showProject = false,
   projectOptions,
 }: {
@@ -32,6 +33,12 @@ export function IssueList({
   showProject?: boolean;
   projectOptions?: { id: string; name: string }[];
 }) {
+  // Global page (projectOptions): har site ke naye raise kiye issues bhi judte hain
+  const tick = useSiteTick();
+  const all = useMemo(
+    () => (projectOptions && tick > 0 ? projectOptions.flatMap((p) => readSiteItems("issues", p.id, base.filter((i) => i.projectId === p.id))) : base),
+    [base, projectOptions, tick],
+  );
   const [project, setProject] = useState("all");
   const issues = useMemo(() => (project === "all" ? all : all.filter((i) => i.projectId === project)), [all, project]);
   const [tab, setTab] = useState<Tab>("open");

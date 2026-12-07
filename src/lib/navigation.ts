@@ -1,7 +1,7 @@
-import {
+﻿import {
   LayoutDashboard, ChartColumn, Building2, CircleAlert, ShieldCheck,
   Handshake, HardHat, Database, Settings, Users, ListChecks, ClipboardList, Tags,
-  BadgeCheck, Wrench, Boxes, Package, FileCheck,
+  BadgeCheck, Wrench, Boxes, Package, FileCheck, PackageCheck, Warehouse, Receipt, DoorOpen,
   type LucideIcon,
 } from "lucide-react";
 import { issueStatus } from "@/data/dashboard";
@@ -34,10 +34,20 @@ export const navigation: NavGroup[] = [
     ],
   },
   {
+    title: "Stock & Finance",
+    items: [
+      { label: "Stock Requests", href: "/stock-requests", icon: PackageCheck },
+      { label: "Stock Allocation", href: "/stock-allocation", icon: Boxes },
+      { label: "Stock Keeper", href: "/stock-keeper", icon: Warehouse },
+      { label: "Accountant", href: "/accountant", icon: Receipt },
+    ],
+  },
+  {
     title: "People",
     items: [
       { label: "Contracts & Contractors", href: "/contractors", icon: Handshake },
-      { label: "Workforce & Gate Pass", href: "/workforce", icon: HardHat },
+      { label: "Workforce", href: "/workforce", icon: HardHat },
+      { label: "Gate Pass", href: "/gate-pass", icon: DoorOpen },
     ],
   },
   {
@@ -57,7 +67,7 @@ export const navigation: NavGroup[] = [
           { label: "Stage Templates", href: "/masters/stage-templates", icon: ListChecks },
           { label: "Checklists", href: "/masters/checklist-templates", icon: ClipboardList },
           { label: "Issue Categories", href: "/masters/issue-categories", icon: Tags },
-          { label: "Materials", href: "/masters/materials", icon: Package },
+          { label: "Stock Inventory", href: "/masters/stock-inventory", icon: Package },
           { label: "Project Types", href: "/masters/project-types", icon: Building2 },
           { label: "Approval Types", href: "/masters/approval-types", icon: FileCheck },
         ],
@@ -81,7 +91,7 @@ export type FlatNavItem = { label: string; href: string; icon: LucideIcon; group
 export const flatNavigation: FlatNavItem[] = navigation.flatMap((group) =>
   group.items.flatMap((item) =>
     item.children
-      ? item.children.map((child) => ({ ...child, group: `${group.title} › ${item.label}` }))
+      ? item.children.map((child) => ({ ...child, group: `${group.title} â€º ${item.label}` }))
       : [{ label: item.label, href: item.href, icon: item.icon, group: group.title }],
   ),
 );

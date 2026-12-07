@@ -277,6 +277,51 @@ export function AddButton({ project, kind }: { project: Project; kind: SiteKind 
   );
 }
 
+export function RaiseIssueButton({ projects }: { projects: Project[] }) {
+  const [step, setStep] = useState<"closed" | "pick" | "form">("closed");
+  const [id, setId] = useState(projects[0]?.id ?? "");
+  const panelRef = useRef<HTMLDivElement>(null);
+  const close = () => setStep("closed");
+  const project = projects.find((p) => p.id === id);
+  return (
+    <>
+      <button onClick={() => setStep("pick")} className={buttonStyles("primary")}>
+        <AlertTriangle size={16} /> Raise issue
+      </button>
+      {step === "pick" && <PickSite panelRef={panelRef} projects={projects} id={id} setId={setId} onClose={close} onNext={() => setStep("form")} />}
+      {step === "form" && project && <AddDialog project={project} kind="issues" onClose={close} />}
+    </>
+  );
+}
+
+function PickSite({ panelRef, projects, id, setId, onClose, onNext }: {
+  panelRef: React.RefObject<HTMLDivElement | null>; projects: Project[]; id: string; setId: (v: string) => void; onClose: () => void; onNext: () => void;
+}) {
+  useDialog(panelRef, onClose);
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px] print:hidden">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="pick-site-title" tabIndex={-1} className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-xl outline-none">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 id="pick-site-title" className="flex items-center gap-2 font-semibold"><AlertTriangle size={18} className="text-primary" /> Raise issue</h2>
+          <button onClick={onClose} className="text-muted hover:text-foreground" aria-label="Close"><X size={18} /></button>
+        </div>
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium text-muted">Site</span>
+          <select value={id} onChange={(e) => setId(e.target.value)} className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary">
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+        <div className="mt-5 flex justify-end gap-2">
+          <button onClick={onClose} className={buttonStyles("outline")}>Cancel</button>
+          <button onClick={onNext} disabled={!id} className={cn(buttonStyles("primary"), "disabled:opacity-50")}>Next</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+
 // Header ka "+ Add" menu
 export function AddMenu({ project }: { project: Project }) {
   const [menu, setMenu] = useState(false);

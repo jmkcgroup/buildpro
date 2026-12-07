@@ -1,10 +1,10 @@
-import { contractors } from "@/data/contractors";
+﻿import { contractors } from "@/data/contractors";
 import { projects } from "@/data/projects";
 import { getProjectTeam } from "@/data/project-details";
 
 // Masters = sidebar se edit hone wali lists. Baaki pages ke dropdowns sirf yahi options dikhate hain.
 // Browser (localStorage) me save; ek baar edit kiya to dummy default ki jagah saved list chalegi.
-export type MasterKey = "team" | "contractors" | "roles" | "trades" | "block-types" | "skills" | "issue-categories" | "materials" | "project-types" | "approval-types";
+export type MasterKey = "team" | "contractors" | "roles" | "trades" | "block-types" | "skills" | "issue-categories" | "stock-inventory" | "project-types" | "approval-types";
 export type MasterItem = { id: string; name: string; note?: string } & Record<string, string>;
 export type MasterField = { name: string; label: string; from?: MasterKey; optional?: boolean };
 
@@ -60,14 +60,17 @@ export const masters: Record<MasterKey, { label: string; singular: string; hint:
     label: "Issue Categories", singular: "category", hint: "Category dropdown for a site's 'Add issue'.", fields: [{ name: "name", label: "Category" }],
     defaults: simple(["Quality Defect", "Safety Hazard", "Workmanship", "Material", "Design / Drawing", "Documentation", "Delay"]),
   },
-  materials: {
-    label: "Materials", singular: "material", hint: "Material dropdown for a new site's stock plan.",
-    fields: [{ name: "name", label: "Material" }, { name: "unit", label: "Unit" }],
+  "stock-inventory": {
+    label: "Stock Inventory", singular: "material", hint: "Material stock with quantity. Material dropdown for a new site's stock plan comes from here.",
+    fields: [
+      { name: "name", label: "Material" }, { name: "unit", label: "Unit" },
+      { name: "qty", label: "Quantity in stock" }, { name: "minQty", label: "Minimum stock level", optional: true },
+    ],
     defaults: [
-      { id: "Cement", name: "Cement", unit: "bags" },
-      { id: "Bricks", name: "Bricks", unit: "nos" },
-      { id: "Steel", name: "Steel (TMT)", unit: "tonnes" },
-      { id: "Sand", name: "Sand", unit: "brass" },
+      { id: "Cement", name: "Cement", unit: "bags", qty: "1000", minQty: "200" },
+      { id: "Bricks", name: "Bricks", unit: "nos", qty: "50000", minQty: "10000" },
+      { id: "Steel", name: "Steel (TMT)", unit: "tonnes", qty: "25", minQty: "5" },
+      { id: "Sand", name: "Sand", unit: "brass", qty: "100", minQty: "20" },
     ],
   },
   "project-types": {

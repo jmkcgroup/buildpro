@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -68,7 +68,7 @@ export function TeamRoles({ safety, value, onChange }: { safety?: boolean; value
                 {team.some((m) => m.role === role) ? (
                   options.length > 0 && (
                     <select value="" onChange={(e) => e.target.value && setPeople(role, [...picked, e.target.value])} className={inputClass}>
-                      <option value="">Select {role.toLowerCase()}…</option>
+                      <option value="">Select {role.toLowerCase()}â€¦</option>
                       {options.map((m) => (
                         <option key={m.id} value={m.name}>{m.name}</option>
                       ))}
@@ -117,7 +117,7 @@ export function ChecklistPicker({
               <Check on={on} />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium">{t.title}</span>
-                <span className="block text-xs text-muted">{t.type} · {t.frequency} · {t.points.length} points</span>
+                <span className="block text-xs text-muted">{t.type} Â· {t.frequency} Â· {t.points.length} points</span>
               </span>
               {t.mandatory && <span className="ml-auto shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-xs text-danger">Mandatory</span>}
             </button>
@@ -165,7 +165,7 @@ export function DocumentPicker({ docs, onChange }: { docs: SiteDoc[]; onChange: 
       <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted hover:bg-surface-muted">
         <Upload size={20} />
         <span><span className="font-medium text-foreground">Click to upload</span> design plans, drawings, scanned papers or photos</span>
-        <span className="text-xs">PDF, images, DWG · multiple files allowed</span>
+        <span className="text-xs">PDF, images, DWG Â· multiple files allowed</span>
         <input type="file" multiple accept=".pdf,.dwg,.dxf,image/*" className="sr-only" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
       </label>
 
@@ -198,7 +198,7 @@ export function DocumentPicker({ docs, onChange }: { docs: SiteDoc[]; onChange: 
 
 // ---------- Stock plan ----------
 export function MaterialPlan({ rows, onChange }: { rows: MaterialRow[]; onChange: (v: MaterialRow[]) => void }) {
-  const [materials] = useMaster("materials");
+  const [materials] = useMaster("stock-inventory");
   const unitOf = (name: string) => materials.find((m) => m.name === name)?.unit ?? "";
   const update = (id: string, patch: Partial<MaterialRow>) => onChange(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
@@ -209,7 +209,7 @@ export function MaterialPlan({ rows, onChange }: { rows: MaterialRow[]; onChange
           {rows.map((r) => (
             <div key={r.id} className="flex items-center gap-2">
               <select value={r.material} onChange={(e) => update(r.id, { material: e.target.value })} className={inputClass}>
-                <option value="">Select material…</option>
+                <option value="">Select materialâ€¦</option>
                 {materials.filter((m) => m.name === r.material || !rows.some((x) => x.material === m.name)).map((m) => (
                   <option key={m.id} value={m.name}>{m.name}</option>
                 ))}
@@ -228,7 +228,7 @@ export function MaterialPlan({ rows, onChange }: { rows: MaterialRow[]; onChange
           <Plus size={16} /> Add material
         </button>
         <span className="text-xs text-muted">
-          Missing a material? <Link href="/masters/materials" className="text-primary underline">Add in Materials master</Link>
+          Missing a material? <Link href="/masters/stock-inventory" className="text-primary underline">Add in Stock Inventory master</Link>
         </span>
       </div>
     </>

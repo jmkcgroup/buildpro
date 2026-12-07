@@ -1,0 +1,65 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { appConfig } from "./config";
+import { useMaster } from "./masters";
+import { gatePasses as seedGatePasses, type GatePass } from "@/data/gate-pass";
+import { seedAllocations, seedMovements, seedRequests } from "@/data/stock";
+import { buildLedger, roles, type Allocation, type Movement, type StockRequest } from "./stock-flow";
+
+// Browser (localStorage) me save. "site-" prefix: Settings > Data management se clear ho jata hai.
+const EVENT = "stock-saved";
+
+export function useStore<T extends { id: string }>(key: string, seed: T[]) {
+  const [items, setItems] = useState<T[]>(seed);
+  useEffect(() => {
+    const load = () => {
+      const raw = localStorage.getItem(key);
+      setItems(raw ? JSON.parse(raw) : seed);
+    };
+    load();
+    window.addEventListener(EVENT, load);
+    return () => window.removeEventListener(EVENT, load);
+  }, [key, seed]);
+
+  const save = (next: T[]) => {
+    localStorage.setItem(key, JSON.stringify(next));
+    window.dispatchEvent(new Event(EVENT));
+  };
+  return [items, save] as const;
+}
+
+// Is dashboard ka role fix hai (config.defaultRole): PM dashboard = PM, Superadmin dashboard = Superadmin.
+export function useRole() {
+  const role = appConfig.defaultRole;
+  return [role, roles.find((r) => r.id === role)!.user] as const;
+}
+
+export function useStockData() {
+  const [requests, setRequests] = useStore<StockRequest>("site-stock-requests", seedRequests);
+  const [allocations, setAllocations] = useStore<Allocation>("site-stock-alloc", seedAllocations);
+  const [movements, setMovements] = useStore<Movement>("site-stock-moves", seedMovements);
+  const [passes, setPasses] = useStore<GatePass>("site-gate-passes", seedGatePasses);
+  const [central, saveCentral] = useMaster("stock-inventory");
+
+  const ledger = buildLedger(allocations, movements, requests);
+  const balance = (siteId: string, item: string) => ledger.find((r) => r.siteId === siteId && r.item === item)?.balance ?? 0;
+
+  // Central inventory se site ko stock dena. Kam ho to false.
+  const allocate = (a: { siteId: string; blockId?: string; item: string; unit: string; qty: number; note: string; by: string; at: string }) => {
+    const c = central.find((m) => m.name === a.item);
+    if (!c || Number(c.qty) < a.qty) return false;
+    saveCentral(central.map((m) => (m.id === c.id ? { ...m, qty: String(Number(m.qty) - a.qty) } : m)));
+    setAllocations([{ id: `AL-${1000 + allocations.length + 1}`, ...a }, ...allocations]);
+    return true;
+  };
+
+  return {
+    requests, allocations, movements, passes, central, ledger, balance, allocate,
+    saveRequest: (r: StockRequest) => setRequests(requests.some((x) => x.id === r.id) ? requests.map((x) => (x.id === r.id ? r : x)) : [r, ...requests]),
+    nextRequestId: () => `SR-${1000 + requests.length + 1}`,
+    addMovement: (m: Omit<Movement, "id">) => setMovements([{ id: `MV-${1000 + movements.length + 1}`, ...m }, ...movements]),
+    savePass: (p: GatePass) => setPasses(passes.some((x) => x.id === p.id) ? passes.map((x) => (x.id === p.id ? p : x)) : [p, ...passes]),
+    nextPassId: () => `GP-${1000 + passes.length + 1}`,
+  };
+}

@@ -1,5 +1,8 @@
+import type { Role } from "./stock-flow";
+
 // App-wide settings. Naam/logo badalna ho to sirf yahi file edit karein.
 export const appConfig = {
+  defaultRole: "superadmin" as Role, // stock workflow me is dashboard ka fixed role
   companyName: "BuildPro Constructions",
   shortName: "BuildPro",
   logoText: "BP",
