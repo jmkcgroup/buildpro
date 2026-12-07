@@ -1,84 +1,91 @@
-// Dashboard ka dummy data. Backend aane par ye API se aayega.
-import type { HealthSlice, IssuePriority, KeyAlert, Kpi, StageCount, WeeklyIssues } from "@/types";
-import type { Priority } from "@/types";
-import { DATA_AS_OF, daysBetween, stageColor } from "@/lib/stages";
+// Dashboard ka data. Zyada tar projects / issues / sites se calculate hota hai,
+// sirf trend text aur weekly chart dummy hain. Backend aane par ye API se aayega.
+import type { Health, HealthSlice, IssuePriority, KeyAlert, Kpi, Priority, StageCount, WeeklyIssues } from "@/types";
+import { DATA_AS_OF, daysBetween, STAGES } from "@/lib/stages";
+import { projects } from "./projects";
+import { sites } from "./sites";
+import { getProjectStages } from "./project-details";
 import { countByStatus, issues } from "./issues";
 import { pendingChecklistCount } from "./checklists";
 import { contractorsBehindCount } from "./contractors";
 import { gateEntriesFor, presentCount, replacementRequests } from "./workforce";
 
-export const kpis: Kpi[] = [
-  {
-    id: "projects",
-    label: "Active Sites",
-    value: "12",
-    icon: "projects",
-    href: "/sites",
-    trend: { text: "2 this month", direction: "up", good: true },
-    history: [8, 9, 9, 10, 10, 12],
-  },
-  {
-    id: "progress",
-    label: "Overall Progress",
-    value: "78%",
-    icon: "progress",
-    href: "/reports",
-    trend: { text: "3% vs last month", direction: "up", good: true },
-    history: [61, 65, 69, 72, 75, 78],
-  },
-  {
-    id: "open-issues",
-    label: "Open Issues",
-    value: "64",
-    icon: "issues",
-    href: "/issues",
-    trend: { text: "8 this month", direction: "down", good: true },
-    history: [85, 80, 78, 75, 72, 64],
-  },
-  {
-    id: "critical-issues",
-    label: "Critical Issues",
-    value: "8",
-    icon: "critical",
-    href: "/issues",
-    trend: { text: "2 this week", direction: "up", good: false },
-    history: [5, 4, 6, 5, 6, 8],
-    highlight: true,
-  },
-];
-
-// ---------- 2B: Project health (12 active projects) ----------
-export const overallProgress = 78;
-
-export const projectHealth: HealthSlice[] = [
-  { key: "on-track", label: "On Track", value: 7, color: "var(--success)" },
-  { key: "at-risk", label: "At Risk", value: 3, color: "var(--warning)" },
-  { key: "delayed", label: "Delayed", value: 2, color: "var(--danger)" },
-];
-
-export const needsAttention = {
-  project: "Skyline Towers",
-  location: "Hinjewadi",
-  note: "Electricals stage running 18 days behind schedule",
-};
-
-// ---------- 2B: Sites by construction stage (total 36) ----------
-export const sitesByStage: StageCount[] = [
-  { stage: "RCC", sites: 10, color: stageColor("RCC") },
-  { stage: "Floor Finishing", sites: 9, color: stageColor("Floor Finishing") },
-  { stage: "Electricals", sites: 7, color: stageColor("Electricals") },
-  { stage: "Interior & Services", sites: 6, color: stageColor("Interior & Services") },
-  { stage: "Handover", sites: 4, color: stageColor("Handover") },
-];
-
-// ---------- 2C: Issues & resolution ----------
-// Issues data (data/issues.ts) se calculate
-export const issueStatus = countByStatus(issues);
+export const overallProgress = Math.round(projects.reduce((sum, p) => sum + p.progress, 0) / projects.length);
 
 const openIssues = issues.filter((i) => i.status === "open");
 const openCount = (p: Priority) => openIssues.filter((i) => i.priority === p).length;
 
-// Open critical issues jo 3 din se zyada purane hain (Key alerts)
+// history = sparkline ke liye dummy (pichhla mahina, ab)
+export const kpis: Kpi[] = [
+  {
+    id: "projects",
+    label: "Active Sites",
+    value: String(projects.length),
+    icon: "projects",
+    href: "/sites",
+    trend: { text: "1 this month", direction: "up", good: true },
+    history: [Math.max(projects.length - 1, 0), projects.length],
+  },
+  {
+    id: "progress",
+    label: "Overall Progress",
+    value: `${overallProgress}%`,
+    icon: "progress",
+    href: "/reports",
+    trend: { text: "3% vs last month", direction: "up", good: true },
+    history: [overallProgress - 3, overallProgress],
+  },
+  {
+    id: "open-issues",
+    label: "Open Issues",
+    value: String(openIssues.length),
+    icon: "issues",
+    href: "/issues",
+    trend: { text: "1 this month", direction: "down", good: true },
+    history: [openIssues.length + 1, openIssues.length],
+  },
+  {
+    id: "critical-issues",
+    label: "Critical Issues",
+    value: String(openCount("critical")),
+    icon: "critical",
+    href: "/issues",
+    trend: { text: "1 this week", direction: "up", good: false },
+    history: [0, openCount("critical")],
+    highlight: true,
+  },
+];
+
+// ---------- 2B: Project health ----------
+const healthCount = (h: Health) => projects.filter((p) => p.health === h).length;
+
+export const projectHealth: HealthSlice[] = [
+  { key: "on-track", label: "On Track", value: healthCount("on-track"), color: "var(--success)" },
+  { key: "at-risk", label: "At Risk", value: healthCount("at-risk"), color: "var(--warning)" },
+  { key: "delayed", label: "Delayed", value: healthCount("delayed"), color: "var(--danger)" },
+];
+
+// Sabse zyada attention: delayed, nahi to at-risk, nahi to pehla project
+const attention = projects.find((p) => p.health === "delayed") ?? projects.find((p) => p.health === "at-risk") ?? projects[0];
+const attentionStage = getProjectStages(attention).find((s) => s.status === "in-progress");
+
+export const needsAttention = {
+  project: attention.name,
+  location: attention.area,
+  note: `${attention.stage} stage ${attentionStage?.schedule.text ?? "in progress"}`,
+};
+
+// ---------- 2B: Sites (blocks) by construction stage ----------
+export const sitesByStage: StageCount[] = STAGES.map((s) => ({
+  stage: s.name,
+  sites: sites.filter((x) => x.stage === s.name).length,
+  color: s.color,
+}));
+
+// ---------- 2C: Issues & resolution ----------
+export const issueStatus = countByStatus(issues);
+
+// Open issues jo 3 din se zyada purane critical hain (Key alerts)
 export const criticalOverdue = openIssues.filter((i) => i.priority === "critical" && daysBetween(i.raisedOn, DATA_AS_OF) > 3).length;
 
 // Sirf open issues
@@ -92,18 +99,16 @@ export const issuePriority: IssuePriority[] = [
 // Closed issues ka average (raised -> closed). changeDays abhi dummy hai.
 const closedIssues = issues.filter((i) => i.closedOn);
 export const avgResolution = {
-  days: Math.round((closedIssues.reduce((s, i) => s + daysBetween(i.raisedOn, i.closedOn!), 0) / closedIssues.length) * 10) / 10,
+  days: closedIssues.length
+    ? Math.round((closedIssues.reduce((s, i) => s + daysBetween(i.raisedOn, i.closedOn!), 0) / closedIssues.length) * 10) / 10
+    : 0,
   changeDays: 0.4,
   faster: true,
 };
 
 export const weeklyIssues: WeeklyIssues[] = [
-  { week: "W1", raised: 18, closed: 14 },
-  { week: "W2", raised: 22, closed: 19 },
-  { week: "W3", raised: 16, closed: 21 },
-  { week: "W4", raised: 20, closed: 24 },
-  { week: "W5", raised: 15, closed: 22 },
-  { week: "W6", raised: 14, closed: 20 },
+  { week: "W1", raised: 3, closed: 2 },
+  { week: "W2", raised: 2, closed: 1 },
 ];
 
 // ---------- 2E: Key alerts ----------

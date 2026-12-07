@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
-import { appConfig } from "@/lib/config";
+import { DashboardSwitcher } from "./dashboard-switcher";
 import { navigation, isActivePath, activeChild, type NavItem } from "@/lib/navigation";
 import { initialsOf, useSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
@@ -44,7 +44,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMobileClose
           </div>
           <div className={cn("min-w-0 flex-1", collapsed && "lg:hidden")}>
             <p className="truncate text-sm font-semibold">{s.shortName}</p>
-            <p className="truncate text-xs text-muted">{appConfig.dashboardTitle}</p>
+            <DashboardSwitcher />
           </div>
           <button onClick={onMobileClose} aria-label="Close menu" className="text-muted lg:hidden">
             <X size={20} />

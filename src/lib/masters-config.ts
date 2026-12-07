@@ -33,7 +33,7 @@ export const masters: Record<MasterKey, { label: string; singular: string; hint:
   team: {
     label: "In-house Team", singular: "team member", hint: "Company staff. Only these people appear in a site's 'Add team member'.", replace: true,
     fields: [{ name: "name", label: "Full name" }, { name: "role", label: "Role", from: "roles" }, { name: "phone", label: "Phone", optional: true }],
-    defaults: [...new Map(projects.flatMap(getProjectTeam).map((m) => [m.name, m])).values()].map((m) => ({ id: m.name, name: m.name, role: m.role, phone: "" })),
+    defaults: [...new Map(projects.flatMap(getProjectTeam).map((m) => [m.name, m])).values()].slice(0, 2).map((m) => ({ id: m.name, name: m.name, role: m.role, phone: "" })),
   },
   contractors: {
     label: "Contractors", singular: "contractor", hint: "Only these contractors appear in a site's 'Add contractor' and worker form.", replace: true,

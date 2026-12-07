@@ -10,3 +10,9 @@ export const appConfig = {
     initials: "RM",
   },
 };
+
+// Dashboard switcher (demo). Deploy par sub-domain URLs .env me daalein.
+export const dashboards = [
+  { title: "Super Admin", url: process.env.NEXT_PUBLIC_CEO_URL ?? "http://localhost:3000" },
+  { title: "Project Manager", url: process.env.NEXT_PUBLIC_PM_URL ?? "http://localhost:3001" },
+];

@@ -4,6 +4,7 @@ import {
   BadgeCheck, Wrench, Boxes, Package, FileCheck,
   type LucideIcon,
 } from "lucide-react";
+import { issueStatus } from "@/data/dashboard";
 
 export type NavItem = {
   label: string;
@@ -28,7 +29,7 @@ export const navigation: NavGroup[] = [
     title: "Operations",
     items: [
       { label: "Sites", href: "/sites", icon: Building2 },
-      { label: "Issues & Resolution", href: "/issues", icon: CircleAlert, badge: 64 },
+      { label: "Issues & Resolution", href: "/issues", icon: CircleAlert, badge: issueStatus.open },
       { label: "Safety & Quality", href: "/safety-quality", icon: ShieldCheck },
     ],
   },

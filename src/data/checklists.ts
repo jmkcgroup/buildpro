@@ -1,104 +1,33 @@
-// Safety & quality checklists ka main dummy data (project tab, dashboard alert
-// aur Step 7 ka Safety & Quality page yahin se padhte hain).
-// Kul "pending approval" = 12 (dashboard alert se match).
-import type { Checklist, ChecklistStatus, Project } from "@/types";
-import { addDays, DATA_AS_OF, ordinal } from "@/lib/stages";
-import { projects } from "./projects";
+// Dummy checklists: har project ke sirf 2 examples (project tab, dashboard alert
+// aur Safety & Quality page yahin se padhte hain).
+import type { Checklist, Project } from "@/types";
 
-type Template = { title: string; items: string[] };
+const ok = (text: string) => ({ text, result: "ok" as const });
+const bad = (text: string) => ({ text, result: "not-ok" as const });
+const todo = (text: string) => ({ text, result: "pending" as const });
 
-const qualityByStage: Record<string, Template> = {
-  RCC: {
-    title: "Concrete Pour Checklist",
-    items: ["Formwork alignment checked", "Reinforcement as per drawing", "Cover blocks placed", "Slump test done", "Cube samples taken", "Curing plan in place"],
-  },
-  "Floor Finishing": {
-    title: "Quality Checklist – Floor Finishing",
-    items: ["Tile laying as per specification", "Grout & level check", "Surface finish & alignment", "Waterproofing (bathroom)", "Final cleaning & handover check"],
-  },
-  Electricals: {
-    title: "Electrical Installation Check",
-    items: ["Conduit routing as per drawing", "Wire gauge verified", "DB earthing done", "Insulation resistance test", "Switch board heights checked"],
-  },
-  "Interior & Services": {
-    title: "Plumbing & Interior Check",
-    items: ["Pressure test passed", "Drain slopes verified", "Ceiling level checked", "Paint finish uniform", "Fixtures installed"],
-  },
-  Handover: {
-    title: "Pre-Handover Inspection",
-    items: ["Snag list closed", "Cleaning complete", "Meters connected", "Documents ready", "Keys tagged"],
-  },
-};
-
-const safetyTemplates: Template[] = [
+export const checklists: Checklist[] = [
   {
-    title: "Daily Site Safety Walk",
-    items: ["Workers wearing helmets & shoes", "Safety nets installed", "First aid kit available", "Fire extinguishers checked", "Housekeeping done", "Barricading at open edges"],
+    id: "CL-301", projectId: "riverside", projectName: "Riverside Residency", title: "Quality Checklist – Floor Finishing", type: "quality", stage: "Floor Finishing", location: "Block A, 3rd floor",
+    items: [ok("Tile laying as per specification"), ok("Grout & level check"), ok("Surface finish & alignment"), ok("Waterproofing (bathroom)"), ok("Final cleaning & handover check")],
+    status: "pending", submittedBy: "Rahul Pawar", submittedOn: "2026-12-01",
   },
   {
-    title: "Scaffolding Safety Check",
-    items: ["Base plates & sole boards", "Guard rails fixed", "Toe boards in place", "Access ladder secured", "Inspection tag updated"],
+    id: "CL-302", projectId: "riverside", projectName: "Riverside Residency", title: "Daily Site Safety Walk", type: "safety", stage: "Floor Finishing", location: "Block B, 1st floor",
+    items: [ok("Workers wearing helmets & shoes"), ok("Safety nets installed"), ok("First aid kit available"), ok("Fire extinguishers checked"), ok("Housekeeping done"), ok("Barricading at open edges")],
+    status: "approved", submittedBy: "Anjali Desai", submittedOn: "2026-11-25",
   },
   {
-    title: "Electrical Safety Check",
-    items: ["ELCB working", "No loose cables", "Temporary DB covered", "Earthing verified", "Lockout / tagout followed"],
+    id: "CL-303", projectId: "skyline", projectName: "Skyline Towers", title: "Electrical Installation Check", type: "quality", stage: "Electricals", location: "Block A, 5th floor",
+    items: [ok("Conduit routing as per drawing"), bad("Wire gauge verified"), ok("DB earthing done"), bad("Insulation resistance test"), todo("Switch board heights checked")],
+    status: "rejected", submittedBy: "Ganesh Shinde", submittedOn: "2026-11-29", remarks: "Rework required: 2 items failed inspection.",
+  },
+  {
+    id: "CL-304", projectId: "skyline", projectName: "Skyline Towers", title: "Scaffolding Safety Check", type: "safety", stage: "Electricals", location: "Block B, 2nd floor",
+    items: [ok("Base plates & sole boards"), ok("Guard rails fixed"), ok("Toe boards in place"), ok("Access ladder secured"), ok("Inspection tag updated")],
+    status: "pending", submittedBy: "Pooja Bhosale", submittedOn: "2026-12-01",
   },
 ];
-
-const submitters = ["Rahul Pawar", "Anjali Desai", "Ganesh Shinde", "Pooja Bhosale", "Imran Shaikh", "Meera Nair"];
-
-const rejectRemarks = [
-  "Rework required: 2 items failed inspection.",
-  "Photos missing for failed items. Please re-check and resubmit.",
-];
-
-// Pending approval per project (kul 12)
-const pendingCount: Record<string, number> = {
-  riverside: 3, skyline: 2, lakeview: 2, "metro-plaza": 1, "palm-grove": 1, orchid: 1, sunrise: 1, emerald: 1,
-};
-
-function buildChecklists(): Checklist[] {
-  const all: Checklist[] = [];
-  let seq = 301;
-
-  projects.forEach((p, pi) => {
-    const quality = qualityByStage[p.stage];
-    let n = 0;
-
-    function make(status: ChecklistStatus, daysAgo: number): Checklist {
-      const isSafety = n % 2 === 1;
-      const t = isSafety ? safetyTemplates[(pi + n) % safetyTemplates.length] : quality;
-      const k = n++;
-      const doneUpTo = status === "in-progress" ? Math.ceil(t.items.length / 2) : t.items.length;
-      return {
-        id: `CL-${seq++}`,
-        projectId: p.id,
-        projectName: p.name,
-        title: t.title,
-        type: isSafety ? "safety" : "quality",
-        stage: p.stage,
-        location: `Block ${"ABCD"[k % Math.min(p.sites, 4)]}, ${ordinal(1 + ((pi + k * 3) % 12))} floor`,
-        items: t.items.map((text, i) => ({
-          text,
-          result: i >= doneUpTo ? "pending" : status === "rejected" && (i === 1 || i === 3) ? "not-ok" : "ok",
-        })),
-        status,
-        submittedBy: submitters[(pi + k) % submitters.length],
-        submittedOn: addDays(DATA_AS_OF, -daysAgo),
-        remarks: status === "rejected" ? rejectRemarks[k % rejectRemarks.length] : undefined,
-      };
-    }
-
-    for (let i = 0; i < (pendingCount[p.id] ?? 0); i++) all.push(make("pending", i % 4));
-    for (let i = 0; i < (p.sites > 3 ? 2 : 1); i++) all.push(make("in-progress", 0));
-    if (p.health !== "on-track") all.push(make("rejected", 2 + pi % 3));
-    for (let i = 0; i < 4; i++) all.push(make("approved", 6 + i * 9 + (pi % 5)));
-  });
-
-  return all;
-}
-
-export const checklists: Checklist[] = buildChecklists();
 
 export function getChecklistsByProject(projectId: string) {
   return checklists.filter((c) => c.projectId === projectId);
