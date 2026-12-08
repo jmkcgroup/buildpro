@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, ChevronRight, LogOut, Menu, Search, Settings, User } from "lucide-react";
 import { appConfig } from "@/lib/config";
 import { initialsOf, useNotifyPrefs, useSettings } from "@/lib/settings";
-import { getBreadcrumb } from "@/lib/navigation";
+import { getBreadcrumb, type Crumb } from "@/lib/navigation";
 import { useDismiss } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 import { notifications, type Notification } from "@/data/notifications";
@@ -15,12 +15,12 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { CommandPalette } from "./command-palette";
 
 // "/sites/riverside/..." -> ["Riverside Residency"]
-function projectCrumb(pathname: string): string[] {
+function projectCrumb(pathname: string): Crumb[] {
   const id = pathname.match(/^\/sites\/([^/]+)/)?.[1];
   if (!id) return [];
-  if (id === "new") return ["New Site"];
+  if (id === "new") return [{ label: "New Site", href: "/sites/new" }];
   const project = getProject(id);
-  return project ? [project.name] : [];
+  return project ? [{ label: project.name, href: `/sites/${id}` }] : [];
 }
 
 const dotColor: Record<Notification["type"], string> = {
@@ -59,8 +59,12 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
         {crumbs.map((crumb, i) => {
           const last = i === crumbs.length - 1;
           return (
-            <span key={crumb} className={cn("flex items-center gap-1.5", !last && "hidden sm:flex")}>
-              <span className={cn("truncate", last ? "font-semibold" : "text-muted")}>{crumb}</span>
+            <span key={crumb.href + crumb.label} className={cn("flex items-center gap-1.5", !last && "hidden sm:flex")}>
+              {last ? (
+                <span className="truncate font-semibold" aria-current="page">{crumb.label}</span>
+              ) : (
+                <Link href={crumb.href} className="truncate text-muted transition-colors hover:text-foreground hover:underline">{crumb.label}</Link>
+              )}
               {!last && <ChevronRight size={14} className="text-muted" />}
             </span>
           );

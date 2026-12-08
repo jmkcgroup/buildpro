@@ -51,6 +51,13 @@ export function ordinal(n: number) {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+// ("2026-05-04", "2026-06-10") -> "4 May – 10 Jun 2026" (same year ho to pehle ka saal nahi)
+export function formatRange(startIso: string, endIso: string) {
+  const [sy, sm, sd] = startIso.split("-").map(Number);
+  const start = sy === Number(endIso.slice(0, 4)) ? `${sd} ${MONTHS[sm - 1]}` : formatDate(startIso);
+  return `${start} – ${formatDate(endIso)}`;
+}
+
 // "2027-03-31" -> "31 Mar 2027" (server aur browser dono par same output)
 export function formatDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);

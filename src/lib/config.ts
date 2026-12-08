@@ -6,6 +6,7 @@ export const appConfig = {
   companyName: "BuildPro Constructions",
   shortName: "BuildPro",
   logoText: "BP",
+  reviewRole: "Super Admin", // stage checklist/approval me ye role act karta hai
   dashboardTitle: "Super Admin",
   currentUser: {
     name: "Rajesh Mehta",

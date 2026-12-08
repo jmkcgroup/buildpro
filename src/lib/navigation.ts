@@ -97,13 +97,20 @@ export const flatNavigation: FlatNavItem[] = navigation.flatMap((group) =>
 );
 
 // Breadcrumb: "/masters/users" -> ["Admin", "Masters", "Users & Roles"]
-export function getBreadcrumb(pathname: string): string[] {
+export type Crumb = { label: string; href: string };
+
+export function getBreadcrumb(pathname: string): Crumb[] {
   for (const group of navigation) {
     for (const item of group.items) {
       if (!isActivePath(pathname, item.href)) continue;
       const child = activeChild(pathname, item.children);
-      return child ? [group.title, item.label, child.label] : [group.title, item.label];
+      const crumbs: Crumb[] = [
+        { label: group.title, href: group.items[0].href },
+        { label: item.label, href: item.href },
+      ];
+      if (child) crumbs.push({ label: child.label, href: child.href });
+      return crumbs;
     }
   }
-  return ["Home"];
+  return [{ label: "Home", href: "/" }];
 }

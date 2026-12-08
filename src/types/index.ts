@@ -68,6 +68,24 @@ export type Site = {
 
 export type StageStatus = "completed" | "in-progress" | "pending";
 
+export type StageActivity = {
+  name: string;
+  done: boolean;
+  start: string;          // ISO date
+  end: string;
+  reason?: string;        // pending kyun hai (issue / delay)
+};
+
+export type ApprovalState = "approved" | "pending" | "rejected";
+
+export type StageApproval = {
+  role: string;
+  name: string;
+  status: ApprovalState;
+  date?: string;
+  note?: string;          // reject par issue ka reason
+};
+
 export type ProjectStage = {
   name: string;
   color: string;
@@ -77,7 +95,9 @@ export type ProjectStage = {
   plannedEnd: string;
   startFraction: number;  // project timeline par position (0-1), Gantt ke liye
   endFraction: number;
-  activities: { name: string; done: boolean }[];
+  activities: StageActivity[];
+  approvals: StageApproval[];   // Supervisor -> Jr Engineer -> Sr Engineer -> Asst PM -> PM
+  issues: { id: string; title: string }[];  // is stage par open issues
   schedule: { text: string; tone: "success" | "warning" | "danger" | "muted" };
 };
 

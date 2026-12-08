@@ -1,8 +1,9 @@
 // Project detail ka dummy data. Zyada tar project ki current stage/dates se
 // calculate hota hai, taaki 12 projects ka alag-alag data na likhna pade.
-import type { Project, ProjectStage, TeamMember } from "@/types";
-import { DATA_AS_OF, isoToMs, msToIso, STAGES } from "@/lib/stages";
+import type { Issue, Project, ProjectStage, StageActivity, StageApproval, TeamMember } from "@/types";
+import { addDays, DATA_AS_OF, daysBetween, isoToMs, msToIso, STAGES } from "@/lib/stages";
 import { projects } from "./projects";
+import { getIssuesByProject } from "./issues";
 import { pendingChecklistCount } from "./checklists";
 import { presentCount } from "./workforce";
 
@@ -47,6 +48,59 @@ function stageBoundaries(p: Project, c: number): number[] {
   return b;
 }
 
+// Stage ki window ko activities mein barabar baant ke har step ki start/end date.
+// Jo step abhi tak pending hai (stage chal rahi hai) uska reason: pehle open issue, warna delay.
+function stageActivityList(
+  p: Project,
+  names: string[],
+  doneCount: number,
+  status: ProjectStage["status"],
+  from: string,
+  to: string,
+  stageIssues: Issue[],
+): StageActivity[] {
+  const total = Math.max(daysBetween(from, to), names.length);
+  const cut = (k: number) => Math.round((total * k) / names.length);
+  return names.map((name, k) => {
+    const start = addDays(from, cut(k) + (k > 0 ? 1 : 0));
+    const end = addDays(from, Math.max(cut(k + 1), cut(k) + (k > 0 ? 1 : 0)));
+    const a: StageActivity = { name, done: k < doneCount, start, end };
+    if (status === "in-progress" && k === doneCount) {
+      if (stageIssues.length) a.reason = `Issue ${stageIssues[0].id}: ${stageIssues[0].title}`;
+      else if (p.health === "delayed") a.reason = "Material delivery delayed";
+      else if (p.health === "at-risk") a.reason = "Waiting for contractor manpower";
+    }
+    return a;
+  });
+}
+
+// Approval chain: Supervisor -> Jr Engineer -> Sr Engineer -> Asst PM -> PM.
+// Stage ke progress ke hisaab se utne approve; agar stage par issue khula hai to
+// agla approver reject karke issue raise karta hai, baaki pending.
+function stageApprovals(
+  p: Project,
+  status: ProjectStage["status"],
+  progress: number,
+  plannedEnd: string,
+  stageIssues: Issue[],
+): StageApproval[] {
+  const i = Math.max(projects.findIndex((x) => x.id === p.id), 0);
+  const chain = [
+    { role: "Supervisor", name: supervisors[i % supervisors.length] },
+    { role: "Junior Engineer", name: engineers[i % engineers.length] },
+    { role: "Senior Engineer", name: engineers[(i + 1) % engineers.length] },
+    { role: "Assistant Project Manager", name: managers2[i % managers2.length] },
+    { role: "Project Manager", name: p.manager },
+  ];
+  const approved = status === "completed" ? 5 : status === "pending" ? 0 : Math.min(Math.floor(progress / 25), 4);
+  const rejectAt = status === "in-progress" && stageIssues.length ? approved : -1;
+  return chain.map((c, k) => {
+    if (k < approved) return { ...c, status: "approved", date: status === "completed" ? addDays(plannedEnd, k - 4) : addDays(DATA_AS_OF, k - approved) };
+    if (k === rejectAt) return { ...c, status: "rejected", date: DATA_AS_OF, note: `Issue ${stageIssues[0].id}: ${stageIssues[0].title}` };
+    return { ...c, status: "pending" };
+  });
+}
+
 // 5 stages: current se pehle completed, current in-progress, baad wali pending.
 export function getProjectStages(p: Project): ProjectStage[] {
   const current = STAGES.findIndex((s) => s.name === p.stage);
@@ -60,6 +114,11 @@ export function getProjectStages(p: Project): ProjectStage[] {
     const progress = i < current ? 100 : i === current ? p.stageProgress : 0;
     const names = stageActivities[s.name];
     const doneCount = Math.round((progress / 100) * names.length);
+    const plannedStart = date(b[i]);
+    const plannedEnd = date(b[i + 1]);
+    const stageIssues = getIssuesByProject(p.id).filter(
+      (x) => x.stage === s.name && (x.status === "open" || x.status === "in-progress"),
+    );
 
     let schedule: ProjectStage["schedule"];
     if (status === "completed") schedule = { text: "Completed on time", tone: "success" };
@@ -72,11 +131,13 @@ export function getProjectStages(p: Project): ProjectStage[] {
       color: s.color,
       status,
       progress,
-      plannedStart: date(b[i]),
-      plannedEnd: date(b[i + 1]),
+      plannedStart,
+      plannedEnd,
       startFraction: b[i],
       endFraction: b[i + 1],
-      activities: names.map((name, k) => ({ name, done: k < doneCount })),
+      activities: stageActivityList(p, names, doneCount, status, plannedStart, plannedEnd, stageIssues),
+      approvals: stageApprovals(p, status, progress, plannedEnd, stageIssues),
+      issues: stageIssues.map((x) => ({ id: x.id, title: x.title })),
       schedule,
     };
   });

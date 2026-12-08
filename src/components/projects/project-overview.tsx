@@ -4,7 +4,7 @@ import type { Project } from "@/types";
 import { getProjectStages, getProjectStats, getProjectTeam } from "@/data/project-details";
 import { getRecentIssues } from "@/data/issues";
 import { priorityMeta } from "@/lib/health";
-import { daysAgoText, formatDate } from "@/lib/stages";
+import { daysAgoText, formatDate, stageColor } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -45,14 +45,23 @@ function StageProgress({ project, base }: { project: Project; base: string }) {
       <CardTitle title="Stage Progress" action={viewLink(`${base}/stages`, "Stage details")} />
       <ol className="grid grid-cols-5">
         {stages.map((s, i) => (
-          <li key={s.name} className="relative flex flex-col items-center text-center">
+          <li
+            key={s.name}
+            className="relative rounded-xl"
+            style={{ background: `${s.color}${s.status === "pending" ? "0d" : "1a"}` }}
+          >
             {/* Connector line */}
             {i > 0 && (
               <span
-                className="absolute right-1/2 top-5 h-0.5 w-full -translate-y-1/2"
+                className="absolute right-1/2 top-7 h-0.5 w-full -translate-y-1/2"
                 style={{ background: s.status === "pending" ? "var(--border)" : stages[i - 1].color }}
               />
             )}
+            <Link
+              href={`${base}/stages#stage-${i}`}
+              title={`View steps, dates and approvals for ${s.name}`}
+              className="relative z-10 flex flex-col items-center p-2 text-center"
+            >
             <span className="relative z-10">
               {s.status === "completed" ? (
                 <span className="flex h-10 w-10 items-center justify-center rounded-full text-white" style={{ background: s.color }}>
@@ -72,6 +81,7 @@ function StageProgress({ project, base }: { project: Project; base: string }) {
             <span className="hidden text-[11px] text-muted sm:block">
               {s.status === "completed" ? "Completed" : s.status === "in-progress" ? "In progress" : "Pending"}
             </span>
+            </Link>
           </li>
         ))}
       </ol>
@@ -89,8 +99,8 @@ function RecentIssues({ project, base }: { project: Project; base: string }) {
         {issues.map((issue) => {
           const pr = priorityMeta[issue.priority];
           return (
-            <li key={issue.id}>
-              <Link href={`${base}/issues`} className="group flex items-center gap-3 py-3">
+            <li key={issue.id} style={{ background: `${stageColor(issue.stage)}14`, boxShadow: `inset 3px 0 0 ${stageColor(issue.stage)}` }}>
+              <Link href={`${base}/issues`} className="group flex items-center gap-3 px-3 py-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted">
                   <CircleAlert size={16} />
                 </span>

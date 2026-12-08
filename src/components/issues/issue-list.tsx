@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronRight, MapPin, Search, SearchX } from "lucide-react";
 import type { Issue, IssueStatus, Priority } from "@/types";
 import { issueStatusMeta, priorityMeta } from "@/lib/health";
-import { DATA_AS_OF, daysBetween } from "@/lib/stages";
+import { DATA_AS_OF, daysBetween, stageColor } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { readSiteItems, useSiteTick } from "@/lib/site-store";
 import { buttonStyles } from "@/components/ui/button";
@@ -152,7 +152,7 @@ export function IssueList({
               const st = issueStatusMeta[issue.status];
               const overdue = issue.status === "open" && daysBetween(issue.raisedOn, DATA_AS_OF) > 3;
               return (
-                <li key={issue.id}>
+                <li key={issue.id} style={{ background: `${stageColor(issue.stage)}14`, boxShadow: `inset 3px 0 0 ${stageColor(issue.stage)}` }}>
                   <button
                     onClick={() => setSelected(issue)}
                     className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-muted"
