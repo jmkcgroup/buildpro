@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { DoorOpen, HardHat, Star, UserRoundX, UserX } from "lucide-react";
 import type { Project } from "@/types";
 import { getAssignmentsByProject } from "@/data/contractors";
@@ -12,6 +13,8 @@ import { useEditMode, useSiteItems } from "@/lib/site-store";
 import { AddButton, EditList } from "@/components/projects/add-menu";
 import { GateActivity } from "./gate-activity";
 import { AttendanceTable } from "./attendance-table";
+import { DateRangeFilter } from "./date-range-filter";
+import { buildAttendance, inRange, isSingleDay, rangeLabel, resolveRange, summarize } from "@/lib/attendance";
 
 export function ProjectWorkforce({ project }: { project: Project }) {
   const workers = useSiteItems("workforce", project.id, getWorkersByProject(project.id));
@@ -19,23 +22,37 @@ export function ProjectWorkforce({ project }: { project: Project }) {
   const replacements = getReplacementsByProject(project.id);
   const editMode = useEditMode();
 
-  const present = workers.filter((w) => w.status !== "absent");
-  const late = workers.filter((w) => w.status === "late").length;
-  const absent = workers.length - present.length;
+  const [range, setRange] = useState(() => resolveRange("today", project.id));
+  const all = useMemo(() => buildAttendance(workers), [workers]);
+  const records = useMemo(() => inRange(all, range), [all, range]);
+  const s = summarize(records);
+  const single = isSingleDay(range);
+  const isToday = range.preset === "today";
+  const label = rangeLabel(range);
   const gate = gateEntriesFor(project.id);
   const getContractor = useContractorLookup();
   const contractorNames = Object.fromEntries(workers.map((w) => [w.contractorId, getContractor(w.contractorId).name]));
 
   const tiles = [
-    { label: "Present today", value: present.length, sub: `${late} came late`, icon: HardHat, tone: "bg-success/10 text-success" },
-    { label: "Absent", value: absent, sub: `of ${workers.length} assigned`, icon: UserX, tone: "bg-danger/10 text-danger" },
-    { label: "Gate entries", value: gate, sub: `${gate - present.length} visitors / vehicles`, icon: DoorOpen, tone: "bg-info/10 text-info" },
+    {
+      label: single ? `Present · ${label}` : `Present man-days · ${label}`,
+      value: s.present,
+      sub: single ? `${s.late} came late` : `avg ${s.avgPerDay}/day · ${s.late} late`,
+      icon: HardHat, tone: "bg-success/10 text-success",
+    },
+    { label: single ? "Absent" : "Absent man-days", value: s.absent, sub: single ? `of ${workers.length} assigned` : `${100 - s.pct}% of man-days`, icon: UserX, tone: "bg-danger/10 text-danger" },
+    isToday
+      ? { label: "Gate entries", value: gate, sub: `${gate - s.present} visitors / vehicles`, icon: DoorOpen, tone: "bg-info/10 text-info" }
+      : { label: "Worker gate entries", value: records.filter((r) => r.inTime).length, sub: label, icon: DoorOpen, tone: "bg-info/10 text-info" },
     { label: "Replacements needed", value: replacements.length, sub: "requests open", icon: UserRoundX, tone: "bg-warning/10 text-warning" },
   ];
 
   return (
     <div className="space-y-5">
-      <div className="flex justify-end"><AddButton project={project} kind="workforce" /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <DateRangeFilter value={range} onChange={setRange} projectId={project.id} />
+        <AddButton project={project} kind="workforce" />
+      </div>
       {editMode && (
         <EditList project={project} kind="workforce" items={workers} label={(w) => `${w.name} · ${w.skill} · ${contractorNames[w.contractorId]}`} />
       )}
@@ -55,7 +72,7 @@ export function ProjectWorkforce({ project }: { project: Project }) {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <GateActivity data={gateActivity(workers)} className="lg:col-span-2" />
+        <GateActivity data={gateActivity(records)} title={`Gate Activity · ${label}`} className="lg:col-span-2" />
 
         {/* Replacement requests */}
         <Card>
@@ -93,8 +110,8 @@ export function ProjectWorkforce({ project }: { project: Project }) {
             <thead className="border-y border-border bg-surface-muted text-left text-xs text-muted">
               <tr>
                 <th className="px-5 py-2.5 font-medium">Contractor</th>
-                <th className="px-5 py-2.5 font-medium">Workers today</th>
-                <th className="px-5 py-2.5 text-right font-medium">Wages today</th>
+                <th className="px-5 py-2.5 font-medium">Workers · {label}</th>
+                <th className="px-5 py-2.5 text-right font-medium">Wages · {label}</th>
                 <th className="px-5 py-2.5 font-medium">Rating</th>
                 <th className="px-5 py-2.5 font-medium">Status</th>
               </tr>
@@ -102,9 +119,10 @@ export function ProjectWorkforce({ project }: { project: Project }) {
             <tbody className="divide-y divide-border">
               {assignments.map((a) => {
                 const c = getContractor(a.contractorId);
-                const crew = workers.filter((w) => w.contractorId === a.contractorId);
-                const here = crew.filter((w) => w.status !== "absent").length;
-                const wages = crew.reduce((s, w) => s + w.wage, 0);
+                const cs = summarize(records.filter((r) => r.contractorId === a.contractorId));
+                const crew = { length: cs.total };
+                const here = cs.present;
+                const wages = cs.wages;
                 return (
                   <tr key={a.contractorId}>
                     <td className="px-5 py-3">
@@ -114,7 +132,7 @@ export function ProjectWorkforce({ project }: { project: Project }) {
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-2">
                         <div className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-muted">
-                          <div className="h-full rounded-full bg-success" style={{ width: `${(here / crew.length) * 100}%` }} />
+                          <div className="h-full rounded-full bg-success" style={{ width: `${(here / Math.max(crew.length, 1)) * 100}%` }} />
                         </div>
                         <span className="text-xs font-medium tabular-nums">{here}/{crew.length}</span>
                       </div>
@@ -143,7 +161,7 @@ export function ProjectWorkforce({ project }: { project: Project }) {
         </div>
       </Card>
 
-      <AttendanceTable workers={workers} contractorNames={contractorNames} />
+      <AttendanceTable workers={workers} records={records} range={range} contractorNames={contractorNames} />
     </div>
   );
 }

@@ -32,7 +32,7 @@ export function presentCount(projectId?: string) {
 }
 
 // Ghante ke hisaab se gate In / Out (6 AM - 7 PM)
-export function gateActivity(list: Worker[]) {
+export function gateActivity(list: { inTime?: string; outTime?: string }[]) {
   const hours = Array.from({ length: 14 }, (_, i) => ({ hour: 6 + i, in: 0, out: 0 }));
   for (const w of list) {
     if (w.inTime) hours[Number(w.inTime.slice(0, 2)) - 6].in++;
