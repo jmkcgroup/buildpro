@@ -41,7 +41,7 @@ export function RequestBoard() {
     <>
       <PageHeader
         title="Stock Requests"
-        description="Request → Accountant → Project Manager → Stock Keeper issues → Accountant bills."
+        description="Request → Accountant → Project Manager → Store Keeper issues → Accountant bills."
         actions={
           <>
             <button onClick={() => setCreating(true)} disabled={!CAN_REQUEST.includes(role)} title={CAN_REQUEST.includes(role) ? undefined : "Your role cannot raise a stock request"}

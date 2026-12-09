@@ -82,7 +82,7 @@ export function AccountantView() {
         <div className="space-y-6">
           <section>
             <h2 className="mb-2 text-sm font-semibold">Issued stock waiting for bill entry</h2>
-            <RequestTable rows={toBill} role={role} onOpen={setOpen} empty="Nothing waiting for billing. Bills show here after the Stock Keeper issues stock." />
+            <RequestTable rows={toBill} role={role} onOpen={setOpen} empty="Nothing waiting for billing. Bills show here after the Store Keeper issues stock." />
           </section>
           <section>
             <h2 className="mb-2 text-sm font-semibold">Invoices</h2>

@@ -36,9 +36,9 @@ export const navigation: NavGroup[] = [
   {
     title: "Stock & Finance",
     items: [
-      { label: "Stock Requests", href: "/stock-requests", icon: PackageCheck },
       { label: "Stock Allocation", href: "/stock-allocation", icon: Boxes },
-      { label: "Stock Keeper", href: "/stock-keeper", icon: Warehouse },
+      { label: "Stock Request", href: "/stock-requests", icon: PackageCheck },
+      { label: "Store Keeper", href: "/stock-keeper", icon: Warehouse },
       { label: "Accountant", href: "/accountant", icon: Receipt },
     ],
   },

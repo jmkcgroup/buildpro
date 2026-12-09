@@ -9,7 +9,7 @@ export const roles: { id: Role; label: string; user: string }[] = [
   { id: "superadmin", label: "Superadmin", user: "Rajesh Mehta" },
   { id: "pm", label: "Project Manager", user: "Amit Sharma" },
   { id: "accountant", label: "Accountant", user: "Neha Joshi" },
-  { id: "stock-keeper", label: "Stock Keeper", user: "Ramesh Pawar" },
+  { id: "stock-keeper", label: "Store Keeper", user: "Ramesh Pawar" },
   { id: "senior", label: "Senior Engineer", user: "Vikas Rane" },
   { id: "junior", label: "Junior Engineer", user: "Sagar More" },
   { id: "contractor", label: "Contractor", user: "XYZ Build" },
@@ -22,7 +22,7 @@ export const stageMeta: Record<Stage, { label: string; short: string; role: Role
   accountant: { label: "Accountant approval", short: "Accountant", role: "accountant" },
   pm: { label: "Project Manager approval", short: "Project Manager", role: "pm" },
   superadmin: { label: "Superadmin approval (over limit)", short: "Superadmin", role: "superadmin" },
-  store: { label: "Stock Keeper issues stock", short: "Stock Keeper", role: "stock-keeper" },
+  store: { label: "Store Keeper issues stock", short: "Store Keeper", role: "stock-keeper" },
 };
 
 export type Status = "pending" | "rejected" | "issued" | "billed" | "closed";

@@ -147,7 +147,7 @@ export function StockKeeperView({ initialTab, gateId }: { initialTab?: string; g
 
   return (
     <>
-      <PageHeader title="Stock Keeper" description="Issue approved stock, track site stock and log goods received, returns and damages." />
+      <PageHeader title="Store Keeper" description="Issue approved stock, track site stock and log goods received, returns and damages." />
 
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: "queue", label: "Issue Queue", count: queue.length },
