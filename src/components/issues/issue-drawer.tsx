@@ -19,6 +19,7 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => v
   const status = issueStatusMeta[issue.status];
   const priority = priorityMeta[issue.priority];
   const steps = getIssueTimeline(issue);
+  const doneSteps = steps.filter((x) => x.done).length;
   const canResolve = issue.status === "open" || issue.status === "in-progress";
 
   const details = [
@@ -69,7 +70,11 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => v
 
           {/* Workflow timeline */}
           <div>
-            <p className="mb-3 text-sm font-semibold">Progress</p>
+            <div className="mb-3">
+              <div className="flex items-center justify-between text-sm"><p className="font-semibold">Progress</p><p className="text-xs text-muted">{doneSteps} of {steps.length} steps · {Math.round((doneSteps / steps.length) * 100)}% done</p></div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted"><div className="h-full bg-success transition-all" style={{ width: `${(doneSteps / steps.length) * 100}%` }} /></div>
+              <p className="mt-1.5 text-xs text-muted">{issue.status === "closed" ? "Issue solved & verified." : issue.status === "resolved" ? "Contractor ne fix kar diya — verification baaki hai." : issue.status === "in-progress" ? "Contractor kaam kar raha hai." : "Abhi kaam shuru nahi hua."}</p>
+            </div>
             <ol>
               {steps.map((s, i) => (
                 <li key={s.label} className="relative flex gap-3 pb-5 last:pb-0">

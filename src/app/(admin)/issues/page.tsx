@@ -67,7 +67,7 @@ export default function IssuesPage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
-        <IssueList issues={issues} showProject projectOptions={projects.map((p) => ({ id: p.id, name: p.name }))} />
+        <IssueList issues={issues} showProject projectOptions={projects.map((p) => ({ id: p.id, name: p.name, area: p.area }))} />
         <div className="space-y-6">
           <Card>
             <CardTitle title="Active issues by site" />

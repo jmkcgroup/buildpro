@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronRight, MapPin, Search, SearchX } from "lucide-react";
+import { ArrowLeft, Building2, ChevronRight, MapPin, Search, SearchX } from "lucide-react";
 import type { Issue, IssueStatus, Priority } from "@/types";
 import { issueStatusMeta, priorityMeta } from "@/lib/health";
 import { DATA_AS_OF, daysBetween, stageColor } from "@/lib/stages";
@@ -21,6 +21,39 @@ function ageText(issue: Issue) {
   return d === 0 ? "Today" : `${d}d open`;
 }
 
+
+// Overall issue progress: kitne solve hue, kitne baaki, kitne verification ke liye ruke hain.
+function IssueProgress({ issues }: { issues: Issue[] }) {
+  const total = issues.length;
+  const n = (s: IssueStatus) => issues.filter((i) => i.status === s).length;
+  const closed = n("closed"), resolved = n("resolved"), inProg = n("in-progress"), open = n("open");
+  const pct = (v: number) => (total ? (v / total) * 100 : 0);
+  const solved = Math.round(pct(closed));
+  const parts = [
+    { label: "Open", v: open, bar: "bg-danger", text: "text-danger" },
+    { label: "In progress", v: inProg, bar: "bg-warning", text: "text-warning" },
+    { label: "Awaiting verification", v: resolved, bar: "bg-primary", text: "text-primary" },
+    { label: "Closed (solved)", v: closed, bar: "bg-success", text: "text-success" },
+  ];
+  return (
+    <div className="rounded-xl border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold">Issue progress</p>
+        <p className="text-sm text-muted"><span className="text-lg font-semibold text-foreground">{solved}%</span> solved · {closed} of {total} closed · {total - closed} remaining</p>
+      </div>
+      <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-surface-muted" role="img" aria-label={`${solved}% issues solved`}>
+        {parts.map((p) => <div key={p.label} className={p.bar} style={{ width: `${pct(p.v)}%` }} />)}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {parts.map((p) => (
+          <div key={p.label}><p className={cn("text-lg font-semibold", p.text)}>{p.v}</p><p className="text-xs text-muted">{p.label}</p></div>
+        ))}
+      </div>
+      <p className="mt-2 text-[11px] text-muted">Flow: Raised → Assigned → Contractor fixes → Checker verifies → Closed</p>
+    </div>
+  );
+}
+
 // Issues ki list: status tabs + priority filter + search + detail drawer.
 // Project tab aur Step 6 ke global Issues page dono mein reuse hogi.
 // projectOptions diya ho to project filter dropdown bhi dikhta hai (global page).
@@ -31,7 +64,7 @@ export function IssueList({
 }: {
   issues: Issue[];
   showProject?: boolean;
-  projectOptions?: { id: string; name: string }[];
+  projectOptions?: { id: string; name: string; area?: string }[];
 }) {
   // Global page (projectOptions): har site ke naye raise kiye issues bhi judte hain
   const tick = useSiteTick();
@@ -39,8 +72,10 @@ export function IssueList({
     () => (projectOptions && tick > 0 ? projectOptions.flatMap((p) => readSiteItems("issues", p.id, base.filter((i) => i.projectId === p.id))) : base),
     [base, projectOptions, tick],
   );
-  const [project, setProject] = useState("all");
-  const issues = useMemo(() => (project === "all" ? all : all.filter((i) => i.projectId === project)), [all, project]);
+  // Global page: shuru me koi site selected nahi (""), koi issue nahi dikhta
+  const [project, setProject] = useState("");
+  const [siteQuery, setSiteQuery] = useState("");
+  const issues = useMemo(() => (project ? all.filter((i) => i.projectId === project) : all), [all, project]);
   const [tab, setTab] = useState<Tab>("open");
   const [priority, setPriority] = useState<Priority | null>(null);
   const [query, setQuery] = useState("");
@@ -71,8 +106,79 @@ export function IssueList({
     setLimit(PAGE);
   }
 
+  // ---- Site picker (global page, site select hone se pehle) ----
+  if (projectOptions && !project) {
+    const q = siteQuery.trim().toLowerCase();
+    const sites = projectOptions.filter((p) => !q || `${p.name} ${p.area ?? ""}`.toLowerCase().includes(q));
+    const activeCount = (id: string) => all.filter((i) => i.projectId === id && (i.status === "open" || i.status === "in-progress")).length;
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl border-2 border-primary/40 bg-primary-soft/40 p-4 shadow-sm ring-4 ring-primary/10">
+          <label htmlFor="site-search" className="text-sm font-semibold text-primary">Search a site to view its issues</label>
+          <div className="relative mt-2">
+            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-primary" />
+            <input
+              id="site-search"
+              autoFocus
+              value={siteQuery}
+              onChange={(e) => setSiteQuery(e.target.value)}
+              placeholder="Type a site name or area…"
+              className="h-12 w-full rounded-xl border border-primary/40 bg-surface pl-11 pr-3 text-base outline-none focus:border-primary"
+            />
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">In-house team sites · {sites.length}</p>
+          {sites.length === 0 ? (
+            <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-surface py-12 text-center">
+              <SearchX size={26} className="text-muted" />
+              <p className="mt-3 font-medium">No site found</p>
+              <p className="mt-1 text-sm text-muted">Try another name.</p>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+              {sites.map((p) => {
+                const n = activeCount(p.id);
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => { setProject(p.id); setTab("open"); setLimit(PAGE); }}
+                    className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 text-left transition-colors hover:border-primary hover:bg-surface-muted"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><Building2 size={18} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{p.name}</span>
+                      {p.area && <span className="block truncate text-xs text-muted">{p.area}</span>}
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className={cn("block text-lg font-semibold", n ? "text-warning" : "text-muted")}>{n}</span>
+                      <span className="block text-[11px] text-muted">active</span>
+                    </span>
+                    <ChevronRight size={16} className="shrink-0 text-muted" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const selectedSite = projectOptions?.find((p) => p.id === project);
+
   return (
     <div className="space-y-4">
+      {projectOptions && (
+        <div className="flex items-center gap-3">
+          <button onClick={() => { setProject(""); setQuery(""); setPriority(null); }} className={buttonStyles("outline")}>
+            <ArrowLeft size={14} /> All sites
+          </button>
+          <p className="truncate text-sm font-semibold">{selectedSite?.name}</p>
+        </div>
+      )}
+      <IssueProgress issues={issues} />
       {/* Status tabs */}
       <div className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1">
         {tabs.map((t) => (
@@ -105,22 +211,6 @@ export function IssueList({
             className="h-9 w-full rounded-lg border border-border bg-surface pl-9 pr-3 text-sm outline-none focus:border-primary"
           />
         </div>
-        {projectOptions && (
-          <select
-            value={project}
-            onChange={(e) => {
-              setProject(e.target.value);
-              setLimit(PAGE);
-            }}
-            aria-label="Filter by site"
-            className="h-9 rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary"
-          >
-            <option value="all">All sites</option>
-            {projectOptions.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        )}
         <div className="flex flex-wrap gap-1.5">
           {priorities.map((p) => (
             <button
