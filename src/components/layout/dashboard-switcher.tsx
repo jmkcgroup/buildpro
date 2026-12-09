@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { appConfig, dashboards } from "@/lib/config";
 
-// Demo: dashboard badalne ka dropdown. Deploy par har dashboard apne sub-domain pe (URL .env se).
+// Demo: dropdown to switch dashboards. On deploy, each dashboard runs on its own sub-domain (URL from .env).
 export function DashboardSwitcher() {
   return (
     <label className="relative flex items-center text-xs text-muted">

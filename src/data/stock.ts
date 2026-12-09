@@ -1,12 +1,12 @@
-// Stock workflow dummy data: har cheez ka sirf 1 example.
+// Stock workflow dummy data: only 1 example of each.
 import type { Allocation, Movement, StockRequest } from "@/lib/stock-flow";
 
-// Superadmin ne Riverside ko limited stock allocate kiya
+// Superadmin allocated limited stock to Riverside
 export const seedAllocations: Allocation[] = [
   { id: "AL-1001", siteId: "riverside", item: "Cement", unit: "bags", qty: 500, note: "Initial stock for new site", by: "Rajesh Mehta", at: "2026-11-20T10:00" },
 ];
 
-// Senior Engineer ne fault ke wajah se stock maanga, abhi Accountant ki approval baaki
+// Senior Engineer requested stock because of a fault; Accountant approval still pending
 export const seedRequests: StockRequest[] = [
   {
     id: "SR-1000", siteId: "riverside", blockId: "riverside-b", item: "Cement", unit: "bags", qty: 80,
@@ -26,5 +26,5 @@ export const seedRequests: StockRequest[] = [
   },
 ];
 
-// GRN / return / damaged / adjustment: shuru me khali (Stock Keeper entry karega)
+// GRN / return / damaged / adjustment: empty at the start (Stock Keeper will enter them)
 export const seedMovements: Movement[] = [];

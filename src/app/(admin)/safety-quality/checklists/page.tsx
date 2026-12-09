@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// Checklists ab Masters me hain.
+// Checklists are now in Masters.
 export default function Page() {
   redirect("/masters/checklist-templates");
 }

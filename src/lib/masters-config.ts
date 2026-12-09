@@ -2,16 +2,16 @@
 import { projects } from "@/data/projects";
 import { getProjectTeam } from "@/data/project-details";
 
-// Masters = sidebar se edit hone wali lists. Baaki pages ke dropdowns sirf yahi options dikhate hain.
-// Browser (localStorage) me save; ek baar edit kiya to dummy default ki jagah saved list chalegi.
+// Masters = lists edited from the sidebar. Dropdowns on other pages show only these options.
+// Saved in the browser (localStorage); once edited, the saved list is used instead of the dummy default.
 export type MasterKey = "team" | "contractors" | "roles" | "trades" | "block-types" | "skills" | "issue-categories" | "stock-inventory" | "project-types" | "approval-types";
 export type MasterItem = { id: string; name: string; note?: string } & Record<string, string>;
 export type MasterField = { name: string; label: string; from?: MasterKey; optional?: boolean };
 
 const simple = (list: string[]) => list.map((name) => ({ id: name, name }));
 
-// Har Block / Work Type ki apni stages (order me). Stage Templates page se edit hoti hain,
-// aur block-types item ke "stages" field me (newline se judi) save hoti hain.
+// Each Block / Work Type has its own stages (in order). Edited from the Stage Templates page,
+// and saved in the "stages" field of the block-types item (newline separated).
 export const DEFAULT_STAGES: Record<string, string[]> = {
   Block: ["RCC", "Floor Finishing", "Electricals", "Interior & Services", "Handover"],
   "Water Tank": ["Excavation", "RCC", "Waterproofing", "Leak Testing", "Handover"],
@@ -22,7 +22,7 @@ export const DEFAULT_STAGES: Record<string, string[]> = {
   "Boundary Wall": ["Foundation", "Masonry", "Plaster & Paint", "Handover"],
 };
 
-// Type ki stages: saved ho to wahi, warna default (naye type ke liye khali)
+// Type's stages: the saved ones if any, otherwise the default (empty for a new type)
 export function stagesOf(type?: MasterItem): string[] {
   if (!type) return DEFAULT_STAGES.Block;
   if (type.stages !== undefined) return type.stages ? type.stages.split("\n") : [];

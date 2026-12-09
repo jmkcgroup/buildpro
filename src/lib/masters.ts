@@ -29,7 +29,7 @@ export function useMaster(k: MasterKey) {
   return [items, save] as const;
 }
 
-// Contractor id -> details (master me na mile to purana dummy data; hata diya ho to "Removed")
+// Contractor id -> details (old dummy data if not found in the master; "Removed" if deleted)
 export function useContractorLookup() {
   const [list] = useMaster("contractors");
   return (id: string) => {

@@ -36,7 +36,7 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const closeSearch = () => setSearchOpen(false);
 
-  // Ctrl+K / Cmd+K se search khulega
+  // Ctrl+K / Cmd+K opens search
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {

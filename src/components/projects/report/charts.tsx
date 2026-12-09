@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 
-// Recharts sirf browser mein load hota hai; tab tak skeleton.
+// Recharts loads only in the browser; a skeleton is shown until then.
 function Skeleton({ height }: { height: number }) {
   return <div className="animate-pulse rounded-lg bg-surface-muted" style={{ height }} />;
 }

@@ -33,7 +33,7 @@ export function WorkforceOverview() {
     { label: "Replacements", value: replacementRequests.length, sub: "requests open", icon: UserRoundX, tone: "bg-primary/10 text-primary" },
   ];
 
-  // Project-wise attendance % (sabse kam upar)
+  // Project-wise attendance % (lowest on top)
   const byProject = projects
     .map((p) => {
       const sm = summarize(records.filter((r) => r.projectId === p.id));

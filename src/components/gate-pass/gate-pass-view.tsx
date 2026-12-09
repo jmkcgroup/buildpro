@@ -15,7 +15,7 @@ import { areaClass, Drawer, Empty, Field, fieldClass, Modal, td, th, tableWrap }
 
 const maskId = (s?: string) => (s ? `XXXX ${s.replace(/\s/g, "").slice(-4)}` : "â€”");
 
-// Photo ko chhota thumbnail bana ke (browser storage me jagah bachane ke liye)
+// Make the photo a small thumbnail (to save space in browser storage)
 function fileToThumb(file: File, max = 280): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();

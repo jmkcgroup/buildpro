@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 const inputCls = "h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary";
 const uid = () => `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
 
-// Left: process-wise checklists list. Right: selected checklist ka editor.
+// Left: process-wise checklists list. Right: editor for the selected checklist.
 export function TemplateBuilder() {
   const { items, save, reset } = useChecklistTemplates();
   const [selectedId, setSelectedId] = useState<string>();

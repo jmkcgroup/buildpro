@@ -1,5 +1,5 @@
-// Dashboard ka data. Zyada tar projects / issues / sites se calculate hota hai,
-// sirf trend text aur weekly chart dummy hain. Backend aane par ye API se aayega.
+// Dashboard data. Mostly calculated from projects / issues / sites,
+// only the trend text and weekly chart are dummy. Once the backend exists this will come from the API.
 import type { Health, HealthSlice, IssuePriority, KeyAlert, Kpi, Priority, StageCount, WeeklyIssues } from "@/types";
 import { DATA_AS_OF, daysBetween, STAGES } from "@/lib/stages";
 import { projects } from "./projects";
@@ -15,7 +15,7 @@ export const overallProgress = Math.round(projects.reduce((sum, p) => sum + p.pr
 const openIssues = issues.filter((i) => i.status === "open");
 const openCount = (p: Priority) => openIssues.filter((i) => i.priority === p).length;
 
-// history = sparkline ke liye dummy (pichhla mahina, ab)
+// history = dummy for the sparkline (last month, now)
 export const kpis: Kpi[] = [
   {
     id: "projects",
@@ -65,7 +65,7 @@ export const projectHealth: HealthSlice[] = [
   { key: "delayed", label: "Delayed", value: healthCount("delayed"), color: "var(--danger)" },
 ];
 
-// Sabse zyada attention: delayed, nahi to at-risk, nahi to pehla project
+// Needs the most attention: delayed, else at-risk, else the first project
 const attention = projects.find((p) => p.health === "delayed") ?? projects.find((p) => p.health === "at-risk") ?? projects[0];
 const attentionStage = getProjectStages(attention).find((s) => s.status === "in-progress");
 
@@ -85,10 +85,10 @@ export const sitesByStage: StageCount[] = STAGES.map((s) => ({
 // ---------- 2C: Issues & resolution ----------
 export const issueStatus = countByStatus(issues);
 
-// Open issues jo 3 din se zyada purane critical hain (Key alerts)
+// Open critical issues older than 3 days (Key alerts)
 export const criticalOverdue = openIssues.filter((i) => i.priority === "critical" && daysBetween(i.raisedOn, DATA_AS_OF) > 3).length;
 
-// Sirf open issues
+// Open issues only
 export const issuePriority: IssuePriority[] = [
   { label: "Critical", count: openCount("critical"), color: "var(--danger)" },
   { label: "High", count: openCount("high"), color: "#f97316" },
@@ -96,7 +96,7 @@ export const issuePriority: IssuePriority[] = [
   { label: "Low", count: openCount("low"), color: "var(--info)" },
 ];
 
-// Closed issues ka average (raised -> closed). changeDays abhi dummy hai.
+// Average of closed issues (raised -> closed). changeDays is dummy for now.
 const closedIssues = issues.filter((i) => i.closedOn);
 export const avgResolution = {
   days: closedIssues.length

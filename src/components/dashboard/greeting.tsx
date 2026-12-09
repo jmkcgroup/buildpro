@@ -5,7 +5,7 @@ import { useSettings } from "@/lib/settings";
 
 const noop = () => () => {};
 
-// Time browser mein calculate hota hai (server par nahi), taaki greeting aur date hamesha sahi rahein.
+// Time is calculated in the browser (not on the server), so the greeting and date are always right.
 function useNow<T>(read: () => T, fallback: T) {
   return useSyncExternalStore(noop, read, () => fallback);
 }

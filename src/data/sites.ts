@@ -1,12 +1,12 @@
-// Sites = har project ke blocks (project.sites count se). Naya dummy data nahi:
-// stage/health project se, workers aur open issues existing data se.
+// Sites = blocks of each project (from the project.sites count). No new dummy data:
+// stage/health from the project, workers and open issues from existing data.
 import type { Site } from "@/types";
 import { projects } from "./projects";
 import { getProjectStages, getProjectTeam } from "./project-details";
 import { issues } from "./issues";
 import { presentCount } from "./workforce";
 
-// Har block ki progress project se thodi alag (deterministic)
+// Each block's progress differs slightly from the project (deterministic)
 const offsets = [4, -6, 8, -3, 1];
 const clamp = (v: number) => Math.min(Math.max(Math.round(v), 5), 98);
 
@@ -29,7 +29,7 @@ export const sites: Site[] = projects.flatMap((p) => {
       progress: clamp(p.progress + offsets[k] / 4),
       health: p.health,
       engineer,
-      // Workers barabar baante (total project ke present workers ke barabar)
+      // Workers split equally (the total equals the project's present workers)
       workersToday: Math.floor(workers / p.sites) + (k < workers % p.sites ? 1 : 0),
       openIssues: issues.filter((i) => i.projectId === p.id && i.status === "open" && i.location.startsWith(`Block ${letter},`)).length,
       stages: stages.map((s) => ({

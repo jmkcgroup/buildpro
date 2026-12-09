@@ -14,7 +14,7 @@ import { DaysLeft } from "./days-left";
 import { AddMenu } from "./add-menu";
 
 export function ProjectHeader({ project }: { project: Project }) {
-  // Edit details form se save hui values dummy project ke upar
+  // Values saved from the Edit details form are applied on top of the dummy project
   const p = useSiteItems("details", project.id, [project])[0] ?? project;
   const editMode = useEditMode();
   const health = healthMeta[p.health];

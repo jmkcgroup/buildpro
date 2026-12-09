@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-// Site pe naya add kiya data browser (localStorage) me rakhte hain.
-// Kahin se bhi save ho (header popup ya tab), khula tab turant update ho jata hai.
-// zones = block ke floor ranges (har zone ka apna contractor + project manager)
+// Newly added data on a site is kept in the browser (localStorage).
+// Saved from anywhere (header popup or tab), the open tab updates immediately.
+// zones = floor ranges of the block (each zone has its own contractor + project manager)
 export type SiteKind = "blocks" | "zones" | "team" | "contractors" | "issues" | "checklist" | "workforce" | "details";
 
 const EVENT = "site-saved";
@@ -19,7 +19,7 @@ export function saveSiteItem<T>(kind: SiteKind, projectId: string, item: T) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-// Same id ho to replace (dummy item bhi override ho jata hai), warna add
+// Same id replaces (a dummy item gets overridden too), otherwise add
 export function updateSiteItem<T extends { id: string }>(kind: SiteKind, projectId: string, item: T) {
   const list = read<T>(kind, projectId);
   const next = list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
@@ -27,12 +27,12 @@ export function updateSiteItem<T extends { id: string }>(kind: SiteKind, project
   window.dispatchEvent(new Event(EVENT));
 }
 
-// Delete: dummy item bhi hide ho, isliye id ke saath "deleted" mark save karte hain
+// Delete: so that dummy items are hidden too, a "deleted" mark is saved with the id
 export function removeSiteItem(kind: SiteKind, projectId: string, id: string) {
   updateSiteItem(kind, projectId, { id, deleted: true });
 }
 
-// Dummy data + saved items, saved items list ke upar
+// Dummy data + saved items, with saved items at the top of the list
 const merge = <T extends { id: string }>(saved: T[], base: T[]) =>
   [...saved.slice().reverse(), ...base.filter((b) => !saved.some((s) => s.id === b.id))].filter(
     (x) => !(x as { deleted?: boolean }).deleted,
@@ -49,7 +49,7 @@ export function useSiteItems<T extends { id: string }>(kind: SiteKind, projectId
   return merge(saved, base);
 }
 
-// Saari sites ka data ek saath (e.g. Contractors page): tick > 0 hone ke baad hi readSiteItems call karo
+// Data of all sites together (e.g. Contractors page): call readSiteItems only after tick > 0
 export function useSiteTick() {
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -62,7 +62,7 @@ export function useSiteTick() {
 }
 export const readSiteItems = <T extends { id: string }>(kind: SiteKind, projectId: string, base: T[]) => merge(read<T>(kind, projectId), base);
 
-// Header ka Edit button: on hone pe puri site pe edit / delete dikhte hain
+// Header Edit button: when on, edit / delete show across the whole site
 const MODE_KEY = "site-edit-mode";
 export function setEditMode(on: boolean) {
   if (on) sessionStorage.setItem(MODE_KEY, "1");

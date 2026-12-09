@@ -13,8 +13,8 @@ const statuses = Object.keys(checklistStatusMeta) as ChecklistStatus[];
 const statusOrder: Record<ChecklistStatus, number> = { pending: 0, rejected: 1, "in-progress": 2, approved: 3 };
 
 // Checklists: status tiles + safety/quality toggle + cards + drawer.
-// Project tab aur Step 7 ke Safety & Quality page dono mein reuse hoga.
-// projectOptions diya ho to project filter dropdown bhi dikhta hai (global page).
+// Reused in both the Project tab and the Step 7 Safety & Quality page.
+// if projectOptions is given, the project filter dropdown also shows (global page).
 export function ChecklistBoard({
   checklists,
   showProject = false,

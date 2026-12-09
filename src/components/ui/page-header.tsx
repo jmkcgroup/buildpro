@@ -1,4 +1,4 @@
-// Har page ka top: title + description + right side actions (buttons).
+// Top of every page: title + description + right-side actions (buttons).
 export function PageHeader({
   title,
   description,

@@ -9,7 +9,7 @@ function isoToMs(iso: string) {
   return Date.UTC(y, m - 1, d);
 }
 
-// Gantt par "Today" ki khadi line (browser ki aaj ki date se).
+// Vertical "Today" line on the Gantt (from the browser's current date).
 export function TodayMarker({ start, end }: { start: string; end: string }) {
   const fraction = useSyncExternalStore(
     noop,

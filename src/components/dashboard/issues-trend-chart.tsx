@@ -3,7 +3,7 @@
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import type { WeeklyIssues } from "@/types";
 
-// Raised vs Closed (pichhle 6 hafte). issues-summary.tsx isse dynamic import karta hai.
+// Raised vs Closed (last 6 weeks). issues-summary.tsx dynamically imports this.
 export default function IssuesTrendChart({ data }: { data: WeeklyIssues[] }) {
   return (
     <ResponsiveContainer width="100%" height={150}>

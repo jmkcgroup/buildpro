@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { appConfig } from "./config";
 import { notifyCategories, type NotifyCategory } from "@/data/notifications";
 
-// Settings page se badalne wali company + profile details (localStorage me save)
+// Company + profile details changed from the Settings page (saved in localStorage)
 export type AppSettings = {
   companyName: string;
   shortName: string;
@@ -45,7 +45,7 @@ export function useSettings() {
   return [settings, save] as const;
 }
 
-// Notification preferences: band category ki notifications header bell me nahi dikhti
+// Notification preferences: notifications of a disabled category do not show in the header bell
 export type NotifyPrefs = Record<NotifyCategory, boolean>;
 const PREFS_KEY = "notify-prefs";
 const PREFS_EVENT = "notify-prefs-saved";
@@ -67,7 +67,7 @@ export function useNotifyPrefs() {
   return [prefs, toggle] as const;
 }
 
-// Data management: is app ki saari browser (localStorage) keys, theme chhod ke
+// Data management: all browser (localStorage) keys of this app, except theme
 const LOCAL_PREFIXES = { masters: ["master-"], templates: ["checklist-templates"], siteData: ["site-"], settings: [KEY, PREFS_KEY] };
 export type LocalGroup = keyof typeof LOCAL_PREFIXES;
 

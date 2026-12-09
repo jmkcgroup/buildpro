@@ -1,4 +1,4 @@
-// Dummy issues: har project ke sirf 2 examples (dashboard, project tab aur Issues page yahin se padhte hain).
+// Dummy issues: only 2 examples per project (dashboard, project tab and Issues page all read from here).
 import type { Issue, Project } from "@/types";
 
 export const issues: Issue[] = [
@@ -21,7 +21,7 @@ export function countByStatus(list: Issue[]) {
   };
 }
 
-// Latest open / in-progress issues (Overview tab ke liye)
+// Latest open / in-progress issues (for the Overview tab)
 export function getRecentIssues(p: Project, limit = 4) {
   return getIssuesByProject(p.id)
     .filter((i) => i.status === "open" || i.status === "in-progress")

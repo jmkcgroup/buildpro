@@ -14,18 +14,18 @@ import { readSiteItems, removeSiteItem, updateSiteItem, useEditMode, useSiteItem
 import { cn } from "@/lib/utils";
 import { useSiteContractors } from "./add-menu";
 
-// Floor zone = ek block ke floors ka hissa (e.g. 1–25), jise ek contractor + ek project manager sambhalta hai.
-// Har zone apni stage pe chalta hai (alag contractor = alag speed).
+// Floor zone = a part of a block's floors (e.g. 1–25), handled by one contractor + one project manager.
+// Each zone runs on its own stage (different contractor = different speed).
 export type Zone = { id: string; blockId: string; from: number; to: number; contractorId: string; manager: string; stage?: string };
 
-// Sab stages done hone pe stage = "Completed"
+// When all stages are done, stage = "Completed"
 export const COMPLETED = "Completed";
 export const stageIndex = (stages: string[], current?: string) =>
   current === COMPLETED ? stages.length : Math.max(stages.indexOf(current ?? ""), 0);
 const stageAt = (stages: string[], at: number) => (at >= stages.length ? COMPLETED : stages[at]);
 const pct = (stages: string[], current?: string) => (stages.length ? Math.round((stageIndex(stages, current) / stages.length) * 100) : 0);
 
-// Dummy blocks: 12 floors, 2 zones. Neeche wale floors (1–6) ek stage aage, upar wale (7–12) block ki stage pe.
+// Dummy blocks: 12 floors, 2 zones. Lower floors (1–6) are one stage ahead, upper ones (7–12) are at the block's stage.
 export const DUMMY_FLOORS = 12;
 function dummyZones(project: Project): Zone[] {
   const team = getProjectTeam(project);
@@ -46,7 +46,7 @@ export function useSiteTeam(project: Project) {
   return useSiteItems("team", project.id, getProjectTeam(project).map((m) => ({ ...m, id: m.name })));
 }
 
-// Dummy blocks (sites data se) + naye add kiye
+// Dummy blocks (from sites data) + newly added ones
 const blockBase = (project: Project) =>
   sites
     .filter((s) => s.projectId === project.id)
@@ -64,7 +64,7 @@ export function useBlockZones(project: Project, blockId: string) {
   return useSiteZones(project).filter((z) => z.blockId === blockId).sort((a, b) => a.from - b.from);
 }
 
-// Saari sites ke zones (block naam ke saath) — Contractors page ke liye
+// Zones of all sites (with block name) — for the Contractors page
 export type ZoneRow = Zone & { projectId: string; projectName: string; blockName: string };
 export function useAllZones(): ZoneRow[] {
   const tick = useSiteTick();
@@ -80,9 +80,9 @@ export function useAllZones(): ZoneRow[] {
 
 type BlockLike = { id: string; name: string; floors?: number; stages?: string[]; stage: string; progress: number };
 
-// Block ki stage/progress: zones hon to unse nikalti hai, warna block ki apni.
-// Stage = sabse peeche wala zone (block tabhi aage jayega jab saare zones aage jayen),
-// progress = floors ke hisaab se weighted average.
+// Block stage/progress: derived from zones if present, otherwise the block's own.
+// Stage = the zone that is furthest behind (a block moves ahead only when all zones move ahead),
+// progress = weighted average by floors.
 export function useBlockStatus(project: Project, block: BlockLike) {
   const zones = useBlockZones(project, block.id);
   const stages = block.stages ?? DEFAULT_STAGES.Block;
@@ -93,7 +93,7 @@ export function useBlockStatus(project: Project, block: BlockLike) {
   return { zones, stages, stage: stageAt(stages, slowest), progress, fromZones: true };
 }
 
-// Stage chips: pichhli done (green), current highlight, aage wali muted
+// Stage chips: earlier ones done (green), current highlighted, later ones muted
 export function StageSteps({ stages, current, small }: { stages: string[]; current?: string; small?: boolean }) {
   const at = stageIndex(stages, current);
   return (
@@ -117,7 +117,7 @@ export function StageSteps({ stages, current, small }: { stages: string[]; curre
 // "Block A, 7th floor" → 7
 export const floorOf = (location: string) => Number(location.match(/(\d+)\w*\s+floor/i)?.[1] ?? NaN);
 
-// Jo floors kisi zone me nahi: [from, to] ranges
+// Floors not in any zone: [from, to] ranges
 function gaps(zones: Zone[], floors: number): [number, number][] {
   const out: [number, number][] = [];
   let next = 1;
@@ -140,7 +140,7 @@ export function BlockZones({ project, block, issues, crew }: { project: Project;
   const editMode = useEditMode();
   const [form, setForm] = useState<Form | null>(null);
 
-  // Zone manager: "Manager" wale role pehle; koi na ho to puri team
+  // Zone manager: roles containing "Manager" first; if none, the whole team
   const managers = team.filter((m) => /manager/i.test(m.role)).length ? team.filter((m) => /manager/i.test(m.role)) : team;
   const free = gaps(zones, floors);
   const assigned = zones.reduce((s, z) => s + Math.max(0, Math.min(z.to, floors) - z.from + 1), 0);
@@ -154,7 +154,7 @@ export function BlockZones({ project, block, issues, crew }: { project: Project;
     setForm({ from: String(from), to: String(to), contractorId: contractors[0]?.value ?? "", manager: managers[0]?.name ?? "" });
   }
 
-  // Range valid ho aur kisi aur zone se overlap na kare
+  // Range must be valid and must not overlap another zone
   const error = (() => {
     if (!form) return "";
     const from = Number(form.from), to = Number(form.to);
@@ -172,7 +172,7 @@ export function BlockZones({ project, block, issues, crew }: { project: Project;
     updateSiteItem<Zone>("zones", project.id, {
       id: form.id ?? `${block.id}-${Date.now()}`, blockId: block.id,
       from: Number(form.from), to: Number(form.to), contractorId: form.contractorId, manager: form.manager,
-      stage: prev?.stage ?? stages[0] ?? COMPLETED, // edit pe stage wahi rahe, naya zone pehli stage se
+      stage: prev?.stage ?? stages[0] ?? COMPLETED, // on edit the stage stays the same; a new zone starts at the first stage
     });
     setForm(null);
   }
@@ -195,7 +195,7 @@ export function BlockZones({ project, block, issues, crew }: { project: Project;
         <p className="text-sm text-muted">Set total floors on this block (Edit → block) to split it into floor zones.</p>
       ) : (
         <>
-          {/* Floor bar: har zone apne hisse me, apni progress ke rang se; khali floors grey */}
+          {/* Floor bar: each zone in its own share, colored by its progress; empty floors grey */}
           <div className="relative h-3 overflow-hidden rounded-full bg-surface-muted">
             {zones.map((z) => {
               const done = pct(stages, z.stage);
@@ -254,7 +254,7 @@ export function BlockZones({ project, block, issues, crew }: { project: Project;
                     </span>
                   </div>
 
-                  {/* Zone ki apni stage: current ko "Mark done", galti ho to "Undo" */}
+                  {/* Zone's own stage: "Mark done" for the current one, "Undo" in case of a mistake */}
                   <div className="mt-2 flex flex-wrap items-center gap-3 pl-12">
                     <StageSteps stages={stages} current={z.stage} small />
                     <span className="mt-2 flex items-center gap-2 text-xs">
@@ -302,7 +302,7 @@ export function BlockZones({ project, block, issues, crew }: { project: Project;
   );
 }
 
-// Zones hon to block ki Stages card: har stage pe kitne zones ne kaam pura kiya (read-only)
+// If zones exist, the block's Stages card: how many zones completed work in each stage (read-only)
 export function ZoneStageSummary({ stages, zones }: { stages: string[]; zones: Zone[] }) {
   return (
     <div className="mt-3 border-t border-border pt-3">

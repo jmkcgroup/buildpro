@@ -18,7 +18,7 @@ function Tip({ title, rows }: { title: string; rows: { label: string; value: str
   );
 }
 
-// Issue trend: raised vs closed (6 mahine)
+// Issue trend: raised vs closed (6 months)
 export function IssueTrendChart({ data }: { data: { label: string; raised: number; closed: number }[] }) {
   return (
     <ResponsiveContainer width="100%" height={200}>
@@ -46,7 +46,7 @@ export function IssueTrendChart({ data }: { data: { label: string; raised: numbe
   );
 }
 
-// Portfolio: har site ka budget vs planned-to-date vs spent (₹ Cr)
+// Portfolio: each site's budget vs planned-to-date vs spent (₹ Cr)
 const costBars = [
   { key: "budget", label: "Budget", color: "var(--border)" },
   { key: "planned", label: "Planned to date", color: "var(--muted)" },

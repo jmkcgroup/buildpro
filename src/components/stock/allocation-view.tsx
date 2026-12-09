@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { siteName } from "./request-table";
 import { Empty, Field, fieldClass, td, th, tableWrap } from "./ui";
 
-// Superadmin: central inventory se naye site ko limited stock allocate karta hai.
+// Superadmin: allocates limited stock from central inventory to a new site.
 export function AllocationView() {
   const d = useStockData();
   const [siteId, setSiteId] = useState(projects[0].id);

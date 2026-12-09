@@ -20,7 +20,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMobileClose
   const [s] = useSettings();
   return (
     <>
-      {/* Mobile: piche ka dark overlay */}
+      {/* Mobile: dark overlay behind */}
       <div
         onClick={onMobileClose}
         className={cn(
@@ -133,10 +133,10 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
       )}
     </>
   );
-  // Collapsed mode mein icon par mouse le jaane se naam dikhega
+  // In collapsed mode, hovering over an icon shows its name
   const tooltip = collapsed ? item.label : undefined;
 
-  // Sub-menu wala item (Masters)
+  // Item with a sub-menu (Masters)
   if (item.children) {
     return (
       <li>

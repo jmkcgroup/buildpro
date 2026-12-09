@@ -1,5 +1,5 @@
-// Dummy checklists: har project ke sirf 2 examples (project tab, dashboard alert
-// aur Safety & Quality page yahin se padhte hain).
+// Dummy checklists: only 2 examples per project (project tab, dashboard alert
+// and the Safety & Quality page read from here).
 import type { Checklist, Project } from "@/types";
 
 const ok = (text: string) => ({ text, result: "ok" as const });

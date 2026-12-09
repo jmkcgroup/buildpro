@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// "/masters" kholne par pehla sub-page
+// opening "/masters" shows the first sub-page
 export default function MastersPage() {
   redirect("/masters/team");
 }

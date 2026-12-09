@@ -7,7 +7,7 @@ import { buttonStyles } from "@/components/ui/button";
 export function DashboardActions() {
   return (
     <div className="flex gap-2 print:hidden">
-      {/* Abhi browser ka print / Save as PDF; asli export Step 9 (Reports) mein */}
+      {/* For now browser print / Save as PDF; real export comes in Step 9 (Reports) */}
       <button onClick={() => window.print()} className={buttonStyles("outline")}>
         <Download size={16} /> Export report
       </button>

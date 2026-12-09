@@ -6,7 +6,7 @@ import { ArrowRight, Flame } from "lucide-react";
 import { needsAttention, overallProgress, projectHealth } from "@/data/dashboard";
 import { Card, CardTitle } from "@/components/ui/card";
 
-// Chart sirf browser mein load hota hai; tab tak khaali ring dikhti hai.
+// Chart loads only in the browser; an empty ring is shown until then.
 const HealthDonut = dynamic(() => import("./health-donut"), {
   ssr: false,
   loading: () => <div className="m-2 h-40 w-40 rounded-full border-[22px] border-surface-muted" />,

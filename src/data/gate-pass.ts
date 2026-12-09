@@ -1,4 +1,4 @@
-// Gate Pass: site par aaye truck / visitor / material ki entry. Dummy: sirf 1 example.
+// Gate Pass: entry of a truck / visitor / material arriving at the site. Dummy: only 1 example.
 export type GateKind = "material" | "visitor" | "other";
 export const gateKindMeta: Record<GateKind, string> = { material: "Material / Vehicle", visitor: "Site Visitor", other: "Other" };
 
@@ -27,7 +27,7 @@ export type GatePass = {
   challan?: string;
   peopleCount: number;
   peopleNames?: string;
-  purpose?: string; // visitor / other ke liye
+  purpose?: string; // for visitor / other
   inTime: string;
   outTime?: string;
   verified: boolean;

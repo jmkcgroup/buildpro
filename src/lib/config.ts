@@ -1,12 +1,12 @@
 import type { Role } from "./stock-flow";
 
-// App-wide settings. Naam/logo badalna ho to sirf yahi file edit karein.
+// App-wide settings. To change the name/logo, edit only this file.
 export const appConfig = {
-  defaultRole: "superadmin" as Role, // stock workflow me is dashboard ka fixed role
+  defaultRole: "superadmin" as Role, // fixed role of this dashboard in the stock workflow
   companyName: "BuildPro Constructions",
   shortName: "BuildPro",
   logoText: "BP",
-  reviewRole: "Super Admin", // stage checklist/approval me ye role act karta hai
+  reviewRole: "Super Admin", // this role acts in the stage checklist/approval
   dashboardTitle: "Super Admin",
   currentUser: {
     name: "Rajesh Mehta",
@@ -15,7 +15,7 @@ export const appConfig = {
   },
 };
 
-// Dashboard switcher (demo). Deploy par sub-domain URLs .env me daalein.
+// Dashboard switcher (demo). On deploy, put the sub-domain URLs in .env.
 export const dashboards = [
   { title: "Super Admin", url: process.env.NEXT_PUBLIC_CEO_URL ?? "http://localhost:3000" },
   { title: "Project Manager", url: process.env.NEXT_PUBLIC_PM_URL ?? "http://localhost:3001" },

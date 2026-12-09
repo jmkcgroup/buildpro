@@ -4,7 +4,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 
 type Point = { label: string; in: number; out: number };
 
-// Ghante ke hisaab se gate In/Out. gate-activity.tsx isse dynamic import karta hai.
+// Hourly gate In/Out. gate-activity.tsx dynamically imports this.
 export default function GateActivityChart({ data }: { data: Point[] }) {
   return (
     <ResponsiveContainer width="100%" height={180}>

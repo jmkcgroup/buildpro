@@ -7,7 +7,7 @@ import { gatePasses as seedGatePasses, type GatePass } from "@/data/gate-pass";
 import { seedAllocations, seedMovements, seedRequests } from "@/data/stock";
 import { buildLedger, roles, type Allocation, type Movement, type StockRequest } from "./stock-flow";
 
-// Browser (localStorage) me save. "site-" prefix: Settings > Data management se clear ho jata hai.
+// Saved in the browser (localStorage). "site-" prefix: cleared via Settings > Data management.
 const EVENT = "stock-saved";
 
 export function useStore<T extends { id: string }>(key: string, seed: T[]) {
@@ -29,7 +29,7 @@ export function useStore<T extends { id: string }>(key: string, seed: T[]) {
   return [items, save] as const;
 }
 
-// Is dashboard ka role fix hai (config.defaultRole): PM dashboard = PM, Superadmin dashboard = Superadmin.
+// This dashboard's role is fixed (config.defaultRole): PM dashboard = PM, Superadmin dashboard = Superadmin.
 export function useRole() {
   const role = appConfig.defaultRole;
   return [role, roles.find((r) => r.id === role)!.user] as const;
@@ -45,7 +45,7 @@ export function useStockData() {
   const ledger = buildLedger(allocations, movements, requests);
   const balance = (siteId: string, item: string) => ledger.find((r) => r.siteId === siteId && r.item === item)?.balance ?? 0;
 
-  // Central inventory se site ko stock dena. Kam ho to false.
+  // Give stock to a site from central inventory. Returns false if there is not enough.
   const allocate = (a: { siteId: string; blockId?: string; item: string; unit: string; qty: number; note: string; by: string; at: string }) => {
     const c = central.find((m) => m.name === a.item);
     if (!c || Number(c.qty) < a.qty) return false;

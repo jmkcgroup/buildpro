@@ -1,4 +1,4 @@
-// Shared TypeScript types. Har module ke types yahan add honge.
+// Shared TypeScript types. Types of every module will be added here.
 export type Status = "completed" | "in-progress" | "at-risk" | "delayed";
 
 export type KpiIcon = "projects" | "sites" | "progress" | "issues" | "critical";
@@ -12,10 +12,10 @@ export type Kpi = {
   trend: {
     text: string;         // "2 this month"
     direction: "up" | "down";
-    good: boolean;        // green (true) ya red (false)
+    good: boolean;        // green (true) or red (false)
   };
-  history: number[];      // pichhle 6 mahine (sparkline)
-  highlight?: boolean;    // critical card ko laal highlight
+  history: number[];      // last 6 months (sparkline)
+  highlight?: boolean;    // highlight the critical card in red
 };
 
 export type HealthSlice = {
@@ -39,7 +39,7 @@ export type SiteSummary = {
 };
 
 export type Project = SiteSummary & {
-  stageProgress: number;  // current stage kitni poori hui (%)
+  stageProgress: number;  // how much of the current stage is done (%)
   manager: string;
   budgetCr: number;       // budget (crore)
   startDate: string;      // ISO "2026-04-01"
@@ -49,7 +49,7 @@ export type Project = SiteSummary & {
   contractors: number;
 };
 
-// Project ke andar ek block/tower (Sites & Stages page)
+// A block/tower inside a project (Sites & Stages page)
 export type Site = {
   id: string;             // "riverside-a"
   name: string;           // "Block A"
@@ -73,7 +73,7 @@ export type StageActivity = {
   done: boolean;
   start: string;          // ISO date
   end: string;
-  reason?: string;        // pending kyun hai (issue / delay)
+  reason?: string;        // why it is pending (issue / delay)
 };
 
 export type ApprovalState = "approved" | "pending" | "rejected";
@@ -83,7 +83,7 @@ export type StageApproval = {
   name: string;
   status: ApprovalState;
   date?: string;
-  note?: string;          // reject par issue ka reason
+  note?: string;          // issue reason on reject
 };
 
 export type ProjectStage = {
@@ -93,11 +93,11 @@ export type ProjectStage = {
   progress: number;       // 0-100
   plannedStart: string;   // ISO date
   plannedEnd: string;
-  startFraction: number;  // project timeline par position (0-1), Gantt ke liye
+  startFraction: number;  // position on the project timeline (0-1), for Gantt
   endFraction: number;
   activities: StageActivity[];
   approvals: StageApproval[];   // Supervisor -> Jr Engineer -> Sr Engineer -> Asst PM -> PM
-  issues: { id: string; title: string }[];  // is stage par open issues
+  issues: { id: string; title: string }[];  // open issues on this stage
   schedule: { text: string; tone: "success" | "warning" | "danger" | "muted" };
 };
 
@@ -110,13 +110,13 @@ export type Issue = {
   projectId: string;
   projectName: string;
   title: string;
-  category?: string;      // Issue Categories master se (naye issues)
+  category?: string;      // from the Issue Categories master (new issues)
   stage: string;
   location: string;       // "Block A, 5th floor"
   priority: Priority;
   status: IssueStatus;
   assignedTo: string;     // contractor
-  manager?: string;       // floor zone ka project manager (block + floor se auto)
+  manager?: string;       // project manager of the floor zone (auto from block + floor)
   raisedBy: string;
   raisedOn: string;       // ISO date
   resolvedOn?: string;
@@ -172,7 +172,7 @@ export type Contract = {
   status: ContractStatus;
 };
 
-// Contractors page ke liye ek contractor ka summary (server par calculate)
+// Summary of one contractor for the Contractors page (calculated on the server)
 export type ContractorSummary = Contractor & {
   projects: { id: string; name: string; behind: boolean }[];
   workersToday: number;
@@ -180,7 +180,7 @@ export type ContractorSummary = Contractor & {
   contracts: Contract[];
 };
 
-// Contractor kis project par kaam kar raha hai
+// Which project a contractor is working on
 export type Assignment = {
   projectId: string;
   contractorId: string;
@@ -198,7 +198,7 @@ export type Worker = {
   status: AttendanceStatus;
   inTime?: string;        // "08:05"
   outTime?: string;
-  wage: number;           // aaj ki wage (absent = 0)
+  wage: number;           // today's wage (absent = 0)
   kyc: "verified" | "pending";
 };
 

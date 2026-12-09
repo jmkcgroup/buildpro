@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, type RefObject } from "react";
 
-// Dropdown/popup ke bahar click ya Esc dabane par onClose chalata hai.
+// Calls onClose on a click outside the dropdown/popup or on pressing Esc.
 export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, onClose: () => void) {
   const close = useEffectEvent(onClose);
 
@@ -23,7 +23,7 @@ export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, on
   }, [ref, open]);
 }
 
-// Drawer/modal ke liye: dismiss + focus andar laana, Tab ko andar rakhna, body scroll lock, close par focus wapas.
+// For drawer/modal: dismiss + bring focus inside, trap Tab, body scroll lock, restore focus on close.
 export function useDialog(ref: RefObject<HTMLElement | null>, onClose: () => void) {
   useDismiss(ref, true, onClose);
 

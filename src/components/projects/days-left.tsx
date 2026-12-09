@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 const noop = () => () => {};
 
-// Target date tak kitne din bache: browser mein aaj ki date se calculate hota hai.
+// Days left until the target date: calculated from today's date in the browser.
 function daysUntil(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   const target = Date.UTC(y, m - 1, d);

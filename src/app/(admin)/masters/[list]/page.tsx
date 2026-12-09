@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/masters/[list]">)
   return { title: masters[list as MasterKey]?.label ?? "Masters" };
 }
 
-// /masters/team, /masters/contractors, /masters/roles ... sab ek hi editor se
+// /masters/team, /masters/contractors, /masters/roles ... all from a single editor
 export default async function Page({ params }: PageProps<"/masters/[list]">) {
   const { list } = await params;
   if (!(list in masters)) notFound();

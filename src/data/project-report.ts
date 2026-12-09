@@ -1,6 +1,6 @@
-// Project Report tab ka data: zyada tar existing data (issues, checklists, stages)
-// se calculate hota hai. Cost data dummy hai: on-track thoda under budget,
-// at-risk / delayed thoda over.
+// Project Report tab data: mostly existing data (issues, checklists, stages)
+// is calculated. Cost data is dummy: on-track slightly under budget,
+// at-risk / delayed slightly over.
 import type { Project } from "@/types";
 import { DATA_AS_OF, daysBetween, isoToMs } from "@/lib/stages";
 import { getIssuesByProject } from "./issues";
@@ -20,7 +20,7 @@ function monthLabel(y: number, m: number) {
   return `${MONTHS[m]} ${String(y).slice(2)}`;
 }
 
-// Project start se target tak har mahine ka cumulative planned vs actual kharch (₹ Cr)
+// Cumulative planned vs actual spend for each month from project start to target (₹ Cr)
 function costCurve(p: Project) {
   const start = isoToMs(p.startDate);
   const span = isoToMs(p.targetDate) - start;
@@ -56,7 +56,7 @@ export function getProjectReport(p: Project) {
     ? Math.round((closed.reduce((s, i) => s + daysBetween(i.raisedOn, i.closedOn!), 0) / closed.length) * 10) / 10
     : 0;
 
-  // Pichhle 6 poore mahine: raised vs closed
+  // Last 6 full months: raised vs closed
   const asOf = ym(DATA_AS_OF);
   const issueTrend = Array.from({ length: 6 }, (_, k) => {
     const d = new Date(Date.UTC(asOf.y, asOf.m - 6 + k, 1));

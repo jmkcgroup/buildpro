@@ -1,4 +1,4 @@
-// Gol progress (SVG). Color parent ke text color se aata hai.
+// Round progress (SVG). Color comes from the parent's text color.
 export function ProgressRing({ value, size = 72, stroke = 7, className }: { value: number; size?: number; stroke?: number; className?: string }) {
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;

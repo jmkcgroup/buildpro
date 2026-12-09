@@ -99,7 +99,7 @@ export function SiteBlocks({ project }: { project: Project }) {
   );
 }
 
-// Block card: stage/progress zones se (agar hain), saath me floors · zones
+// Block card: stage/progress from zones (if any), plus floors · zones
 function BlockCard({ project, block, onOpen }: { project: Project; block: Block; onOpen: () => void }) {
   const { stages, stage, progress, zones } = useBlockStatus(project, block);
   return (
@@ -129,14 +129,14 @@ function BlockCard({ project, block, onOpen }: { project: Project; block: Block;
 
 type Block = { id: string; name: string; type: string; floors?: number; stages?: string[]; stage: string; progress: number; workers: number; issues: number };
 
-// Block card click → site jaisa pura detail: header + facts, stages, team, contractors, workforce, issues
+// Block card click → full site-style detail: header + facts, stages, team, contractors, workforce, issues
 function BlockDetail({ project, block, onBack }: { project: Project; block: Block; onBack: () => void }) {
   const getContractor = useContractorLookup();
   const team = useSiteTeam(project);
   const siteIssues = useSiteItems("issues", project.id, issues.filter((i) => i.projectId === project.id));
   const { stages, stage, progress, zones, fromZones } = useBlockStatus(project, block);
 
-  // Dummy blocks (A, B...) me site ke aaj ke workers barabar baante; naye block me abhi koi nahi
+  // In dummy blocks (A, B...) the site's workers for today are split equally; a new block has none yet
   const blocks = sites.filter((s) => s.projectId === project.id);
   const k = blocks.findIndex((s) => s.id === block.id);
   const crew = k < 0 ? [] : workers.filter((w) => w.projectId === project.id && w.status !== "absent").filter((_, i) => i % blocks.length === k);
@@ -189,7 +189,7 @@ function BlockDetail({ project, block, onBack }: { project: Project; block: Bloc
 
         <Card>
           <CardTitle title="Stages" />
-          {/* Zones hon to stage zones se chalti hai; warna (tank, road...) block khud Mark done */}
+          {/* If zones exist the stage runs from zones; otherwise (tank, road...) the block itself is marked done */}
           {fromZones ? (
             <ZoneStageSummary stages={stages} zones={zones} />
           ) : (
@@ -271,7 +271,7 @@ function BlockDetail({ project, block, onBack }: { project: Project; block: Bloc
   );
 }
 
-// Card open hone pe: kitni stages done, current ko "Mark done", galti ho to last done ko "Undo"
+// When the card opens: how many stages are done, "Mark done" for the current one, "Undo" for the last done one in case of a mistake
 function StageDetail({ stages, current, onMove }: { stages: string[]; current: string; onMove: (at: number) => void }) {
   const at = stageIndex(stages, current);
   const btn = "rounded-md px-2 py-0.5 text-[11px] font-semibold";
@@ -300,7 +300,7 @@ function StageDetail({ stages, current, onMove }: { stages: string[]; current: s
   );
 }
 
-// 4 + 5. Issues / Checklist tab: dummy + naye add kiye, upar Add button
+// 4 + 5. Issues / Checklist tab: dummy + newly added, Add button on top
 export function SiteIssues({ project, issues }: { project: Project; issues: Issue[] }) {
   const list = useSiteItems("issues", project.id, issues);
   const editMode = useEditMode();

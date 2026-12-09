@@ -1,7 +1,7 @@
 // Attendance history + date-range filter (workforce).
-// Worker = aaj (DATA_AS_OF) ka snapshot. Purane dino ka record project ki startDate se
-// DATA_AS_OF tak seeded dummy data se banta hai (refresh par same rehta hai). Real API aaye to
-// bas buildAttendance() ki jagah API call (from/to ke saath) lagani hai.
+// Worker = snapshot of today (DATA_AS_OF). Records for older days are generated from the project's startDate
+// Built from seeded dummy data up to DATA_AS_OF (stays the same on refresh). When the real API arrives,
+// just replace buildAttendance() with an API call (with from/to).
 import type { AttendanceStatus, Worker } from "@/types";
 import { projects } from "@/data/projects";
 import { addDays, daysBetween, DATA_AS_OF, isoToMs } from "@/lib/stages";
@@ -60,7 +60,7 @@ export function rangeLabel(r: DateRange) {
   return r.from === r.to ? r.from : `${r.from} → ${r.to}`;
 }
 
-// Chhota seeded random (worker + date se fix)
+// Small seeded random (fixed per worker + date)
 function rnd(key: string) {
   let h = 2166136261;
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
@@ -69,7 +69,7 @@ function rnd(key: string) {
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const WAGES = { Skilled: 950, "Semi-skilled": 750, Helper: 600 } as const;
 
-// Sabhi workers ka project-start se aaj tak ka record. Sunday off.
+// Record of all workers from project start to today. Sunday off.
 export function buildAttendance(workers: Worker[], from = "0000-00-00", to = DATA_AS_OF): AttendanceRecord[] {
   const out: AttendanceRecord[] = [];
   for (const w of workers) {

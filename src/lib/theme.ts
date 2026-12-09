@@ -1,4 +1,4 @@
-// Dark/light mode logic. Choice browser (localStorage) mein save rehti hai.
+// Dark/light mode logic. The choice is saved in the browser (localStorage).
 export type Theme = "light" | "dark";
 
 const STORAGE_KEY = "theme";
@@ -12,14 +12,14 @@ export function setTheme(theme: Theme) {
   localStorage.setItem(STORAGE_KEY, theme);
 }
 
-// Dark mode on/off sunne ke liye (client components, jaise map tiles)
+// To listen for dark mode on/off (client components, e.g. map tiles)
 export function subscribeTheme(callback: () => void) {
   const observer = new MutationObserver(callback);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   return () => observer.disconnect();
 }
 
-// Page load hone se pehle chalta hai, taaki galat theme ka flash na dikhe.
+// Runs before the page loads, so the wrong theme does not flash.
 export const themeInitScript = `
 (function () {
   try {

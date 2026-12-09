@@ -31,9 +31,9 @@ export function ContractorsBrowser({ contractors, contracts, projectNames }: Pro
       (!query.trim() || c.name.toLowerCase().includes(query.trim().toLowerCase())),
   );
   const open = contractors.find((c) => c.id === openId);
-  // Har contractor ke floor zones (saari sites ke blocks se)
+  // Floor zones of each contractor (from the blocks of all sites)
   const zones = Object.groupBy(useAllZones(), (z) => z.contractorId);
-  // Dashboard key alert jaisa: behind-schedule assignments ginte hain
+  // Like the dashboard key alert: counts behind-schedule assignments
   const behindCount = contractors.reduce((s, c) => s + c.projects.filter((p) => p.behind).length, 0);
 
   const stats = [

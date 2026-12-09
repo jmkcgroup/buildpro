@@ -1,4 +1,4 @@
-// Contracts: sirf 2 dummy examples.
+// Contracts: only 2 dummy examples.
 import type { Contract, ContractorSummary } from "@/types";
 import { assignments, contractors } from "./contractors";
 import { projects } from "./projects";

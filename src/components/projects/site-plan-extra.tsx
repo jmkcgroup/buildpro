@@ -6,7 +6,7 @@ import { STAGES } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { inputClass } from "./site-plan-sections";
 
-// New Site ka full plan: site info, blocks, milestones, budget split, approvals, workforce, gate & safety.
+// Full plan for a New Site: site info, blocks, milestones, budget split, approvals, workforce, gate & safety.
 type Row = { id: string } & Record<string, string>;
 export type SitePlan = {
   address: string; mapLink: string; plotArea: string; plotUnit: string; projectType: string; client: string; rera: string;
@@ -29,11 +29,11 @@ export const emptyPlan: SitePlan = {
 export const budgetHeads = ["Material", "Labour", "Contractor", "Misc"];
 const approvalStatus = ["Not applied", "Applied", "Approved", "Rejected"];
 
-// Rows me koi khali cell ho to error (optional cells chhod ke)
+// Error if any row has an empty cell (except optional cells)
 
 export function validatePlan(p: SitePlan, start: string, target: string, budgetCr: string) {
   const e: Record<string, string> = {};
-  // Sab optional: sirf bhari hui values galat hon tab error
+  // Everything optional: error only if filled-in values are invalid
   const bad = Object.values(p.milestones).some((d) => d && ((start && d < start) || (target && d > target)));
   if (bad) e.milestones = "Milestone dates must be between start and target date";
   const split = budgetHeads.reduce((s, h) => s + (Number(p.budget[h]) || 0), 0);

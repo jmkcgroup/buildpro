@@ -5,8 +5,8 @@ import { useChecklistTemplates } from "@/lib/checklist-templates";
 import { Card, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-// Har mandatory checklist: kitni sites ne submit kiya, kahan missing hai.
-// (Dummy: site ki koi bhi submission title match se gini jaati hai. Backend me frequency window se.)
+// For each mandatory checklist: how many sites submitted, where it is missing.
+// (Dummy: any submission of a site is counted by title match. In the backend this will use the frequency window.)
 export function MandatoryCompliance({ submissions, sites }: { submissions: { title: string; projectId: string }[]; sites: { id: string; name: string }[] }) {
   const { items } = useChecklistTemplates();
   const mandatory = items.filter((t) => t.mandatory);

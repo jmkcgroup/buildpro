@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
-// 404 UI: jo URL khola gaya wo bhi dikhata hai.
+// 404 UI: also shows the URL that was opened.
 export function NotFoundView({ fullScreen = false }: { fullScreen?: boolean }) {
   const pathname = usePathname();
   return (

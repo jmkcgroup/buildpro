@@ -1,5 +1,5 @@
-// Dummy projects (sirf 2 examples). Dashboard bhi yahin se padhta hai.
-// Backend aane par ye API se aayega.
+// Dummy projects (only 2 examples). The dashboard reads from here too.
+// Once the backend exists, this will come from the API.
 import type { Project } from "@/types";
 
 export const projects: Project[] = [

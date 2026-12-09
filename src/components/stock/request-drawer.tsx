@@ -58,7 +58,7 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
   const done = () => { setErr(""); setRemark(""); };
 
   function doApprove() {
-    // Superadmin over-limit approve karta hai to kami central stock se site ko auto-allocate
+    // When Superadmin approves over-limit, the shortfall is auto-allocated from central stock to the site
     if (stage === "superadmin" && over) {
       const ok = d.allocate({ siteId: r!.siteId, item: r!.item, unit: r!.unit, qty: r!.qty - balance, note: `Auto-allocated for ${r!.id}`, by: user, at: nowLocal() });
       if (!ok) return fail("Central inventory does not have enough stock. Add stock in Masters > Stock Inventory first.");
@@ -156,7 +156,7 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
         </div>
       )}
 
-      {/* Actions: sirf us role ko dikhte hain jiska turn hai */}
+      {/* Actions: shown only to the role whose turn it is */}
       {mine && stage !== "store" && (
         <div className="space-y-3 rounded-xl border border-primary/30 bg-primary-soft p-4">
           <p className="text-sm font-semibold">Your action: {stageMeta[stage!].label}</p>

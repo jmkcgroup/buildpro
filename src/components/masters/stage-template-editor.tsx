@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 const inputCls = "h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary";
 
-// Bayein: Block / Work Types. Dayein: chune hue type ki stages (order me).
+// Left: Block / Work Types. Right: stages of the selected type (in order).
 export function StageTemplateEditor() {
   const [types, save] = useMaster("block-types");
   const [selectedId, setSelectedId] = useState<string | null>(null);

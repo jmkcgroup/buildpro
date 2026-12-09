@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, RotateCw } from "lucide-react";
 
-// Kisi page mein crash ho to sidebar ke andar hi ye card dikhega.
+// If any page crashes, this card is shown inside the sidebar.
 export default function Error({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => console.error(error), [error]);
   const digest = error instanceof Error ? (error as Error & { digest?: string }).digest : undefined;

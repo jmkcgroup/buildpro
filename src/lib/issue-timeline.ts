@@ -1,4 +1,4 @@
-// Issue workflow timeline (pure function: browser aur server dono par chalta hai).
+// Issue workflow timeline (pure function: runs on both browser and server).
 import type { Issue, IssueStatus, IssueStep } from "@/types";
 import { addDays } from "./stages";
 

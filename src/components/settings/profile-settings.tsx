@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const inputCls = "h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary";
 
-// Company + My Profile form. Save karte hi sidebar/header me naya naam dikhta hai.
+// Company + My Profile form. On save, the new name shows in the sidebar/header.
 export function ProfileSettings() {
   const [saved, save] = useSettings();
   return <Form key={JSON.stringify(saved)} saved={saved} save={save} />;

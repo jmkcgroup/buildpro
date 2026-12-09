@@ -15,7 +15,7 @@ import { CostByProjectChart, IssueTrendChart } from "@/components/projects/repor
 export const metadata: Metadata = { title: "Reports & Analytics" };
 
 export default function ReportsPage() {
-  // Har project ki report ek baar nikaalo; portfolio numbers inhi se jodte hain.
+  // Compute each project's report once; the portfolio numbers are summed from these.
   const rows = projects.map((p) => ({ p, r: getProjectReport(p) }));
   const sum = (f: (x: (typeof rows)[number]) => number) => rows.reduce((s, x) => s + f(x), 0);
 
@@ -26,7 +26,7 @@ export default function ReportsPage() {
   const avgProgress = Math.round(sum((x) => x.p.progress) / rows.length);
   const avgPass = Math.round(sum((x) => x.r.safety.passRate) / rows.length);
 
-  // 9B: sab sites ka issue trend jod do (month-wise), aur har site ka cost snapshot
+  // 9B: sum the issue trend of all sites (month-wise), plus each site's cost snapshot
   const issueTrend = rows[0].r.issueTrend.map((m, i) => ({
     label: m.label,
     raised: sum((x) => x.r.issueTrend[i].raised),
@@ -81,7 +81,7 @@ export default function ReportsPage() {
           </Card>
         </div>
 
-        {/* Project scorecard: har project ek row, click par uski detailed report */}
+        {/* Project scorecard: one row per project, click for its detailed report */}
         <Card className="break-inside-avoid">
           <CardTitle title="Site Scorecard" />
           <div className="overflow-x-auto">
@@ -139,7 +139,7 @@ export default function ReportsPage() {
           </div>
         </Card>
 
-        {/* 9C: contractor ranking, score ke hisaab se */}
+        {/* 9C: contractor ranking, by score */}
         <Card className="break-inside-avoid">
           <CardTitle
             title="Contractor Performance"

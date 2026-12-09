@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from "react";
 
-// Checklist template = har process (e.g. "Parking") ki apni checklist: type + points.
-// mandatory template: har site pe frequency ke hisaab se submit hona zaroori (iske bina stage close nahi).
-// required point: is point ke bina checklist submit nahi hogi; fail hua to checklist reject.
+// Checklist template = a checklist for each process (e.g. "Parking"): type + points.
+// mandatory template: must be submitted on every site per its frequency (stage cannot close without it).
+// required point: the checklist cannot be submitted without this point; if it fails, the checklist is rejected.
 export type ChecklistPoint = { id: string; text: string; photo: boolean; required: boolean };
 export type ChecklistTemplate = {
   id: string;
   title: string;
   type: "Safety" | "Quality";
-  workType: string; // Block / Work Types master se ("" = sab kaam)
+  workType: string; // from the Block / Work Types master ("" = all work)
   frequency: "Daily" | "Weekly" | "Per stage" | "One time";
   mandatory: boolean;
   points: ChecklistPoint[];
@@ -48,7 +48,7 @@ const KEY = "checklist-templates";
 const EVENT = "checklist-templates-saved";
 const API = "/api/checklist-templates";
 
-// Purane saved data me naye fields na ho to default bhar do
+// If older saved data lacks the new fields, fill in defaults
 const normalize = (list: ChecklistTemplate[]): ChecklistTemplate[] =>
   list.map((t) => ({
     ...t,
@@ -65,7 +65,7 @@ export function useChecklistTemplates() {
       setItems(raw ? normalize(JSON.parse(raw)) : defaults);
     };
     load();
-    // Server ki saved copy sabse upar (wahi baaki dashboards ko dikhti hai)
+    // The server's saved copy is on top (the same one the other dashboards see)
     fetch(API).then((r) => r.json()).then((d) => {
       if (Array.isArray(d.items)) { localStorage.setItem(KEY, JSON.stringify(d.items)); load(); }
     }).catch(() => {});
@@ -76,7 +76,7 @@ export function useChecklistTemplates() {
   const save = (next: ChecklistTemplate[]) => {
     localStorage.setItem(KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));
-    // Super Admin ka save sabke liye: server pe bhi
+    // Super Admin's save applies to everyone: on the server too
     fetch(API, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: next }) }).catch(() => {});
   };
   const reset = () => save(defaults);

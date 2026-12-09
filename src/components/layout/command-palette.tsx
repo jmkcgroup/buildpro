@@ -7,7 +7,7 @@ import { flatNavigation } from "@/lib/navigation";
 import { useDialog } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 
-// Ctrl+K search popup: type karke kisi bhi page par jump karein.
+// Ctrl+K search popup: type to jump to any page.
 export function CommandPalette({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const boxRef = useRef<HTMLDivElement>(null);

@@ -10,7 +10,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Empty, td, th, tableWrap } from "@/components/stock/ui";
 import { useSiteBlocks } from "./block-zones";
 
-// Issued stock ko 3 hisso me baantte hain: replacement / extra / normal use
+// Issued stock is split into 3 parts: replacement / extra / normal use
 type Kind = "replaced" | "extra" | "normal";
 const kindOf = (r: StockRequest): Kind =>
   r.reasonType === "Replacement" || r.reasonType === "Fault / rework" ? "replaced"
@@ -18,7 +18,7 @@ const kindOf = (r: StockRequest): Kind =>
 
 const num = "text-right tabular-nums";
 
-// Site ka Stock tab: kitna allocate hua, kis block ko kitna, kitna use / replace / extra, reasons aur budget.
+// Site Stock tab: how much was allocated, how much to each block, how much used / replaced / extra, reasons and budget.
 export function SiteStock({ project }: { project: Project }) {
   const d = useStockData();
   const blocks = useSiteBlocks(project);

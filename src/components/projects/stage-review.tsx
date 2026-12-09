@@ -21,17 +21,17 @@ const meta: Record<DecisionStatus, { label: string; tone: string; icon: typeof C
 
 const today = () => DATA_AS_OF;
 
-// Stage ka approval + checklist panel. Reverse flow: Labour -> Contractor -> Supervisor -> Jr -> Sr -> Asst PM -> PM -> Super Admin.
-// Logged-in role (appConfig.reviewRole) sirf apni baari aane par (pichhla role approve kar chuka ho) apni checklist tick / approve / reject kar sakta hai.
+// Stage approval + checklist panel. Reverse flow: Labour -> Contractor -> Supervisor -> Jr -> Sr -> Asst PM -> PM -> Super Admin.
+// The logged-in role (appConfig.reviewRole) can tick / approve / reject its checklist only on its own turn (when the previous role has approved).
 export function StageReview({ project, stage, stageIndex }: { project: Project; stage: ProjectStage; stageIndex: number }) {
   const { state, update } = useStageReview(project.id, stage.name);
   const me = appConfig.reviewRole;
   const rows = roleRows(stage, state);
   const myIdx = rows.findIndex((r) => r.role === me);
-  const turnIdx = rows.findIndex((r) => r.status !== "approved"); // abhi kiski baari
+  const turnIdx = rows.findIndex((r) => r.status !== "approved"); // whose turn it is now
   const [open, setOpen] = useState<string | null>(me);
 
-  // Senior roles ka kuch nahi dikhega: sirf apni position aur usse neeche ke roles
+  // Senior roles will not be shown: only own position and the roles below
   const visible = myIdx === -1 ? rows : rows.slice(0, myIdx + 1);
   const seen = new Set(visible.map((r) => r.role));
   const updates = state.updates.filter((u) => seen.has(u.role));
@@ -48,7 +48,7 @@ export function StageReview({ project, stage, stageIndex }: { project: Project; 
         <span className="font-medium text-muted">{count("pending")} pending</span>
       </div>
 
-      {/* Har role ki checklist */}
+      {/* Checklist of each role */}
       <ul className="space-y-2">
         {visible.map((r, i) => (
           <RoleCard
@@ -56,7 +56,7 @@ export function StageReview({ project, stage, stageIndex }: { project: Project; 
             row={r}
             stage={stage}
             mine={i === myIdx}
-            // Apni baari: pichhle sab approve + stage start ho chuki
+            // Own turn: all previous roles have approved + stage has started
             canAct={i === myIdx && i <= (turnIdx === -1 ? rows.length : turnIdx) && stage.status !== "pending"}
             blockedBy={i === myIdx && i > turnIdx && turnIdx !== -1 ? rows[turnIdx].role : null}
             expanded={open === r.role}
@@ -108,7 +108,7 @@ function RoleCard({
   const openIssues = (pid: string) => state.issues.filter((i) => i.role === row.role && i.pointId === pid && !i.resolved);
   const allTicked = tick.length === points.length && !points.some((p) => openIssues(p.id).length > 0);
   const editable = canAct && row.status !== "approved";
-  const canTick = mine && stage.status !== "pending"; // checklist apni card me hamesha clickable
+  const canTick = mine && stage.status !== "pending"; // checklist is always clickable in its own card
 
   const [mode, setMode] = useState<"reject" | "pending" | "update" | "issue" | null>(null);
   const [text, setText] = useState("");
@@ -116,11 +116,11 @@ function RoleCard({
 
   const toggleTick = (id: string) =>
     update((s) => {
-      const cur = tick; // effective ticks (approved role ke saare tick bhi shamil)
+      const cur = tick; // effective ticks (includes all ticks of approved roles)
       return { ...s, checks: { ...s.checks, [row.role]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] } };
     });
 
-  // Kisi ek checklist point par issue: point untick ho jata hai (work pending), issue usi point ke neeche dikhta hai
+  // Issue on a checklist point: the point gets unticked (work pending), and the issue shows under that same point
   const [issuePoint, setIssuePoint] = useState<string | null>(null);
   const [issueText, setIssueText] = useState("");
   const raisePointIssue = (p: { id: string; text: string }) => {
@@ -156,7 +156,7 @@ function RoleCard({
     if (mode === "issue") {
       const id = `IR-${2000 + Math.floor(Math.random() * 8000)}`;
       update((s) => ({ ...s, issues: [...s.issues, { id, title: t, role: row.role, date: today() }] }));
-      // Site ke Issues tab / Issues page me bhi dikhe
+      // Should show in the site's Issues tab / Issues page as well
       saveSiteItem("issues", project.id, {
         id, projectId: project.id, projectName: project.name, title: t, stage: stage.name,
         location: `${stage.name} (stage ${stageIndex + 1})`, priority: "medium", status: "open",

@@ -15,7 +15,7 @@ import { Empty, Field, fieldClass, Modal, Tabs, td, th, tableWrap } from "./ui";
 
 type Tab = "queue" | "stock" | "grn" | "returns" | "adjust";
 
-// GRN / Return / Damaged / Adjustment ki entry
+// Entry for GRN / Return / Damaged / Adjustment
 function MoveForm({ types, defaults, onClose }: {
   types: MovementType[];
   defaults?: { siteId?: string; item?: string; qty?: string; ref?: string; note?: string };
@@ -133,7 +133,7 @@ export function StockKeeperView({ initialTab, gateId }: { initialTab?: string; g
   const handled = useRef(false);
   const grnFromGate = (g: GatePass) => grnFormFor(g, d.central.map((c) => c.name));
 
-  // Gate Pass se aaye (?gate=GP-xxxx) to GRN form pehle se bhara khulta hai
+  // If arrived from a Gate Pass (?gate=GP-xxxx), the GRN form opens pre-filled
   useEffect(() => {
     const g = gateId ? d.passes.find((p) => p.id === gateId) : undefined;
     if (g && !handled.current) {

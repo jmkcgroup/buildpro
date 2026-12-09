@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Dark mode: <html class="dark"> par chalega */
+/* Dark mode: <html class="dark"> applies */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------- Theme colors (light) ---------- */
@@ -68,7 +68,7 @@ body {
   transition: background-color 0.2s, color 0.2s;
 }
 
-/* ---------- Keyboard focus ring (mouse click par nahi dikhta) ---------- */
+/* ---------- Keyboard focus ring (not shown on mouse click) ---------- */
 @layer base {
   :where(a, button, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 2px solid var(--primary);
@@ -76,7 +76,7 @@ body {
   }
 }
 
-/* ---------- Leaflet map popup: app theme ke hisaab se ---------- */
+/* ---------- Leaflet map popup: to match the app theme ---------- */
 .leaflet-container { font-family: inherit; background: var(--surface-muted); }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip { background: var(--surface); color: var(--foreground); box-shadow: 0 10px 25px rgb(0 0 0 / 0.15); }

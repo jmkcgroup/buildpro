@@ -20,7 +20,7 @@ type Props = {
   onSelect: (id: string) => void;
 };
 
-// sites-overview.tsx isse dynamic import karta hai (Leaflet sirf browser mein chalta hai).
+// sites-overview.tsx dynamically imports this (Leaflet runs only in the browser).
 export default function SitesMap({ sites, selectedId, onSelect }: Props) {
   const theme = useSyncExternalStore(subscribeTheme, getTheme, () => "light" as const);
   const markers = useRef<Record<string, LeafletCircleMarker | null>>({});
@@ -63,7 +63,7 @@ export default function SitesMap({ sites, selectedId, onSelect }: Props) {
   );
 }
 
-// Selected site par zoom + popup; filter badalne par saare pins fit karta hai.
+// Zoom to the selected site + popup; on filter change, fit all pins.
 function MapController({
   sites,
   selectedId,

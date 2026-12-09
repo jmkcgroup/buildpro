@@ -22,7 +22,7 @@ function ageText(issue: Issue) {
 }
 
 
-// Overall issue progress: kitne solve hue, kitne baaki, kitne verification ke liye ruke hain.
+// Overall issue progress: how many solved, how many left, how many waiting for verification.
 function IssueProgress({ issues }: { issues: Issue[] }) {
   const total = issues.length;
   const n = (s: IssueStatus) => issues.filter((i) => i.status === s).length;
@@ -54,9 +54,9 @@ function IssueProgress({ issues }: { issues: Issue[] }) {
   );
 }
 
-// Issues ki list: status tabs + priority filter + search + detail drawer.
-// Project tab aur Step 6 ke global Issues page dono mein reuse hogi.
-// projectOptions diya ho to project filter dropdown bhi dikhta hai (global page).
+// Issues list: status tabs + priority filter + search + detail drawer.
+// Reused in both the Project tab and the Step 6 global Issues page.
+// if projectOptions is given, the project filter dropdown also shows (global page).
 export function IssueList({
   issues: base,
   showProject = false,
@@ -66,13 +66,13 @@ export function IssueList({
   showProject?: boolean;
   projectOptions?: { id: string; name: string; area?: string }[];
 }) {
-  // Global page (projectOptions): har site ke naye raise kiye issues bhi judte hain
+  // Global page (projectOptions): newly raised issues of every site are included too
   const tick = useSiteTick();
   const all = useMemo(
     () => (projectOptions && tick > 0 ? projectOptions.flatMap((p) => readSiteItems("issues", p.id, base.filter((i) => i.projectId === p.id))) : base),
     [base, projectOptions, tick],
   );
-  // Global page: shuru me koi site selected nahi (""), koi issue nahi dikhta
+  // Global page: no site selected at first (""), so no issues are shown
   const [project, setProject] = useState("");
   const [siteQuery, setSiteQuery] = useState("");
   const issues = useMemo(() => (project ? all.filter((i) => i.projectId === project) : all), [all, project]);
@@ -92,7 +92,7 @@ export function IssueList({
           (!q || [i.id, i.title, i.location, i.assignedTo, i.projectName].some((v) => v.toLowerCase().includes(q))),
       )
       .sort((a, b) =>
-        // Open/in-progress: sabse purana pehle; baaki: sabse naya pehle
+        // Open/in-progress: oldest first; others: newest first
         tab === "open" || tab === "in-progress" ? a.raisedOn.localeCompare(b.raisedOn) : b.raisedOn.localeCompare(a.raisedOn),
       );
   }, [issues, tab, priority, query]);
@@ -106,7 +106,7 @@ export function IssueList({
     setLimit(PAGE);
   }
 
-  // ---- Site picker (global page, site select hone se pehle) ----
+  // ---- Site picker (global page, before a site is selected) ----
   if (projectOptions && !project) {
     const q = siteQuery.trim().toLowerCase();
     const sites = projectOptions.filter((p) => !q || `${p.name} ${p.area ?? ""}`.toLowerCase().includes(q));

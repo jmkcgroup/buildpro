@@ -1,5 +1,5 @@
-// Dummy workers (har project ke 2), aaj ki attendance, gate entries aur replacement requests (2).
-// Workforce page aur dashboard yahin se padhte hain.
+// Dummy workers (2 per project), today's attendance, gate entries and replacement requests (2).
+// The Workforce page and dashboard read from here.
 import type { ReplacementRequest, Worker } from "@/types";
 
 export const workers: Worker[] = [
@@ -22,7 +22,7 @@ export function getReplacementsByProject(projectId: string) {
   return replacementRequests.filter((r) => r.projectId === projectId);
 }
 
-// Gate entries = aaj gate se andar aaye workers (inTime wale)
+// Gate entries = workers who came in through the gate today (those with inTime)
 export function gateEntriesFor(projectId?: string) {
   return workers.filter((w) => w.inTime && (!projectId || w.projectId === projectId)).length;
 }
@@ -31,7 +31,7 @@ export function presentCount(projectId?: string) {
   return workers.filter((w) => w.status !== "absent" && (!projectId || w.projectId === projectId)).length;
 }
 
-// Ghante ke hisaab se gate In / Out (6 AM - 7 PM)
+// Hourly gate In / Out (6 AM - 7 PM)
 export function gateActivity(list: { inTime?: string; outTime?: string }[]) {
   const hours = Array.from({ length: 14 }, (_, i) => ({ hour: 6 + i, in: 0, out: 0 }));
   for (const w of list) {

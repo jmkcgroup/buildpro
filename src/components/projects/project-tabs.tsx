@@ -17,7 +17,7 @@ const tabs = [
   { slug: "report", label: "Report" },
 ];
 
-// Har tab ka apna URL: /sites/[id], /sites/[id]/stages ...
+// Each tab has its own URL: /sites/[id], /sites/[id]/stages ...
 export function ProjectTabs({ projectId, openIssues }: { projectId: string; openIssues: number }) {
   const pathname = usePathname();
   const base = `/sites/${projectId}`;

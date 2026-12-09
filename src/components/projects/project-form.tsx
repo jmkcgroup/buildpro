@@ -22,7 +22,7 @@ import {
   emptyPlan, validatePlan, type SitePlan,
 } from "./site-plan-extra";
 
-// Site ka full plan: details ke saath "details" store me save hota hai
+// Full plan of the site: saved in the "details" store along with the details
 type Extras = { checklistIds: string[]; extraPoints: ExtraPoint[]; docs: SiteDoc[]; materials: MaterialRow[]; plan: SitePlan };
 type SavedProject = Project & Partial<Extras>;
 
@@ -53,21 +53,21 @@ function Field({ label, error, children, className }: { label: string; error?: s
 function validate(v: Values) {
   const e: Record<string, string> = validatePlan(v.plan, v.startDate, v.targetDate, v.budgetCr);
   if (!v.name.trim()) e.name = "Site name is required";
-  // Baaki sab optional: sirf bhari hui value galat ho tab error
+  // Everything else is optional: error only if a filled-in value is invalid
   if (v.startDate && v.targetDate && v.targetDate <= v.startDate) e.targetDate = "Target date must be after start date";
   if (v.budgetCr && Number(v.budgetCr) < 0) e.budgetCr = "Budget can't be negative";
   return e;
 }
 
-// Site team list -> role-wise pick (safety/quality roles alag)
+// Site team list -> role-wise pick (safety/quality roles kept separate)
 function groupTeam(members: { name: string; role: string }[], safety: boolean) {
   const out: TeamPick = {};
   for (const m of members) if (isSafetyRole(m.role) === safety) (out[m.role] ??= []).push(m.name);
   return out;
 }
 
-// Add + Edit dono ke liye ek hi form. Edit: saved details + site ke team/contractor tabs se bharta hai.
-// Browser data load hone (tick > 0) ke baad hi form banta hai, taaki purani values se bhare.
+// One form for both Add and Edit. Edit: fills from saved details + the site's team/contractor tabs.
+// The form is built only after browser data has loaded (tick > 0), so it fills with the saved values.
 export function ProjectForm({ project }: { project?: Project }) {
   const tick = useSiteTick();
   if (project && !tick) return null;
@@ -115,7 +115,7 @@ function Form({ project, team = [], contractorIds = [] }: { project?: SavedProje
     set("contractorIds", values.contractorIds.includes(id) ? values.contractorIds.filter((c) => c !== id) : [...values.contractorIds, id]);
   }
 
-  // Edit: team / contractors tabs ko form ke hisaab se sync karo (hataye gaye remove, naye add)
+  // Edit: sync the team / contractors tabs with the form (remove deleted, add new)
   function syncTabs(id: string) {
     const want = Object.entries({ ...values.team, ...values.safetyTeam }).flatMap(([role, names]) => names.map((name) => ({ id: name, name, role })));
     team.filter((m) => !want.some((w) => w.id === m.id && w.role === m.role)).forEach((m) => removeSiteItem("team", id, m.id));
@@ -135,7 +135,7 @@ function Form({ project, team = [], contractorIds = [] }: { project?: SavedProje
       updateSiteItem<SavedProject>("details", project.id, {
         ...project, name, area, stage, startDate, targetDate, manager, budgetCr: Number(budgetCr), sites: Number(sites),
         checklistIds, extraPoints, materials, plan,
-        docs: docs.map(({ file: _f, ...d }) => d), // eslint-disable-line @typescript-eslint/no-unused-vars -- file browser me save nahi hoti
+        docs: docs.map(({ file: _f, ...d }) => d), // eslint-disable-line @typescript-eslint/no-unused-vars -- file is not saved in the browser
       });
       syncTabs(project.id);
       router.push(`/sites/${project.id}`);
@@ -207,7 +207,7 @@ function Form({ project, team = [], contractorIds = [] }: { project?: SavedProje
         <p className="mb-2 text-sm font-medium">
           In-house team <span className="font-normal text-muted">· tick the roles to hire for this site, then pick people</span>
         </p>
-        {/* Pehla Project Manager hi site ka main manager banta hai */}
+        {/* The first Project Manager becomes the site's main manager */}
         <TeamRoles value={values.team} onChange={(t) => setValues((v) => ({ ...v, team: t, manager: t["Project Manager"]?.[0] ?? "" }))} />
         <Err msg={errors.manager} />
 

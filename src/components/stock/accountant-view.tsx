@@ -53,7 +53,7 @@ export function AccountantView() {
   const invoiced = requests.filter((r) => r.invoice);
   const due = requests.filter((r) => r.status === "billed");
 
-  // Site + material wise kharcha (sirf bill ho chuke)
+  // Site + material wise cost (only already billed)
   const cost = new Map<string, { site: string; item: string; unit: string; qty: number; amount: number }>();
   for (const r of invoiced) {
     const k = `${r.siteId}|${r.item}`;

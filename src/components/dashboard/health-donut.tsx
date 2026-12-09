@@ -3,7 +3,7 @@
 import { Pie, PieChart, Tooltip } from "recharts";
 import type { HealthSlice } from "@/types";
 
-// Recharts sirf browser mein chalta hai (project-health.tsx isse dynamic import karta hai).
+// Recharts runs only in the browser (project-health.tsx dynamically imports this).
 export default function HealthDonut({ data }: { data: HealthSlice[] }) {
   return (
     <PieChart width={176} height={176}>

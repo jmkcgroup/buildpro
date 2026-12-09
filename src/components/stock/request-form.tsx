@@ -8,7 +8,7 @@ import { useRole, useStockData } from "@/lib/stock-store";
 import { buttonStyles } from "@/components/ui/button";
 import { areaClass, Field, fieldClass, Modal } from "./ui";
 
-// Naya stock request: junior / senior / contractor / PM banata hai.
+// New stock request: created by junior / senior / contractor / PM.
 export function RequestForm({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const d = useStockData();
   const [role, user] = useRole();

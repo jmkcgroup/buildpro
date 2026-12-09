@@ -1,10 +1,10 @@
-// Stock request workflow: rules + helpers (pure functions, koi React nahi).
-// Flow: Requester -> (Senior, sirf junior ke liye) -> Accountant -> Project Manager
-//       -> (Superadmin, sirf limit se zyada) -> Stock Keeper issue -> Accountant billing -> payment.
+// Stock request workflow: rules + helpers (pure functions, no React).
+// Flow: Requester -> (Senior, only for juniors) -> Accountant -> Project Manager
+//       -> (Superadmin, only above the limit) -> Stock Keeper issue -> Accountant billing -> payment.
 
 export type Role = "superadmin" | "pm" | "accountant" | "stock-keeper" | "senior" | "junior" | "contractor";
 
-// Har dashboard ka role config.defaultRole se fix hai (login aane par user se aayega).
+// Each dashboard's role is fixed by config.defaultRole (will come from the user on login).
 export const roles: { id: Role; label: string; user: string }[] = [
   { id: "superadmin", label: "Superadmin", user: "Rajesh Mehta" },
   { id: "pm", label: "Project Manager", user: "Amit Sharma" },
@@ -48,7 +48,7 @@ export type Invoice = { no: string; date: string; vendor: string; rate: number; 
 export type StockRequest = {
   id: string;
   siteId: string;
-  blockId?: string; // kis block ke liye (optional)
+  blockId?: string; // for which block (optional)
   item: string;
   unit: string;
   qty: number;
@@ -59,7 +59,7 @@ export type StockRequest = {
   requesterRole: Role;
   createdAt: string;
   flow: Stage[];
-  step: number; // kitne stages ho chuke
+  step: number; // how many stages are done
   status: Status;
   overLimit?: boolean;
   log: LogEntry[];
@@ -67,7 +67,7 @@ export type StockRequest = {
   invoice?: Invoice;
 };
 
-// Site ke paas stock ki entries: GRN (maal aaya), Return, Damaged, Adjustment
+// Stock entries at the site: GRN (goods received), Return, Damaged, Adjustment
 export type MovementType = "grn" | "return" | "damaged" | "adjustment";
 export type Movement = {
   id: string; type: MovementType; siteId: string; item: string; unit: string; qty: number;
@@ -117,7 +117,7 @@ export function waitingText(r: StockRequest) {
 
 export function approve(r: StockRequest, a: Actor, remark: string, overLimit: boolean): StockRequest {
   const stage = r.flow[r.step];
-  // PM ke stage par limit se zyada maanga ho to Superadmin ko escalate (naya stage beech me)
+  // If more than the limit is requested at a PM's stage, escalate to Superadmin (new stage in between)
   if (stage === "pm" && overLimit) {
     const flow = [...r.flow.slice(0, r.step + 1), "superadmin" as Stage, ...r.flow.slice(r.step + 1)];
     return { ...r, flow, step: r.step + 1, overLimit: true, log: [...r.log, { stage, action: "escalated", ...a, remark }] };

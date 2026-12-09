@@ -25,7 +25,7 @@ export function MasterEditor({ listKey }: { listKey: MasterKey }) {
     } else if (mode?.item) {
       const old = mode.item;
       const note = mode.type === "replace" ? `Replaced ${old.name}` : old.note;
-      // id same rehta hai, isliye jahan purana assign tha wahan naya dikhega
+      // the id stays the same, so the new one shows wherever the old one was assigned
       save(items.map((i) => (i.id === old.id ? { ...i, ...values, name: values.name, ...(note ? { note } : {}) } : i)));
     }
     setMode(null);
@@ -87,7 +87,7 @@ function IconBtn({ title, danger, onClick, children }: { title: string; danger?:
   );
 }
 
-// Add / Edit / Replace form. Replace me naam khali, baaki (role/trade) wahi rehta hai.
+// Add / Edit / Replace form. On Replace the name is blank, the rest (role/trade) stays the same.
 function ItemForm({ fields, mode, singular, onSave, onCancel }: { fields: MasterField[]; mode: Mode; singular: string; onSave: (v: Record<string, string>) => void; onCancel: () => void }) {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((f) => [f.name, mode.type === "replace" && f.name !== fields[1]?.name ? "" : (mode.item?.[f.name] ?? "")])),
@@ -124,7 +124,7 @@ function ItemForm({ fields, mode, singular, onSave, onCancel }: { fields: Master
   );
 }
 
-// Dropdown jo doosri master list se options leta hai (e.g. Role -> Team Roles)
+// Dropdown that takes its options from another master list (e.g. Role -> Team Roles)
 function MasterSelect({ from, value, onChange }: { from: MasterKey; value: string; onChange: (v: string) => void }) {
   const [options] = useMaster(from);
   return (

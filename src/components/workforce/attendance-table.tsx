@@ -31,8 +31,8 @@ type Row = {
 };
 
 // Attendance (selected date range): search + contractor filter + status chips.
-// 1 din => worker-wise rows. Zyada din => Summary (worker-wise totals) ya Daily log (date-wise).
-// projectOptions diya ho to project filter + project naam bhi dikhta hai (global /workforce page).
+// 1 day => worker-wise rows. More days => Summary (worker-wise totals) or Daily log (date-wise).
+// if projectOptions is given, the project filter + project name also show (global /workforce page).
 export function AttendanceTable({
   workers,
   records,
@@ -41,7 +41,7 @@ export function AttendanceTable({
   projectOptions,
 }: {
   workers: Worker[];
-  records: AttendanceRecord[]; // pehle se `range` me filter kiye hue
+  records: AttendanceRecord[]; // already filtered to `range`
   range: DateRange;
   contractorNames: Record<string, string>;
   projectOptions?: { id: string; name: string }[];
@@ -197,7 +197,7 @@ export function AttendanceTable({
         <div className="flex flex-col items-center py-12 text-center">
           <SearchX size={26} className="text-muted" />
           <p className="mt-3 font-medium">No attendance found</p>
-          <p className="text-xs text-muted">Is date range me koi record nahi hai.</p>
+          <p className="text-xs text-muted">No records in this date range.</p>
         </div>
       ) : (
         <div className="overflow-x-auto">

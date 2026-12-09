@@ -1,5 +1,5 @@
-// Dummy contractors (sirf 2) + kaunsa contractor kis project par.
-// Dono contractors dono projects par lage hain; skyline me 1 behind schedule.
+// Dummy contractors (only 2) + which contractor is on which project.
+// Both contractors work on both projects; 1 is behind schedule in skyline.
 import type { Assignment, Contractor } from "@/types";
 import { projects } from "./projects";
 
@@ -8,7 +8,7 @@ export const contractors: Contractor[] = [
   { id: "patil-elec", name: "Patil Electricals", trade: "Electrical", rating: 4.5, phone: "+91 98220 11005" },
 ];
 
-// Stage ke hisaab se kaun sa contractor pehle (main) lagta hai
+// By stage: which contractor is placed first (main)
 const preferred: Record<string, string[]> = {
   RCC: ["xyz-build", "patil-elec"],
   "Floor Finishing": ["xyz-build", "patil-elec"],

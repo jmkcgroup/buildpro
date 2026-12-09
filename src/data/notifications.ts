@@ -1,4 +1,4 @@
-// Dummy notifications (backend aane par API se aayenge)
+// Dummy notifications (will come from the API once the backend exists)
 export type Notification = {
   id: number;
   title: string;
@@ -9,7 +9,7 @@ export type Notification = {
   category: NotifyCategory;
 };
 
-// Settings > Notifications me inhi categories ko on/off karte hain
+// These categories are toggled on/off in Settings > Notifications
 export const notifyCategories = {
   issues: { label: "Issues", hint: "Critical / overdue issues" },
   checklists: { label: "Checklists & inspections", hint: "Pending approvals, failed checks" },

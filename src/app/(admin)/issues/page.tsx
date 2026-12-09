@@ -10,7 +10,7 @@ import { RaiseIssueButton } from "@/components/projects/add-menu";
 
 export const metadata: Metadata = { title: "Issues & Resolution" };
 
-// Active = open + in-progress, sabse zyada wale pehle
+// Active = open + in-progress, those with the most first
 function topBy(key: "projectName" | "assignedTo", n: number) {
   const counts = new Map<string, number>();
   for (const i of issues) if (i.status === "open" || i.status === "in-progress") counts.set(i[key], (counts.get(i[key]) ?? 0) + 1);

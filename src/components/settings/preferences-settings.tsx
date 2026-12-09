@@ -8,7 +8,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { buttonStyles } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Notifications on/off + browser me saved data ko reset karna
+// Notifications on/off + resetting data saved in the browser
 export function PreferencesSettings() {
   return (
     <div className="grid gap-5 lg:grid-cols-2">

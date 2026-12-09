@@ -7,10 +7,10 @@ import { useMaster } from "@/lib/masters";
 import { useChecklistTemplates } from "@/lib/checklist-templates";
 import { cn } from "@/lib/utils";
 
-// New Site form ke extra sections: team roles, checklists, documents, stock plan.
+// Extra sections of the New Site form: team roles, checklists, documents, stock plan.
 export type TeamPick = Record<string, string[]>; // role -> member names
 export type ExtraPoint = { id: string; text: string };
-export type SiteDoc = { id: string; name: string; size: number; category: string; file?: File }; // file sirf abhi chuni hui (save nahi hoti)
+export type SiteDoc = { id: string; name: string; size: number; category: string; file?: File }; // file is only the currently picked one (not saved)
 export type MaterialRow = { id: string; material: string; qty: string };
 
 export const inputClass =
@@ -24,7 +24,7 @@ function Check({ on }: { on: boolean }) {
 }
 
 // ---------- Team (in-house / safety & quality) ----------
-// Role tick karo -> us role ke members ka dropdown; ek role me multiple log add ho sakte hain
+// Tick a role -> a dropdown of that role's members; multiple people can be added to one role
 export function TeamRoles({ safety, value, onChange }: { safety?: boolean; value: TeamPick; onChange: (v: TeamPick) => void }) {
   const [roles] = useMaster("roles");
   const [team] = useMaster("team");
@@ -89,7 +89,7 @@ export function TeamRoles({ safety, value, onChange }: { safety?: boolean; value
 }
 
 // ---------- Checklists ----------
-// Saved templates me se chuno + is site ke liye extra points
+// Pick from saved templates + extra points for this site
 export function ChecklistPicker({
   ids, onIds, points, onPoints,
 }: { ids: string[]; onIds: (v: string[]) => void; points: ExtraPoint[]; onPoints: (v: ExtraPoint[]) => void }) {

@@ -3,7 +3,7 @@
 import { Moon, Sun } from "lucide-react";
 import { getTheme, setTheme } from "@/lib/theme";
 
-// Icon CSS se switch hota hai (dark: class), isliye React state ki zaroorat nahi.
+// The icon is switched by CSS (dark: class), so no React state is needed.
 export function ThemeToggle() {
   return (
     <button

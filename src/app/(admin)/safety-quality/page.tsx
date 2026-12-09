@@ -21,7 +21,7 @@ export default function SafetyQualityPage() {
     return { t, total: list.length, approved: list.filter((c) => c.status === "approved").length, pending: list.filter((c) => c.status === "pending").length };
   });
 
-  // Pending approval: sabse zyada wale projects
+  // Pending approval: projects with the most first
   const pendingByProject = projects
     .map((p) => ({ name: p.name, n: checklists.filter((c) => c.projectId === p.id && c.status === "pending").length }))
     .filter((r) => r.n > 0)

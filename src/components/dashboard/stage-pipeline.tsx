@@ -2,7 +2,7 @@ import Link from "next/link";
 import { sitesByStage } from "@/data/dashboard";
 import { Card, CardTitle } from "@/components/ui/card";
 
-// Sites by stage: upar ek stacked bar (poori pipeline), neeche numbered stages.
+// Sites by stage: a stacked bar on top (whole pipeline), numbered stages below.
 export function StagePipeline() {
   const total = sitesByStage.reduce((sum, s) => sum + s.sites, 0);
 

@@ -5,15 +5,15 @@ import type { ProjectStage } from "@/types";
 import { appConfig } from "@/lib/config";
 
 // ---------- Flow ----------
-// Work implementation (upar se neeche): Super Admin -> PM -> Asst PM -> Jr Eng -> Sr Eng -> Supervisor -> Contractor -> Labour
+// Work implementation (top to bottom): Super Admin -> PM -> Asst PM -> Jr Eng -> Sr Eng -> Supervisor -> Contractor -> Labour
 export const WORK_FLOW = [
   "Super Admin", "Project Manager", "Assistant Project Manager", "Junior Engineer",
   "Senior Engineer", "Supervisor", "Contractor", "Labour",
 ];
 
-// Reverse check / approval (neeche se upar): har role apni checklist poori karke approve karta hai,
-// uske baad hi agla role check kar sakta hai.
-export const EXECUTION_ROLES = ["Labour", "Contractor"]; // kaam karte hain (approve nahi), activities se status
+// Reverse check / approval (bottom to top): each role completes its checklist and approves,
+// only after that can the next role check.
+export const EXECUTION_ROLES = ["Labour", "Contractor"]; // do the work (no approvals), status comes from activities
 export const REVIEW_CHAIN = [
   "Supervisor", "Junior Engineer", "Senior Engineer", "Assistant Project Manager", "Project Manager", "Super Admin",
 ];
@@ -24,7 +24,7 @@ export const shortRole = (r: string) =>
 // ---------- Checklist points ----------
 export type Point = { id: string; text: string };
 
-// Stage ke hisaab se: kis basis par approve karna hai (har reviewer ko same technical points)
+// By stage: the basis for approval (the same technical points for every reviewer)
 const stagePoints: Record<string, string[]> = {
   RCC: ["Rebar spacing & cover as per drawing", "Concrete cube test results within grade", "Shuttering / formwork alignment & level", "Curing record maintained"],
   "Floor Finishing": ["Surface level & slope checked (water test)", "Tile / screed bonding - no hollow sound", "Joints, grouting & skirting alignment", "Finish matches approved sample"],
@@ -33,7 +33,7 @@ const stagePoints: Record<string, string[]> = {
   Handover: ["Snag list closed", "Final cleaning done", "As-built drawings & NOC documents ready", "Client walkthrough signed"],
 };
 
-// Role ke hisaab se: us role ko extra kya dekhna hai
+// By role: what extra that role needs to see
 const rolePoints: Record<string, string[]> = {
   Supervisor: ["All activities of this stage completed on site", "Labour & contractor work verified physically", "Safety rules followed (PPE, barricading)"],
   "Junior Engineer": ["Supervisor's checklist verified", "Measurements checked against drawing", "Material test certificates available"],
@@ -44,7 +44,7 @@ const rolePoints: Record<string, string[]> = {
 };
 
 export function pointsFor(stage: string, role: string): Point[] {
-  if (role === "Super Admin") return []; // Super Admin ki checklist nahi hoti, sirf final approve / reject
+  if (role === "Super Admin") return []; // Super Admin has no checklist, only final approve / reject
   const key = role.replace(/\W+/g, "").toLowerCase();
   return [...(stagePoints[stage] ?? []), ...(rolePoints[role] ?? [])].map((text, i) => ({ id: `${key}-${i}`, text }));
 }
@@ -74,7 +74,7 @@ const read = (k: string): ReviewState => {
   }
 };
 
-// Stage ka review state (browser me save, abhi backend nahi)
+// Stage review state (saved in browser, no backend yet)
 export function useStageReview(projectId: string, stage: string) {
   const k = keyOf(projectId, stage);
   const [state, setState] = useState<ReviewState>(empty);
@@ -95,11 +95,11 @@ export function useStageReview(projectId: string, stage: string) {
   return { state, update };
 }
 
-// Dummy data ka approval + browser me kiya gaya decision mila kar har role ka final status
+// Final status of each role, combining dummy-data approval + decisions made in the browser
 export type RoleRow = { role: string; name: string; status: DecisionStatus; date?: string; reason?: string };
 
 export function roleRows(stage: ProjectStage, state: ReviewState, adminName = "Rajesh Mehta"): RoleRow[] {
-  // Logged-in role aur usse upar ke roles: dummy approval ignore, jab tak khud decision na ho tab tak pending + khali checklist
+  // Logged-in role and the roles above it: dummy approval is ignored; stays pending + empty checklist until they decide themselves
   const myIdx = REVIEW_CHAIN.indexOf(appConfig.reviewRole);
   return REVIEW_CHAIN.map((role, idx) => {
     const fresh = myIdx !== -1 && idx >= myIdx;
@@ -112,7 +112,7 @@ export function roleRows(stage: ProjectStage, state: ReviewState, adminName = "R
   });
 }
 
-// Role ki checklist me kitne point tick hain (approved role ke saare tick maane jaate hain)
+// How many points are ticked in a role's checklist (all points of an approved role count as ticked)
 export function ticked(stage: string, row: RoleRow, state: ReviewState) {
   const pts = pointsFor(stage, row.role);
   const saved = state.checks[row.role] ?? [];

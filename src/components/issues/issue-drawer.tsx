@@ -10,7 +10,7 @@ import { useDialog } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "@/components/ui/button";
 
-// Right side se khulne wala issue detail panel.
+// Issue detail panel that opens from the right side.
 export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -73,7 +73,7 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => v
             <div className="mb-3">
               <div className="flex items-center justify-between text-sm"><p className="font-semibold">Progress</p><p className="text-xs text-muted">{doneSteps} of {steps.length} steps · {Math.round((doneSteps / steps.length) * 100)}% done</p></div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted"><div className="h-full bg-success transition-all" style={{ width: `${(doneSteps / steps.length) * 100}%` }} /></div>
-              <p className="mt-1.5 text-xs text-muted">{issue.status === "closed" ? "Issue solved & verified." : issue.status === "resolved" ? "Contractor ne fix kar diya — verification baaki hai." : issue.status === "in-progress" ? "Contractor kaam kar raha hai." : "Abhi kaam shuru nahi hua."}</p>
+              <p className="mt-1.5 text-xs text-muted">{issue.status === "closed" ? "Issue solved & verified." : issue.status === "resolved" ? "Contractor has fixed it — verification pending." : issue.status === "in-progress" ? "Contractor is working on it." : "Work has not started yet."}</p>
             </div>
             <ol>
               {steps.map((s, i) => (

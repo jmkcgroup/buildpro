@@ -1,4 +1,4 @@
-// Page load hote waqt skeleton: header + 4 tiles + 2 cards.
+// Skeleton while the page loads: header + 4 tiles + 2 cards.
 export default function Loading() {
   const block = "animate-pulse rounded-xl bg-surface-muted";
   return (

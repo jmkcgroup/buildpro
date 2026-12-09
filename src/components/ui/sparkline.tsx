@@ -1,4 +1,4 @@
-// Chhota line chart (simple SVG, koi library nahi). Color parent ke text color se aata hai.
+// Small line chart (simple SVG, no library). Color comes from the parent's text color.
 export function Sparkline({ data, className }: { data: number[]; className?: string }) {
   const min = Math.min(...data);
   const range = Math.max(...data) - min || 1;

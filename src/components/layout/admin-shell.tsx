@@ -4,14 +4,14 @@ import { useState } from "react";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 
-// Poore admin area ka frame: sidebar + header + page content.
+// Frame for the whole admin area: sidebar + header + page content.
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen">
-      {/* Keyboard users: Tab dabate hi seedha content par jump */}
+      {/* Keyboard users: pressing Tab jumps straight to the content */}
       <a href="#main" className="sr-only z-[200] rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to content
       </a>

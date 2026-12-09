@@ -1,8 +1,8 @@
 import { promises as fs } from "fs";
 import path from "path";
 
-// Super Admin ke checklist templates ek JSON file me save hote hain, taaki baaki dashboards (PM, team) unhe dekh sakein.
-// GET: har dashboard padh sakta hai (CORS open). PUT: sirf Super Admin app (same-origin) — CORS header nahi diya, to doosre origin se write nahi hoga.
+// Super Admin's checklist templates are saved in one JSON file, so the other dashboards (PM, team) can see them.
+// GET: every dashboard can read (CORS open). PUT: Super Admin app only (same-origin) — no CORS header is sent, so writes from another origin will not work.
 const FILE = path.join(process.cwd(), "data", "checklist-templates.json");
 
 const readCors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS" };
@@ -12,7 +12,7 @@ export async function GET() {
     const items = JSON.parse(await fs.readFile(FILE, "utf8"));
     return Response.json({ items }, { headers: readCors });
   } catch {
-    // Abhi kuch save nahi hua: client apne defaults use karega
+    // Nothing saved yet: the client will use its own defaults
     return Response.json({ items: null }, { headers: readCors });
   }
 }

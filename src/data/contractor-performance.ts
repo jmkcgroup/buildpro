@@ -1,7 +1,7 @@
-// Contractor ranking (Reports 9C): existing issues + assignments + rating se score (0-100).
+// Contractor ranking (Reports 9C): score (0-100) from existing issues + assignments + rating.
 // Score = closure rate 35 + resolution speed 25 + on-schedule 25 + rating 15.
-// Jiske paas koi issue nahi, use closure/speed ke liye baaki sabka average milta hai
-// (warna bina data wale contractor apne aap top par aa jaate).
+// For those with no issues, the average of all others is used for closure/speed
+// (otherwise contractors without data would appear at the top).
 import { daysBetween } from "@/lib/stages";
 import { assignments, contractors } from "./contractors";
 import { issues } from "./issues";
@@ -22,7 +22,7 @@ export function getContractorRanking() {
       onTime: sites.filter((a) => !a.behindSchedule).length,
       sites: sites.length,
       closeRate: own.length ? closed.length / own.length : null,
-      speed: closed.length ? Math.max(0, 1 - avgDays / 30) : null, // 30+ din = 0
+      speed: closed.length ? Math.max(0, 1 - avgDays / 30) : null, // 30+ days = 0
     };
   });
 

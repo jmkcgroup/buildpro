@@ -1,5 +1,5 @@
-// Project detail ka dummy data. Zyada tar project ki current stage/dates se
-// calculate hota hai, taaki 12 projects ka alag-alag data na likhna pade.
+// Dummy data for project detail. Mostly from the project's current stage/dates
+// calculated, so that separate data for 12 projects need not be written.
 import type { Issue, Project, ProjectStage, StageActivity, StageApproval, TeamMember } from "@/types";
 import { addDays, DATA_AS_OF, daysBetween, isoToMs, msToIso, STAGES } from "@/lib/stages";
 import { projects } from "./projects";
@@ -15,15 +15,15 @@ const stageActivities: Record<string, string[]> = {
   Handover: ["Snag list", "Final cleaning", "Documentation & NOC", "Client walkthrough", "Key handover"],
 };
 
-// Delayed/at-risk projects ki current stage kitne din peeche hai (dummy)
+// How many days behind the current stage of delayed/at-risk projects is (dummy)
 const behindDays = { delayed: 18, "at-risk": 7 } as const;
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
-// Stage boundaries project timeline par (0 = start, 1 = target).
-// Current stage ki window aise rakhi gayi hai ki "aaj" us stage ke andar
-// utne hisse par pade jitni stage poori hui hai (stageProgress).
-// Pichhli stages usse pehle aur agli stages baad mein barabar baant di gayi hain.
+// Stage boundaries on the project timeline (0 = start, 1 = target).
+// The current stage window is set so that "today" falls inside that stage
+// falls on as many parts as the stage has completed (stageProgress).
+// Earlier stages are spread equally before it, and later stages after it.
 function stageBoundaries(p: Project, c: number): number[] {
   const start = isoToMs(p.startDate);
   const t = clamp((isoToMs(DATA_AS_OF) - start) / (isoToMs(p.targetDate) - start), 0, 1);
@@ -48,8 +48,8 @@ function stageBoundaries(p: Project, c: number): number[] {
   return b;
 }
 
-// Stage ki window ko activities mein barabar baant ke har step ki start/end date.
-// Jo step abhi tak pending hai (stage chal rahi hai) uska reason: pehle open issue, warna delay.
+// Split the stage window equally across activities to get each step's start/end date.
+// Reason for the step that is still pending (stage in progress): an open issue first, otherwise a delay.
 function stageActivityList(
   p: Project,
   names: string[],
@@ -75,8 +75,8 @@ function stageActivityList(
 }
 
 // Approval chain: Supervisor -> Jr Engineer -> Sr Engineer -> Asst PM -> PM.
-// Stage ke progress ke hisaab se utne approve; agar stage par issue khula hai to
-// agla approver reject karke issue raise karta hai, baaki pending.
+// Approvals in proportion to the stage progress; if an issue is open on the stage then
+// the next approver rejects and raises an issue; the rest stay pending.
 function stageApprovals(
   p: Project,
   status: ProjectStage["status"],
@@ -101,7 +101,7 @@ function stageApprovals(
   });
 }
 
-// 5 stages: current se pehle completed, current in-progress, baad wali pending.
+// 5 stages: those before current are completed, current is in-progress, those after are pending.
 export function getProjectStages(p: Project): ProjectStage[] {
   const current = STAGES.findIndex((s) => s.name === p.stage);
   const start = isoToMs(p.startDate);
@@ -155,7 +155,7 @@ export function getProjectStats(p: Project) {
 const engineers = ["Rahul Pawar", "Anjali Desai", "Suresh Iyer", "Meera Nair"];
 const supervisors = ["Ganesh Shinde", "Imran Shaikh", "Prakash Jadhav", "Ravi Kumar"];
 const safety = ["Pooja Bhosale", "Arjun Rao", "Kavita More"];
-// Upar ke floors sambhalne wala 2nd project manager (floor zones me kaam aata hai)
+// 2nd project manager handling the upper floors (used in floor zones)
 const managers2 = ["Vikram Joshi", "Sneha Kulkarni", "Rohit Patil"];
 
 // [0] = main Project Manager, [1] = 2nd PM, [2] = engineer

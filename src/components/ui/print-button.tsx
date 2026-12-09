@@ -3,7 +3,7 @@
 import { Printer } from "lucide-react";
 import { buttonStyles } from "./button";
 
-// Browser ka Print / Save as PDF. Sidebar, header, tabs print mein chhup jaate hain (print:hidden).
+// Browser Print / Save as PDF. Sidebar, header and tabs are hidden when printing (print:hidden).
 export function PrintButton({ label = "Export / Print" }: { label?: string }) {
   return (
     <button onClick={() => window.print()} className={buttonStyles("outline", "print:hidden")}>

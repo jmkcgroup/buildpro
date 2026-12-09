@@ -16,7 +16,7 @@ export type NavItem = {
 
 export type NavGroup = { title: string; items: NavItem[] };
 
-// Sidebar menu. Naya page jodna ho to yahan ek item add karein.
+// Sidebar menu. To add a new page, add an item here.
 export const navigation: NavGroup[] = [
   {
     title: "Overview",
@@ -80,14 +80,14 @@ export function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-// Sub-menu me sabse specific match (parent href wala child har sub-page pe active na ho)
+// Most specific match in the sub-menu (so a child with the parent's href is not active on every sub-page)
 export function activeChild<T extends { href: string }>(pathname: string, children: T[] = []) {
   return children.filter((c) => isActivePath(pathname, c.href)).sort((a, b) => b.href.length - a.href.length)[0];
 }
 
 export type FlatNavItem = { label: string; href: string; icon: LucideIcon; group: string };
 
-// Saare pages ek list mein (search ke liye). Masters ke sub-pages bhi shamil.
+// All pages in one list (for search). Sub-pages of Masters are included too.
 export const flatNavigation: FlatNavItem[] = navigation.flatMap((group) =>
   group.items.flatMap((item) =>
     item.children

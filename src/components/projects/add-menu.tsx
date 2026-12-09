@@ -15,7 +15,7 @@ import { removeSiteItem, saveSiteItem, updateSiteItem, useEditMode, useSiteItems
 import { buttonStyles } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// auto = default jo doosre fields se nikla (e.g. floor zone ka contractor); note = field ke neeche chhota hint
+// auto = default derived from other fields (e.g. a floor zone's contractor); note = small hint below the field
 type Field = { name: string; label: string; options?: { value: string; label: string }[]; placeholder?: string; long?: boolean; optional?: boolean; auto?: string; note?: string };
 type Values = Record<string, string>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -23,11 +23,11 @@ type Item = { id: string } & Record<string, any>;
 
 const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
 const shortId = () => Date.now().toString().slice(-5);
-// Galat / khali value = 0 floors (floor zones nahi banenge)
+// Invalid / empty value = 0 floors (no floor zones will be created)
 const toFloors = (v: string) => Math.max(0, Math.floor(Number(v)) || 0);
 
-// Dropdown options sirf Masters (sidebar) se aate hain
-// blocks / zones / contractorName = site ka apna data (issue ko floor zone se assign karne ke liye)
+// Dropdown options come only from Masters (sidebar)
+// blocks / zones / contractorName = the site's own data (to assign an issue by floor zone)
 type Lists = {
   team: MasterItem[]; contractors: MasterItem[]; blockTypes: MasterItem[]; skills: MasterItem[]; issueCategories: MasterItem[];
   blocks: { id: string; name: string; floors?: number }[]; zones: Zone[]; contractorName: (id: string) => string;
@@ -36,11 +36,11 @@ const noLists: Lists = { team: [], contractors: [], blockTypes: [], skills: [], 
 // 1 → "1st", 7 → "7th", 12 → "12th"
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 
-// Site pe kya kya add ho sakta hai: har option ka form + save hone wala object
-// patch = edit pe purane item me kya badalna hai (na ho to form values seedhe merge)
-// picked(name) = form me abhi chuni value (dependent dropdowns ke liye, e.g. block → floors)
+// What can be added on a site: each option's form + the object that gets saved
+// patch = what to change in the old item on edit (if absent, form values are merged directly)
+// picked(name) = value currently chosen in the form (for dependent dropdowns, e.g. block → floors)
 function addOptions(p: Project, siteContractors: { value: string; label: string }[], lists: Lists, editingId?: string, picked: (name: string) => string | undefined = () => undefined) {
-  // Issue: block + floor → us floor ka zone → contractor + PM apne aap
+  // Issue: block + floor → the floor's zone → contractor + PM automatically
   const block = lists.blocks.find((b) => b.name === (picked("block") ?? lists.blocks[0]?.name));
   const zoneFor = (blockName: string, floor: string) => {
     const b = lists.blocks.find((x) => x.name === blockName);
@@ -64,14 +64,14 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
       fields: [
         { name: "type", label: "Type", options: opts(lists.blockTypes.map((b) => b.name)) },
         { name: "name", label: "Name", placeholder: "e.g. Block C, Overhead Tank" },
-        { name: "floors", label: "Total floors (tower ho to)", placeholder: "e.g. 100", optional: true },
+        { name: "floors", label: "Total floors (if it is a tower)", placeholder: "e.g. 100", optional: true },
       ],
-      // Type ki stages (Stage Templates) block pe copy; pehli stage se shuru
+      // Copy the type's stages (Stage Templates) to the block; start from the first stage
       build: (v) => {
         const stages = stagesOf(lists.blockTypes.find((b) => b.name === v.type));
         return { id: `${Date.now()}`, name: v.name, type: v.type, floors: toFloors(v.floors), stages, stage: stages[0] ?? "Not started", progress: 0, workers: 0, issues: 0 };
       },
-      // Type same ho to progress rakho, type badla to nayi stages
+      // If the type is the same keep the progress; if the type changed, use the new stages
       patch: (v, prev) => {
         if (prev.type === v.type) return { name: v.name, floors: toFloors(v.floors) };
         const stages = stagesOf(lists.blockTypes.find((b) => b.name === v.type));
@@ -137,7 +137,7 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
         location: v.location || "Site", status: "pending", submittedBy: p.manager, submittedOn: DATA_AS_OF,
         items: (v.items || "General check").split("\n").map((t) => t.trim()).filter(Boolean).map((text) => ({ text, result: "pending" as const })),
       }),
-      // Jo point pehle se tha uska result (ok / not-ok) bana rahe
+      // Keep the result (ok / not-ok) of points that already existed
       patch: (v, prev) => ({
         type: v.type, title: v.title, location: v.location || "Site",
         items: (v.items || "General check").split("\n").map((t) => t.trim()).filter(Boolean)
@@ -160,14 +160,14 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
   return options;
 }
 
-// Site ke contractors (dummy + naye assign kiye)
+// Contractors of the site (dummy + newly assigned)
 export function useSiteContractors(projectId: string) {
   const lookup = useContractorLookup();
   const list = useSiteItems("contractors", projectId, getAssignmentsByProject(projectId).map((a) => ({ id: a.contractorId })));
   return list.map((a) => ({ value: a.id, label: lookup(a.id).name }));
 }
 
-// Popup form: header menu aur tabs ke Add button dono yahi use karte hain
+// Popup form: used by both the header menu and the tabs' Add buttons
 function AddDialog({ project, kind, item, onClose }: { project: Project; kind: SiteKind; item?: Item; onClose: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -179,7 +179,7 @@ function AddDialog({ project, kind, item, onClose }: { project: Project; kind: S
   const [values, setValues] = useState<Values>({});
   const panelRef = useRef<HTMLDivElement>(null);
   useDialog(panelRef, onClose);
-  // Edit me form purani values se bhara hota hai
+  // On Edit the form is filled with the old values
   const initial = (name: string): string | undefined => {
     if (!item) return undefined;
     if (name === "member") return lists.team.find((t) => t.name === item.name)?.id;
@@ -191,7 +191,7 @@ function AddDialog({ project, kind, item, onClose }: { project: Project; kind: S
     return typeof item[name] === "string" ? item[name] : undefined;
   };
   const option = addOptions(project, useSiteContractors(project.id), lists, item?.id, (n) => values[n] ?? initial(n)).find((o) => o.kind === kind)!;
-  // auto value (zone contractor) naye issue pe, ya edit me block/floor badalne ke baad hi lagta hai
+  // the auto value (zone contractor) applies only on a new issue, or after the block/floor is changed in edit
   const touched = "block" in values || "floor" in values;
   const value = (f: Field) =>
     values[f.name] ?? (f.auto !== undefined && (touched || !item) ? f.auto : initial(f.name)) ?? f.options?.[0]?.value ?? "";
@@ -212,7 +212,7 @@ function AddDialog({ project, kind, item, onClose }: { project: Project; kind: S
     if (pathname !== tab) router.push(tab);
   }
 
-  // body me render, taaki koi bhi card / icon popup ke upar na aaye
+  // rendered in body, so no card / icon appears above the popup
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px] print:hidden">
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="add-dialog-title" tabIndex={-1} className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-xl outline-none">
@@ -226,7 +226,7 @@ function AddDialog({ project, kind, item, onClose }: { project: Project; kind: S
         <div className="space-y-3">
           {option.fields.map((f, i) => {
             const cls = "w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary";
-            // Block/floor badla to contractor phir se zone se auto aaye (block badla to floor reset)
+            // If block/floor changes, the contractor is auto-picked from the zone again (floor resets when the block changes)
             const set = (v: string) => {
               const next: Values = { ...values, [f.name]: v, ...(f.name === "block" && { floor: "" }) };
               if (f.name === "block" || f.name === "floor") delete next.assignedTo;
@@ -264,7 +264,7 @@ function AddDialog({ project, kind, item, onClose }: { project: Project; kind: S
   );
 }
 
-// Tab ke andar wala chhota "+ Add" button
+// Small "+ Add" button inside a tab
 export function AddButton({ project, kind }: { project: Project; kind: SiteKind }) {
   const [open, setOpen] = useState(false);
   return (
@@ -322,7 +322,7 @@ function PickSite({ panelRef, projects, id, setId, onClose, onNext }: {
 }
 
 
-// Header ka "+ Add" menu
+// Header "+ Add" menu
 export function AddMenu({ project }: { project: Project }) {
   const [menu, setMenu] = useState(false);
   const [kind, setKind] = useState<SiteKind | null>(null);
@@ -360,7 +360,7 @@ export function AddMenu({ project }: { project: Project }) {
   );
 }
 
-// Edit mode me har item ke saath: pencil (edit popup) + trash (delete)
+// In edit mode, each item gets: pencil (edit popup) + trash (delete)
 export function ItemActions({ project, kind, item }: { project: Project; kind: SiteKind; item: Item }) {
   const editMode = useEditMode();
   const [open, setOpen] = useState(false);
@@ -381,7 +381,7 @@ export function ItemActions({ project, kind, item }: { project: Project; kind: S
   );
 }
 
-// Issues / Checklist / Workforce: edit mode me simple list, har row pe edit + delete
+// Issues / Checklist / Workforce: simple list in edit mode, with edit + delete on every row
 export function EditList({ project, kind, items, label }: { project: Project; kind: SiteKind; items: Item[]; label: (i: Item) => string }) {
   return (
     <div className="divide-y divide-border rounded-2xl border border-primary/40 bg-surface">
