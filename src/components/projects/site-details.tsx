@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { updateSiteItem, useEditMode, useSiteItems } from "@/lib/site-store";
 import { AddButton, EditList, ItemActions } from "./add-menu";
 import { BlockZones, COMPLETED, StageSteps, stageIndex, useBlockStatus, useSiteBlocks, useSiteTeam, ZoneStageSummary } from "./block-zones";
+import { stageTint } from "@/lib/stages";
 
 const pill = (ok: boolean, okText: string, badText: string) => (
   <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ok ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}>
@@ -255,7 +256,7 @@ function BlockDetail({ project, block, onBack }: { project: Project; block: Bloc
           <CardTitle title={`Issues (${blockIssues.length})`} />
           <div className="divide-y divide-border">
             {blockIssues.map((i) => (
-              <div key={i.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <div key={i.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm" style={stageTint(i.stage)}>
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{i.title}</span>
                   <span className="text-xs text-muted">{i.id} · {i.location} · {i.assignedTo}</span>

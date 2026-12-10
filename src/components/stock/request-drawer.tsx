@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import {
-  approve, billRequest, canAct, currentStage, fmtDT, issueStock, money, nowLocal, payRequest, reject,
+  approve, billRequest, canAct, currentStage, dispatchStock, fmtDT, money, nowLocal, payRequest, receiveStock, reject,
   roleLabel, stageMeta, statusMeta, type Actor, type StockRequest,
 } from "@/lib/stock-flow";
 import { useRole, useStockData } from "@/lib/stock-store";
@@ -14,22 +14,18 @@ import { areaClass, Drawer, Field, fieldClass } from "./ui";
 
 type Step = { label: string; state: "done" | "current" | "rejected" | "todo"; note?: string };
 
+const verbs: Record<string, string> = { approved: "Approved", checked: "Checked & sent to Superadmin", billed: "Billed", dispatched: "Sent", received: "Received", rejected: "Rejected" };
+
 function buildSteps(r: StockRequest): Step[] {
   const steps: Step[] = [{ label: "Request raised", state: "done", note: `${r.requestedBy} · ${fmtDT(r.createdAt)}` }];
   r.flow.forEach((stage, i) => {
     const l = r.log.find((x) => x.stage === stage);
     const label = stageMeta[stage].label;
-    if (l) {
-      const verb = l.action === "rejected" ? "Rejected" : l.action === "escalated" ? "Escalated to Superadmin" : l.action === "issued" ? "Issued" : "Approved";
-      steps.push({ label, state: l.action === "rejected" ? "rejected" : "done", note: `${verb} by ${l.by} · ${fmtDT(l.at)}${l.remark ? ` · ${l.remark}` : ""}` });
-    } else steps.push({ label, state: r.status === "pending" && i === r.step ? "current" : "todo" });
+    if (l) steps.push({ label, state: l.action === "rejected" ? "rejected" : "done", note: `${verbs[l.action]} by ${l.by} · ${fmtDT(l.at)}${l.remark ? ` · ${l.remark}` : ""}` });
+    else steps.push({ label, state: r.status !== "rejected" && i === r.step ? "current" : "todo" });
   });
-  if (r.status !== "rejected") {
-    const b = r.log.find((x) => x.stage === "billing");
-    const p = r.log.find((x) => x.stage === "payment");
-    steps.push({ label: "Bill / invoice entry (Accountant)", state: b ? "done" : r.status === "issued" ? "current" : "todo", note: b && `${b.remark} · ${b.by} · ${fmtDT(b.at)}` });
-    steps.push({ label: "Payment closed", state: p ? "done" : r.status === "billed" ? "current" : "todo", note: p && `${p.by} · ${fmtDT(p.at)}${p.remark ? ` · ${p.remark}` : ""}` });
-  }
+  const p = r.log.find((x) => x.stage === "payment");
+  if (r.invoice) steps.push({ label: "Payment", state: p ? "done" : "todo", note: p && `${p.by} · ${fmtDT(p.at)}${p.remark ? ` · ${p.remark}` : ""}` });
   return steps;
 }
 
@@ -38,7 +34,6 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
   const [role, user] = useRole();
   const [remark, setRemark] = useState("");
   const [err, setErr] = useState("");
-  const [qty, setQty] = useState("");
   const [receiver, setReceiver] = useState("");
   const [proof, setProof] = useState("");
   const [inv, setInv] = useState({ no: "", date: nowLocal().slice(0, 10), vendor: "", rate: "", gst: "18", note: "" });
@@ -50,7 +45,7 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
   const actor = (): Actor => ({ role, by: user, at: nowLocal() });
   const stage = currentStage(r);
   const balance = d.balance(r.siteId, r.item);
-  const over = r.qty > balance;
+  const short = r.qty > balance;
   const mine = canAct(r, role);
   const steps = buildSteps(r);
 
@@ -58,12 +53,7 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
   const done = () => { setErr(""); setRemark(""); };
 
   function doApprove() {
-    // When Superadmin approves over-limit, the shortfall is auto-allocated from central stock to the site
-    if (stage === "superadmin" && over) {
-      const ok = d.allocate({ siteId: r!.siteId, item: r!.item, unit: r!.unit, qty: r!.qty - balance, note: `Auto-allocated for ${r!.id}`, by: user, at: nowLocal() });
-      if (!ok) return fail("Central inventory does not have enough stock. Add stock in Masters > Stock Inventory first.");
-    }
-    d.saveRequest(approve(r!, actor(), remark.trim(), over));
+    d.saveRequest({ ...approve(r!, actor(), remark.trim()), ...(stage === "store" && { overLimit: short }) });
     done();
   }
   function doReject() {
@@ -71,18 +61,18 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
     d.saveRequest(reject(r!, actor(), remark.trim()));
     done();
   }
-  function doIssue() {
-    const q = Number(qty || r!.qty);
-    if (!(q > 0) || q > r!.qty) return fail(`Quantity must be between 1 and ${r!.qty} (approved).`);
-    if (q > balance) return fail(`Site stock is only ${balance} ${r!.unit}.`);
-    if (!receiver.trim() || !proof.trim()) return fail("Receiver name and signature / OTP are required.");
-    d.saveRequest(issueStock(r!, actor(), { qty: q, receiver: receiver.trim(), proof: proof.trim() }));
+  function doDispatch() {
+    if (!receiver.trim() || !proof.trim()) return fail("Receiver name and challan / vehicle no. are required.");
+    d.saveRequest(dispatchStock(r!, actor(), { receiver: receiver.trim(), proof: proof.trim() }));
+    done();
+  }
+  function doReceive() {
+    d.saveRequest(receiveStock(r!, actor()));
     done();
   }
   function doBill() {
     if (!inv.no.trim() || !inv.vendor.trim() || !(Number(inv.rate) > 0)) return fail("Invoice no., vendor and rate are required.");
-    const base = r!.issue!.qty * Number(inv.rate);
-    d.saveRequest(billRequest(r!, actor(), { no: inv.no.trim(), date: inv.date, vendor: inv.vendor.trim(), rate: Number(inv.rate), gst: Number(inv.gst) || 0, amount: base * (1 + (Number(inv.gst) || 0) / 100), note: inv.note.trim() }));
+    d.saveRequest(billRequest(r!, actor(), { no: inv.no.trim(), date: inv.date, vendor: inv.vendor.trim(), rate: Number(inv.rate), gst: Number(inv.gst) || 0, amount: r!.qty * Number(inv.rate) * (1 + (Number(inv.gst) || 0) / 100), note: inv.note.trim() }));
     done();
   }
   function doPay() {
@@ -90,7 +80,7 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
     done();
   }
 
-  const billAmount = r.issue ? r.issue.qty * Number(inv.rate || 0) * (1 + (Number(inv.gst) || 0) / 100) : 0;
+  const billAmount = r.qty * Number(inv.rate || 0) * (1 + (Number(inv.gst) || 0) / 100);
 
   return (
     <Drawer
@@ -110,11 +100,11 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
           ["Urgency", r.urgency],
           ["Requested by", `${r.requestedBy} (${roleLabel(r.requesterRole)})`],
           ["Site balance now", `${balance} ${r.unit}`],
-          ["Limit check", over ? "Over site limit" : "Within site limit"],
+          ["Stock check", short ? "Not enough at site" : "Available at site"],
         ].map(([k, v]) => (
           <div key={k}>
             <dt className="text-xs text-muted">{k}</dt>
-            <dd className={cn("font-medium", v === "Over site limit" && "text-danger")}>{v}</dd>
+            <dd className={cn("font-medium", v === "Not enough at site" && "text-danger")}>{v}</dd>
           </div>
         ))}
       </dl>
@@ -144,8 +134,8 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
 
       {r.issue && (
         <div className="rounded-xl bg-surface-muted p-3 text-sm">
-          <p className="font-medium">Issued: {r.issue.qty} {r.unit} to {r.issue.receiver}</p>
-          <p className="text-xs text-muted">Signature / OTP: {r.issue.proof} · by {r.issue.by} · {fmtDT(r.issue.at)}</p>
+          <p className="font-medium">Sent: {r.issue.qty} {r.unit} to {r.issue.receiver}</p>
+          <p className="text-xs text-muted">Challan / vehicle: {r.issue.proof} · by {r.issue.by} · {fmtDT(r.issue.at)}</p>
         </div>
       )}
       {r.invoice && (
@@ -157,40 +147,40 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
       )}
 
       {/* Actions: shown only to the role whose turn it is */}
-      {mine && stage !== "store" && (
+      {mine && (stage === "pm" || stage === "store" || stage === "superadmin") && (
         <div className="space-y-3 rounded-xl border border-primary/30 bg-primary-soft p-4">
-          <p className="text-sm font-semibold">Your action: {stageMeta[stage!].label}</p>
-          {stage === "pm" && over && (
-            <p className="text-xs text-danger">This request is over the site limit ({r.qty} asked, {balance} available). Approving will escalate it to the Superadmin.</p>
-          )}
-          {stage === "superadmin" && over && (
-            <p className="text-xs text-muted">On approval, the shortfall of {r.qty - balance} {r.unit} will be allocated to the site from central inventory.</p>
+          <p className="text-sm font-semibold">Your action: {stageMeta[stage].label}</p>
+          {stage === "store" && (
+            <p className={cn("text-xs", short ? "text-danger" : "text-muted")}>Site balance is {balance} {r.unit}, requested {r.qty} {r.unit}.</p>
           )}
           <textarea value={remark} onChange={(e) => setRemark(e.target.value)} rows={2} placeholder="Remark (required for reject)" className={areaClass} />
           <div className="flex gap-2">
             <button onClick={doReject} className={cn(buttonStyles("outline"), "flex-1 text-danger")}>Reject</button>
             <button onClick={doApprove} className={cn(buttonStyles("primary"), "flex-1")}>
-              {stage === "pm" && over ? "Escalate to Superadmin" : stage === "senior" ? "Verify & forward" : "Approve"}
+              {stage === "pm" ? "Send to Store Keeper" : stage === "store" ? "Send to Superadmin" : "Approve"}
             </button>
           </div>
         </div>
       )}
 
-      {mine && stage === "store" && (
+      {mine && stage === "dispatch" && (
         <div className="space-y-3 rounded-xl border border-primary/30 bg-primary-soft p-4">
-          <p className="text-sm font-semibold">Issue stock · site balance {balance} {r.unit}</p>
+          <p className="text-sm font-semibold">Send material · {r.qty} {r.unit}</p>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={`Quantity (max ${r.qty})`}><input type="number" value={qty} placeholder={String(r.qty)} onChange={(e) => setQty(e.target.value)} className={fieldClass} /></Field>
-            <Field label="Received by"><input value={receiver} onChange={(e) => setReceiver(e.target.value)} className={fieldClass} /></Field>
+            <Field label="Receiver name"><input value={receiver} onChange={(e) => setReceiver(e.target.value)} className={fieldClass} /></Field>
+            <Field label="Challan / vehicle no."><input value={proof} onChange={(e) => setProof(e.target.value)} className={fieldClass} /></Field>
           </div>
-          <Field label="Receiver signature / OTP"><input value={proof} onChange={(e) => setProof(e.target.value)} className={fieldClass} /></Field>
-          <button onClick={doIssue} className={cn(buttonStyles("primary"), "w-full")}>Issue stock</button>
+          <button onClick={doDispatch} className={cn(buttonStyles("primary"), "w-full")}>Mark material sent</button>
         </div>
       )}
 
-      {role === "accountant" && r.status === "issued" && (
+      {mine && stage === "receive" && (
+        <button onClick={doReceive} className={cn(buttonStyles("primary"), "w-full")}>Confirm material received</button>
+      )}
+
+      {mine && stage === "accountant" && (
         <div className="space-y-3 rounded-xl border border-primary/30 bg-primary-soft p-4">
-          <p className="text-sm font-semibold">Enter bill / invoice · {r.issue!.qty} {r.unit} issued</p>
+          <p className="text-sm font-semibold">Enter bill / invoice · {r.qty} {r.unit}</p>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Invoice no."><input value={inv.no} onChange={(e) => setInv({ ...inv, no: e.target.value })} className={fieldClass} /></Field>
             <Field label="Invoice date"><input type="date" value={inv.date} onChange={(e) => setInv({ ...inv, date: e.target.value })} className={fieldClass} /></Field>
@@ -200,11 +190,11 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
             <Field label="Total amount"><input readOnly value={money(billAmount)} className={cn(fieldClass, "bg-surface-muted")} /></Field>
           </div>
           <Field label="Note (optional)"><input value={inv.note} onChange={(e) => setInv({ ...inv, note: e.target.value })} className={fieldClass} /></Field>
-          <button onClick={doBill} className={cn(buttonStyles("primary"), "w-full")}>Save bill</button>
+          <button onClick={doBill} className={cn(buttonStyles("primary"), "w-full")}>Save bill & send to Store Keeper</button>
         </div>
       )}
 
-      {role === "accountant" && r.status === "billed" && (
+      {role === "accountant" && r.invoice && !r.invoice.paidOn && (
         <div className="space-y-3 rounded-xl border border-primary/30 bg-primary-soft p-4">
           <p className="text-sm font-semibold">Payment due: {money(r.invoice!.amount)}</p>
           <Field label="Payment reference (UTR / cheque no.)"><input value={payRef} onChange={(e) => setPayRef(e.target.value)} className={fieldClass} /></Field>
@@ -212,9 +202,9 @@ export function RequestDrawer({ id, onClose }: { id: string; onClose: () => void
         </div>
       )}
 
-      {!mine && r.status === "pending" && (
+      {!mine && stage && (
         <p className="rounded-lg bg-surface-muted px-3 py-2 text-xs text-muted">
-          Waiting for {stageMeta[stage!].short}.
+          Waiting for {stageMeta[stage].short}.
         </p>
       )}
       {err && <p className="text-xs text-danger">{err}</p>}

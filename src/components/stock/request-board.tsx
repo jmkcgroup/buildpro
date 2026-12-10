@@ -15,7 +15,7 @@ const CAN_REQUEST: Role[] = ["junior", "senior", "contractor", "pm"];
 type Filter = "all" | "mine" | Status;
 const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "All" }, { id: "mine", label: "Needs my action" }, { id: "pending", label: "In approval" },
-  { id: "issued", label: "Pending billing" }, { id: "billed", label: "Payment due" }, { id: "closed", label: "Closed" }, { id: "rejected", label: "Rejected" },
+  { id: "dispatched", label: "Material sent" }, { id: "closed", label: "Received" }, { id: "rejected", label: "Rejected" },
 ];
 
 export function RequestBoard() {
@@ -32,16 +32,16 @@ export function RequestBoard() {
   const tiles = [
     { label: "Needs my action", value: mineCount, icon: Clock, tone: "bg-primary/10 text-primary" },
     { label: "In approval", value: count("pending"), icon: Clock, tone: "bg-warning/10 text-warning" },
-    { label: "Issued, billing pending", value: count("issued"), icon: Truck, tone: "bg-info/10 text-info" },
-    { label: "Payment due", value: count("billed"), icon: Receipt, tone: "bg-danger/10 text-danger" },
-    { label: "Closed", value: count("closed"), icon: CircleCheck, tone: "bg-success/10 text-success" },
+    { label: "Material sent", value: count("dispatched"), icon: Truck, tone: "bg-info/10 text-info" },
+    { label: "Payment due", value: requests.filter((r) => r.invoice && !r.invoice.paidOn).length, icon: Receipt, tone: "bg-danger/10 text-danger" },
+    { label: "Received", value: count("closed"), icon: CircleCheck, tone: "bg-success/10 text-success" },
   ];
 
   return (
     <>
       <PageHeader
         title="Stock Requests"
-        description="Request → Accountant → Project Manager → Store Keeper issues → Accountant bills."
+        description="Contractor → Project Manager → Store Keeper → Superadmin → Accountant → Store Keeper sends material."
         actions={
           <>
             <button onClick={() => setCreating(true)} disabled={!CAN_REQUEST.includes(role)} title={CAN_REQUEST.includes(role) ? undefined : "Your role cannot raise a stock request"}

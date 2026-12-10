@@ -1,0 +1,101 @@
+import fs from "node:fs";
+import path from "node:path";
+import { connection } from "next/server";
+
+// Shared store for all dashboards (demo): one JSON file next to the dashboard folders.
+// ponytail: no auth / DB; the role comes from the dashboard. Replace with a real backend before production.
+
+const FILE = path.join(process.cwd(), "..", ".flow-data.json");
+const STEPS = ["Contractor", "Supervisor", "Junior Engineer", "Senior Engineer", "Assistant PM", "Project Manager"];
+
+type Proof = { src: string; type: "image" | "video"; lat: number; lng: number; at: string };
+type Entry = { id: string; role: string; action: string; remark: string; at: string; proof: Proof };
+type Issue = { id: string; title: string; site: string; stage: string; item?: string; source: string; step: number; resolved: boolean; pending?: string; history: Entry[] };
+type Daily = Entry & { site: string; stage: string; activity: string; percent?: number };
+// Stage checklist / approval state; its photos are kept in `media` and sent one by one
+type Photo = { src: string };
+type ReviewState = { decisions: Record<string, { photo?: Photo }>; updates: { photo?: Photo }[]; issues: { photo?: Photo; fixPhoto?: Photo }[] };
+type Review = { project: string; stage: string; state: ReviewState };
+type Db = { issues: Issue[]; daily: Daily[]; reviews?: Record<string, Review>; media?: Record<string, string> };
+
+const read = (): Db => (fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : { issues: [], daily: [] });
+const fail = (error: string) => Response.json({ error }, { status: 400 });
+
+export async function GET(req: Request) {
+  await connection(); // always read the file fresh, never prerender
+  const db = read();
+  const entries: Entry[] = [...db.issues.flatMap((i) => i.history), ...db.daily];
+  const media = new URL(req.url).searchParams.get("media");
+  if (media) {
+    const src = db.media?.[media] ?? entries.find((e) => e.id === media)?.proof.src;
+    if (!src) return new Response(null, { status: 404 });
+    const [head, data] = src.split(",");
+    return new Response(Buffer.from(data, "base64"), { headers: { "Content-Type": head.slice(5).split(";")[0] } });
+  }
+  for (const e of entries) e.proof.src = ""; // media is loaded one by one
+  delete db.media;
+  return Response.json(db);
+}
+
+export async function POST(req: Request) {
+  const b = await req.json();
+  if (b.kind === "review") {
+    if (!b.key || !b.project || !b.stage || !b.state) return fail("Review data is incomplete.");
+    const db = read();
+    const state: ReviewState = b.state;
+    const photos = [...Object.values(state.decisions), ...state.updates, ...state.issues]
+      .flatMap((x: { photo?: Photo; fixPhoto?: Photo }) => [x.photo, x.fixPhoto]);
+    for (const photo of photos) {
+      if (!photo?.src.startsWith("data:")) continue;
+      const id = crypto.randomUUID();
+      (db.media ??= {})[id] = photo.src;
+      photo.src = `/api/flow?media=${id}`;
+    }
+    (db.reviews ??= {})[b.key] = { project: b.project, stage: b.stage, state };
+    fs.writeFileSync(FILE, JSON.stringify(db));
+    return Response.json({ ok: true });
+  }
+  const p: Proof | undefined = b.proof;
+  if (!p?.src?.startsWith("data:") || !p.at || typeof p.lat !== "number" || typeof p.lng !== "number") {
+    return fail("Photo / video with location, date and time is required.");
+  }
+  const db = read();
+  const entry: Entry = { id: crypto.randomUUID(), role: b.role, action: b.action, remark: b.remark ?? "", at: new Date().toISOString(), proof: p };
+
+  if (b.kind === "daily") {
+    if (!b.role || !b.site || !b.stage || !b.activity) return fail("Role, site, stage and step are required.");
+    db.daily.unshift({ ...entry, site: b.site, stage: b.stage, activity: b.activity, percent: b.role === "Contractor" ? Math.min(100, Math.max(0, Number(b.percent) || 0)) : undefined });
+  } else if (b.kind === "raise") {
+    db.issues.unshift({
+      id: b.id || `IS-${Date.now().toString(36).toUpperCase()}`, title: b.title, site: b.site, stage: b.stage, item: b.item,
+      source: b.role, step: 0, resolved: false, history: [{ ...entry, action: "Raised" }],
+    });
+  } else {
+    const issue = db.issues.find((i) => i.id === b.id);
+    if (!issue) return fail("Issue not found.");
+    if (b.action === "Pending") {
+      if (issue.resolved) return fail("Issue is already resolved.");
+      if (!entry.remark.trim()) return fail("Write why it is pending.");
+      issue.pending = entry.remark.trim();
+    } else if (b.action === "Reopen") {
+      if (!issue.resolved) return fail("Only a resolved issue can be reopened.");
+      if (b.role !== issue.source && !/Quality|Safety|Project Manager|Super Admin/.test(b.role)) return fail("Your role cannot reopen this issue.");
+      if (!entry.remark.trim()) return fail("Write why you are reopening it.");
+      issue.resolved = false;
+      issue.step = 0;
+    } else if (b.action !== "Update") {
+      const final = issue.step === STEPS.length;
+      const myTurn = final
+        ? b.role === issue.source || (!/Quality|Safety/.test(issue.source) && /Quality|Safety/.test(b.role))
+        : b.role === STEPS[issue.step];
+      if (issue.resolved || !myTurn) return fail("It is not your turn on this issue.");
+      if (b.action === "Rejected") issue.step = 0; // problem again -> back to contractor
+      else if (final) issue.resolved = true;
+      else issue.step++;
+      delete issue.pending;
+    }
+    issue.history.push(entry);
+  }
+  fs.writeFileSync(FILE, JSON.stringify(db));
+  return Response.json({ ok: true });
+}

@@ -16,12 +16,17 @@ export const checklistStatusMeta: Record<ChecklistStatus, { label: string; badge
 };
 
 // Issue status labels and badge colors
-export const issueStatusMeta: Record<IssueStatus, { label: string; badge: string; dot: string }> = {
+export const issueStatusMeta: Record<IssueStatus | "pending", { label: string; badge: string; dot: string }> = {
+  pending: { label: "Pending", badge: "bg-orange-500/10 text-orange-600 dark:text-orange-400", dot: "bg-orange-500" },
   open: { label: "Open", badge: "bg-warning/10 text-warning", dot: "bg-warning" },
   "in-progress": { label: "In Progress", badge: "bg-info/10 text-info", dot: "bg-info" },
   resolved: { label: "Resolved", badge: "bg-violet-500/10 text-violet-600 dark:text-violet-400", dot: "bg-violet-500" },
   closed: { label: "Closed", badge: "bg-success/10 text-success", dot: "bg-success" },
 };
+
+// "Pending" = still active, but someone said why it is not resolved yet
+export const issueBucket = (i: { status: IssueStatus; pending?: string }) =>
+  i.pending && (i.status === "open" || i.status === "in-progress") ? "pending" : i.status;
 
 // Issue priority labels and badge colors
 export const priorityMeta: Record<Priority, { label: string; badge: string }> = {

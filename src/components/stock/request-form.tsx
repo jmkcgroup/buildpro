@@ -35,7 +35,7 @@ export function RequestForm({ onClose, onCreated }: { onClose: () => void; onCre
     d.saveRequest({
       id, siteId, blockId: blockId || undefined, item: itemName, unit, qty: Number(qty), reasonType, reason: reason.trim(), urgency,
       requestedBy: user, requesterRole: role, createdAt: at,
-      flow: newRequestFlow(role), step: 0, status: "pending",
+      flow: newRequestFlow(), step: 0, status: "pending",
       log: [{ stage: "request", action: "requested", by: user, role, at, remark: reason.trim() }],
     });
     onCreated(id);
@@ -66,7 +66,7 @@ export function RequestForm({ onClose, onCreated }: { onClose: () => void; onCre
           </Field>
         </div>
         <p className={over ? "text-xs text-danger" : "text-xs text-muted"}>
-          Site balance: {bal} {unit}{over && " — request is over the site limit and will need Superadmin approval."}
+          Site balance: {bal} {unit}{over && " — not enough stock at site."}
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Reason type">
@@ -84,7 +84,7 @@ export function RequestForm({ onClose, onCreated }: { onClose: () => void; onCre
           <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={areaClass} />
         </Field>
         {err && <p className="text-xs text-danger">{err}</p>}
-        <p className="text-xs text-muted">Requested as <span className="font-medium text-foreground">{user}</span>. It will go to {role === "junior" ? "Senior Engineer, then " : ""}Accountant, then Project Manager.</p>
+        <p className="text-xs text-muted">Requested as <span className="font-medium text-foreground">{user}</span>. It goes to the Project Manager first.</p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={buttonStyles("outline")}>Cancel</button>
           <button type="submit" className={buttonStyles("primary")}>Submit request</button>

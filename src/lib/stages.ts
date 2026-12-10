@@ -7,10 +7,14 @@ export const STAGES = [
   { name: "Handover", color: "#22c55e" },
 ] as const;
 
-export type StageName = (typeof STAGES)[number]["name"];
-
 export function stageColor(name: string) {
   return STAGES.find((s) => s.name === name)?.color ?? "#78716c";
+}
+
+// Light stage-colored background + left bar for anything belonging to a stage (issue rows, cards).
+export function stageTint(name: string) {
+  const color = stageColor(name);
+  return { background: `${color}22`, boxShadow: `inset 3px 0 0 ${color}` };
 }
 
 // ---------- Date helpers (ISO "YYYY-MM-DD", UTC) ----------
@@ -40,13 +44,6 @@ export function daysBetween(fromIso: string, toIso: string) {
 export function daysAgoText(iso: string) {
   const d = daysBetween(iso, DATA_AS_OF);
   return d <= 0 ? "Today" : d === 1 ? "1 day ago" : `${d} days ago`;
-}
-
-// 1 -> "1st", 2 -> "2nd", 11 -> "11th", 22 -> "22nd"
-export function ordinal(n: number) {
-  const teen = n % 100 >= 11 && n % 100 <= 13;
-  const suffix = teen ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th";
-  return `${n}${suffix}`;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

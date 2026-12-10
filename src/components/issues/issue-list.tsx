@@ -3,15 +3,16 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Building2, ChevronRight, MapPin, Search, SearchX } from "lucide-react";
 import type { Issue, IssueStatus, Priority } from "@/types";
-import { issueStatusMeta, priorityMeta } from "@/lib/health";
-import { DATA_AS_OF, daysBetween, stageColor } from "@/lib/stages";
+import { issueBucket, issueStatusMeta, priorityMeta } from "@/lib/health";
+import { DATA_AS_OF, daysBetween, stageTint } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { readSiteItems, useSiteTick } from "@/lib/site-store";
 import { buttonStyles } from "@/components/ui/button";
 import { IssueDrawer } from "./issue-drawer";
 
-type Tab = IssueStatus | "all";
-const tabs: Tab[] = ["open", "in-progress", "resolved", "closed", "all"];
+type Bucket = IssueStatus | "pending";
+type Tab = Bucket | "all";
+const tabs: Tab[] = ["open", "in-progress", "pending", "resolved", "closed", "all"];
 const priorities = Object.keys(priorityMeta) as Priority[];
 const PAGE = 25;
 
@@ -25,14 +26,15 @@ function ageText(issue: Issue) {
 // Overall issue progress: how many solved, how many left, how many waiting for verification.
 function IssueProgress({ issues }: { issues: Issue[] }) {
   const total = issues.length;
-  const n = (s: IssueStatus) => issues.filter((i) => i.status === s).length;
-  const closed = n("closed"), resolved = n("resolved"), inProg = n("in-progress"), open = n("open");
+  const n = (s: Bucket) => issues.filter((i) => issueBucket(i) === s).length;
+  const closed = n("closed"), resolved = n("resolved"), inProg = n("in-progress"), pending = n("pending"), open = n("open");
   const pct = (v: number) => (total ? (v / total) * 100 : 0);
   const solved = Math.round(pct(closed));
   const parts = [
     { label: "Open", v: open, bar: "bg-danger", text: "text-danger" },
     { label: "In progress", v: inProg, bar: "bg-warning", text: "text-warning" },
-    { label: "Awaiting verification", v: resolved, bar: "bg-primary", text: "text-primary" },
+    { label: "Pending", v: pending, bar: "bg-orange-500", text: "text-orange-500" },
+    { label: "Awaiting final approval", v: resolved, bar: "bg-primary", text: "text-primary" },
     { label: "Closed (solved)", v: closed, bar: "bg-success", text: "text-success" },
   ];
   return (
@@ -44,12 +46,17 @@ function IssueProgress({ issues }: { issues: Issue[] }) {
       <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-surface-muted" role="img" aria-label={`${solved}% issues solved`}>
         {parts.map((p) => <div key={p.label} className={p.bar} style={{ width: `${pct(p.v)}%` }} />)}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
         {parts.map((p) => (
           <div key={p.label}><p className={cn("text-lg font-semibold", p.text)}>{p.v}</p><p className="text-xs text-muted">{p.label}</p></div>
         ))}
       </div>
-      <p className="mt-2 text-[11px] text-muted">Flow: Raised → Assigned → Contractor fixes → Checker verifies → Closed</p>
+      {total > 0 && open + inProg + pending === 0 && (
+        <p className="mt-3 rounded-lg bg-success/10 px-3 py-2 text-xs font-medium text-success">
+          {resolved > 0 ? `All issues resolved - ${resolved} waiting for final approval.` : "All issues closed with final approval."}
+        </p>
+      )}
+      <p className="mt-2 text-[11px] text-muted">Flow: Raised → Contractor fixes → Resolved / Pending → Final approval → Closed</p>
     </div>
   );
 }
@@ -87,18 +94,18 @@ export function IssueList({
     return issues
       .filter(
         (i) =>
-          (tab === "all" || i.status === tab) &&
+          (tab === "all" || issueBucket(i) === tab) &&
           (!priority || i.priority === priority) &&
           (!q || [i.id, i.title, i.location, i.assignedTo, i.projectName].some((v) => v.toLowerCase().includes(q))),
       )
       .sort((a, b) =>
         // Open/in-progress: oldest first; others: newest first
-        tab === "open" || tab === "in-progress" ? a.raisedOn.localeCompare(b.raisedOn) : b.raisedOn.localeCompare(a.raisedOn),
+        tab === "open" || tab === "in-progress" || tab === "pending" ? a.raisedOn.localeCompare(b.raisedOn) : b.raisedOn.localeCompare(a.raisedOn),
       );
   }, [issues, tab, priority, query]);
 
   function count(t: Tab) {
-    return t === "all" ? issues.length : issues.filter((i) => i.status === t).length;
+    return t === "all" ? issues.length : issues.filter((i) => issueBucket(i) === t).length;
   }
 
   function changeTab(t: Tab) {
@@ -239,10 +246,10 @@ export function IssueList({
           <ul className="divide-y divide-border">
             {visible.slice(0, limit).map((issue) => {
               const pr = priorityMeta[issue.priority];
-              const st = issueStatusMeta[issue.status];
+              const st = issueStatusMeta[issueBucket(issue)];
               const overdue = issue.status === "open" && daysBetween(issue.raisedOn, DATA_AS_OF) > 3;
               return (
-                <li key={issue.id} style={{ background: `${stageColor(issue.stage)}14`, boxShadow: `inset 3px 0 0 ${stageColor(issue.stage)}` }}>
+                <li key={issue.id} style={stageTint(issue.stage)}>
                   <button
                     onClick={() => setSelected(issue)}
                     className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-muted"

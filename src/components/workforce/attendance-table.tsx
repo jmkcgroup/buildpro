@@ -5,8 +5,9 @@ import { Search, SearchX } from "lucide-react";
 import type { AttendanceStatus, Worker } from "@/types";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "@/components/ui/button";
-import { isSingleDay, rangeLabel, type AttendanceRecord, type DateRange } from "@/lib/attendance";
+import { isSingleDay, type AttendanceRecord, type DateRange } from "@/lib/attendance";
 import { formatDate } from "@/lib/stages";
+import { WorkerProfile } from "./worker-profile";
 
 export const attendanceMeta: Record<AttendanceStatus, { label: string; badge: string }> = {
   present: { label: "Present", badge: "bg-success/10 text-success" },
@@ -52,6 +53,7 @@ export function AttendanceTable({
   const [status, setStatus] = useState<AttendanceStatus | "all">("all");
   const [view, setView] = useState<"summary" | "daily">("summary");
   const [limit, setLimit] = useState(PAGE);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const single = isSingleDay(range);
   const summary = !single && view === "summary";
@@ -104,12 +106,10 @@ export function AttendanceTable({
     <div className="overflow-hidden rounded-2xl border border-border bg-surface">
       <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:flex-wrap lg:items-center">
         <h2 className="text-sm font-semibold lg:mr-auto">
-          Worker Attendance · {rangeLabel(range)}
-          {!single && (
-            <span className="ml-2 text-xs font-normal text-muted">
-              {formatDate(range.from)} – {formatDate(range.to)}
-            </span>
-          )}
+          Worker Attendance
+          <span className="ml-2 text-xs font-normal text-muted">
+            {single ? formatDate(range.from) : `${formatDate(range.from)} – ${formatDate(range.to)}`}
+          </span>
         </h2>
         <div className="relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -229,14 +229,14 @@ export function AttendanceTable({
                 const w = r.worker;
                 const days = r.present + r.late + r.absent;
                 return (
-                  <tr key={r.key} className={cn(r.status === "absent" && "bg-danger/[0.03]")}>
+                  <tr key={r.key} onClick={() => setOpenId(w.id)} className={cn("cursor-pointer hover:bg-surface-muted", r.status === "absent" && "bg-danger/[0.03]")}>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2.5">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-semibold">
                           {w.name[0]}
                         </span>
                         <div>
-                          <p className="font-medium">{w.name}</p>
+                          <button type="button" className="font-medium hover:underline">{w.name}</button>
                           <p className="text-xs text-muted">{w.id} · {w.skill}</p>
                         </div>
                       </div>
@@ -288,6 +288,10 @@ export function AttendanceTable({
           </button>
         )}
       </div>
+
+      {openId && workerById[openId] && (
+        <WorkerProfile worker={workerById[openId]} contractorName={contractorNames[workerById[openId].contractorId]} onClose={() => setOpenId(null)} />
+      )}
     </div>
   );
 }

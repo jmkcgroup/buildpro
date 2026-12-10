@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { TodayMarker } from "./today-marker";
 import { StageReview } from "./stage-review";
+import { StageReports } from "@/components/stage-reports";
 
 const statusBadge: Record<ProjectStage["status"], { label: string; className: string }> = {
   completed: { label: "Completed", className: "bg-success/10 text-success" },
@@ -143,30 +144,12 @@ function StageCard({ project, stage: s, index, last }: { project: Project; stage
           <p className="mb-2 text-xs text-muted">
             Activities · {done} of {s.activities.length} done
           </p>
-          <ul className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
-            {s.activities.map((a) => (
-              <li key={a.name} className="text-sm">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={cn(
-                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border",
-                      a.done ? "border-transparent text-white" : "border-border bg-surface",
-                    )}
-                    style={a.done ? { background: s.color } : undefined}
-                  >
-                    {a.done && <Check size={12} strokeWidth={3} />}
-                  </span>
-                  <span className={cn("min-w-0 flex-1 truncate", !a.done && "text-muted")}>{a.name}</span>
-                  <span className="shrink-0 text-xs text-muted">{formatRange(a.start, a.end)}</span>
-                </div>
-                {a.reason && (
-                  <p className="ml-7 mt-0.5 flex items-start gap-1 text-xs text-danger">
-                    <TriangleAlert size={12} className="mt-0.5 shrink-0" /> Pending: {a.reason}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
+          <StageReports
+            site={project.name}
+            stage={s.name}
+            steps={s.activities.map((a) => ({ name: a.name, done: a.done, reason: a.reason, info: formatRange(a.start, a.end) }))}
+            roles={["Super Admin"]}
+          />
         </div>
 
         <StageReview project={project} stage={s} stageIndex={index} />

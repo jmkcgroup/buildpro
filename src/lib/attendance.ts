@@ -4,7 +4,7 @@
 // just replace buildAttendance() with an API call (with from/to).
 import type { AttendanceStatus, Worker } from "@/types";
 import { projects } from "@/data/projects";
-import { addDays, daysBetween, DATA_AS_OF, isoToMs } from "@/lib/stages";
+import { addDays, daysBetween, DATA_AS_OF, formatDate, isoToMs } from "@/lib/stages";
 
 export type AttendanceRecord = {
   workerId: string;
@@ -57,7 +57,7 @@ export function rangeLabel(r: DateRange) {
   if (r.preset === "week") return "Last 7 days";
   if (r.preset === "month") return "Last 30 days";
   if (r.preset === "all") return "Since start";
-  return r.from === r.to ? r.from : `${r.from} → ${r.to}`;
+  return r.from === r.to ? formatDate(r.from) : `${formatDate(r.from)} → ${formatDate(r.to)}`;
 }
 
 // Small seeded random (fixed per worker + date)

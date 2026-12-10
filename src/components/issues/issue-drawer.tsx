@@ -1,26 +1,67 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, Check, CircleCheck, MapPin, MessageSquarePlus, X } from "lucide-react";
+import { Check, MapPin, X } from "lucide-react";
 import type { Issue } from "@/types";
 import { getIssueTimeline } from "@/lib/issue-timeline";
-import { issueStatusMeta, priorityMeta } from "@/lib/health";
-import { formatDate } from "@/lib/stages";
+import { issueBucket, issueStatusMeta, priorityMeta } from "@/lib/health";
+import { DATA_AS_OF, formatDate, stageTint } from "@/lib/stages";
 import { useDialog } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
+import { ShareIssue } from "@/components/share-issue";
+import { updateSiteItem } from "@/lib/site-store";
+import { CameraProof, ProofView, type PhotoProof } from "@/components/camera-proof";
 import { buttonStyles } from "@/components/ui/button";
+import { appConfig } from "@/lib/config";
+
+// Status options by the current status of the issue
+const ACTIVE = [
+  { key: "resolved", label: "Resolved", photo: true, remark: false },
+  { key: "pending", label: "Pending - not resolved yet", photo: false, remark: true },
+  { key: "in-progress", label: "In progress", photo: false, remark: false },
+];
+const REOPEN = { key: "reopen", label: "Reopen - problem is back", photo: false, remark: true };
+const OPTIONS = {
+  open: ACTIVE,
+  "in-progress": ACTIVE,
+  resolved: [{ key: "closed", label: "Final approval - close issue", photo: true, remark: false }, REOPEN],
+  closed: [REOPEN],
+};
 
 // Issue detail panel that opens from the right side.
-export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => void }) {
+export function IssueDrawer({ issue: initial, onClose }: { issue: Issue; onClose: () => void }) {
+  const [issue, setIssue] = useState(initial);
+  const [proof, setProof] = useState<PhotoProof | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [choice, setChoice] = useState("");
+  const [remark, setRemark] = useState("");
   useDialog(panelRef, onClose);
 
-  const status = issueStatusMeta[issue.status];
+  const options = OPTIONS[issue.status];
+  const picked = options.find((o) => o.key === choice) ?? options[0];
+  const ready = (!picked.photo || !!proof) && (!picked.remark || !!remark.trim());
+
+  function save() {
+    if (!ready) return;
+    const note = remark.trim();
+    const by = appConfig.currentUser.name;
+    const next: Issue = { ...issue, pending: undefined, log: [...(issue.log ?? []), { text: note ? `${picked.label}: ${note}` : picked.label, by, on: DATA_AS_OF, photo: proof ?? undefined }] };
+    if (picked.key === "resolved") Object.assign(next, { status: "resolved", resolvedOn: DATA_AS_OF, fixPhoto: proof });
+    if (picked.key === "pending") next.pending = note;
+    if (picked.key === "in-progress") next.status = "in-progress";
+    if (picked.key === "closed") Object.assign(next, { status: "closed", closedOn: DATA_AS_OF, closedBy: by });
+    if (picked.key === "reopen") Object.assign(next, { status: "open", resolvedOn: undefined, closedOn: undefined, closedBy: undefined, fixPhoto: undefined });
+    updateSiteItem("issues", issue.projectId, next);
+    setIssue(next);
+    setProof(null);
+    setRemark("");
+    setChoice("");
+  }
+
+  const status = issueStatusMeta[issueBucket(issue)];
   const priority = priorityMeta[issue.priority];
   const steps = getIssueTimeline(issue);
   const doneSteps = steps.filter((x) => x.done).length;
-  const canResolve = issue.status === "open" || issue.status === "in-progress";
 
   const details = [
     ["Site", issue.projectName],
@@ -46,18 +87,21 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => v
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-5">
-          <div>
+          <div className="rounded-xl p-3" style={stageTint(issue.stage)}>
             <h2 id="issue-drawer-title" className="text-lg font-semibold">{issue.title}</h2>
             <p className="mt-1 flex items-center gap-1 text-sm text-muted">
               <MapPin size={14} /> {issue.location}
             </p>
           </div>
 
-          {/* Photo placeholder */}
-          <div className="flex h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-muted text-muted">
-            <Camera size={24} />
-            <span className="text-xs">Site photo (available after backend)</span>
-          </div>
+          {issue.photo || issue.fixPhoto ? (
+            <div className="space-y-3">
+              <ProofView proof={issue.photo} label="Issue photo" />
+              <ProofView proof={issue.fixPhoto} label="Fix proof" />
+            </div>
+          ) : (
+            <p className="rounded-xl border border-dashed border-border bg-surface-muted p-4 text-center text-xs text-muted">No photo attached</p>
+          )}
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
             {details.map(([label, value]) => (
@@ -67,6 +111,38 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => v
               </div>
             ))}
           </dl>
+
+          {issue.pending && <p className="rounded-xl bg-orange-500/10 px-3 py-2 text-sm"><b>Pending:</b> {issue.pending}</p>}
+
+          <div className="space-y-2 rounded-xl border border-border p-3">
+            <label className="block text-xs font-semibold">Update status
+              <select value={picked.key} onChange={(e) => setChoice(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm font-normal">
+                {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+              </select>
+            </label>
+            <textarea value={remark} onChange={(e) => setRemark(e.target.value)} rows={2} aria-label="Remark" placeholder={picked.remark ? "Reason (required)" : "Remark"} className="w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary" />
+            <CameraProof label={picked.photo ? "Photo proof (required)" : "Photo proof (optional)"} value={proof} onChange={setProof} />
+          </div>
+
+          {issue.log && (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold">Status updates</p>
+              {issue.log.slice().reverse().map((l, i) => (
+                <div key={i} className="space-y-1 border-l-2 border-border pl-3 text-xs">
+                  <p>{l.text}</p>
+                  <p className="text-muted">{formatDate(l.on)} · {l.by}</p>
+                  <ProofView proof={l.photo} />
+                </div>
+              ))}
+            </div>
+          )}
+
+          <ShareIssue data={{
+            id: issue.id, title: issue.title,
+            fields: [["Status", status.label], ["Priority", priority.label], ["Location", issue.location], ...details.map(([k, v]): [string, string] => [k, v]), ["Resolved on", issue.resolvedOn && formatDate(issue.resolvedOn)], ["Closed on", issue.closedOn && formatDate(issue.closedOn)]],
+            history: steps.filter((x) => x.done).map((x) => [x.label, x.date && formatDate(x.date), x.by].filter(Boolean).join(" - ")),
+            photos: [{ label: "Issue photo", proof: issue.photo }, { label: "Fix proof", proof: issue.fixPhoto }],
+          }} />
 
           {/* Workflow timeline */}
           <div>
@@ -105,19 +181,8 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => v
           </div>
         </div>
 
-        {/* Footer actions (demo) */}
         <div className="border-t border-border p-4">
-          {notice && <p className="mb-3 rounded-lg bg-info/10 px-3 py-2 text-xs text-info">{notice}</p>}
-          <div className="flex gap-2">
-            <button onClick={() => setNotice("Demo only: updates will be saved once the backend is connected.")} className={cn(buttonStyles("outline"), "flex-1")}>
-              <MessageSquarePlus size={16} /> Add update
-            </button>
-            {canResolve && (
-              <button onClick={() => setNotice("Demo only: status changes will be saved once the backend is connected.")} className={cn(buttonStyles("primary"), "flex-1")}>
-                <CircleCheck size={16} /> Mark as resolved
-              </button>
-            )}
-          </div>
+          <button onClick={save} disabled={!ready} className={cn(buttonStyles("primary"), "w-full justify-center disabled:opacity-50")}>Save status</button>
         </div>
       </div>
     </div>

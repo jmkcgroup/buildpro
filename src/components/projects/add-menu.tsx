@@ -10,10 +10,11 @@ import { getAssignmentsByProject } from "@/data/contractors";
 import { stagesOf, useContractorLookup, useMaster, type MasterItem } from "@/lib/masters";
 import { floorOf, useSiteBlocks, useSiteZones, type Zone } from "./block-zones";
 import { priorityMeta } from "@/lib/health";
-import { DATA_AS_OF } from "@/lib/stages";
+import { DATA_AS_OF, stageTint } from "@/lib/stages";
 import { removeSiteItem, saveSiteItem, updateSiteItem, useEditMode, useSiteItems, type SiteKind } from "@/lib/site-store";
 import { buttonStyles } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CameraProof, type PhotoProof } from "@/components/camera-proof";
 
 // auto = default derived from other fields (e.g. a floor zone's contractor); note = small hint below the field
 type Field = { name: string; label: string; options?: { value: string; label: string }[]; placeholder?: string; long?: boolean; optional?: boolean; auto?: string; note?: string };
@@ -177,6 +178,8 @@ function AddDialog({ project, kind, item, onClose }: { project: Project; kind: S
     blocks: useSiteBlocks(project), zones: useSiteZones(project), contractorName: (id) => contractorName(id).name,
   };
   const [values, setValues] = useState<Values>({});
+  const [photo, setPhoto] = useState<PhotoProof | null>(null);
+  const needsPhoto = kind === "issues" && !item;
   const panelRef = useRef<HTMLDivElement>(null);
   useDialog(panelRef, onClose);
   // On Edit the form is filled with the old values
@@ -195,7 +198,7 @@ function AddDialog({ project, kind, item, onClose }: { project: Project; kind: S
   const touched = "block" in values || "floor" in values;
   const value = (f: Field) =>
     values[f.name] ?? (f.auto !== undefined && (touched || !item) ? f.auto : initial(f.name)) ?? f.options?.[0]?.value ?? "";
-  const empty = option.fields.some((f) => !f.optional && !value(f).trim());
+  const empty = option.fields.some((f) => !f.optional && !value(f).trim()) || (needsPhoto && !photo);
 
   function save() {
     if (empty) return;
@@ -206,7 +209,7 @@ function AddDialog({ project, kind, item, onClose }: { project: Project; kind: S
       updateSiteItem(kind, project.id, next);
       return onClose();
     }
-    saveSiteItem(kind, project.id, option.build(all));
+    saveSiteItem(kind, project.id, needsPhoto ? { ...option.build(all), photo } : option.build(all));
     onClose();
     const tab = `/sites/${project.id}/${kind}`;
     if (pathname !== tab) router.push(tab);
@@ -215,7 +218,7 @@ function AddDialog({ project, kind, item, onClose }: { project: Project; kind: S
   // rendered in body, so no card / icon appears above the popup
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px] print:hidden">
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="add-dialog-title" tabIndex={-1} className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-xl outline-none">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="add-dialog-title" tabIndex={-1} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-xl outline-none">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="add-dialog-title" className="flex items-center gap-2 font-semibold">
             <option.icon size={18} className="text-primary" /> {item ? "Edit" : "Add"} {option.label}
@@ -252,6 +255,7 @@ function AddDialog({ project, kind, item, onClose }: { project: Project; kind: S
               </label>
             );
           })}
+          {needsPhoto && <CameraProof label="Issue photo" value={photo} onChange={setPhoto} />}
         </div>
 
         <div className="mt-5 flex justify-end gap-2">
@@ -386,7 +390,7 @@ export function EditList({ project, kind, items, label }: { project: Project; ki
   return (
     <div className="divide-y divide-border rounded-2xl border border-primary/40 bg-surface">
       {items.map((i) => (
-        <div key={i.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+        <div key={i.id} className="flex items-center justify-between gap-3 px-4 py-2.5" style={kind === "issues" && "stage" in i ? stageTint(String(i.stage)) : undefined}>
           <span className="min-w-0 truncate text-sm">{label(i)}</span>
           <ItemActions project={project} kind={kind} item={i} />
         </div>

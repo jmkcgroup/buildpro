@@ -103,5 +103,3 @@ export function getProjectReport(p: Project) {
     },
   };
 }
-
-export type ProjectReport = ReturnType<typeof getProjectReport>;

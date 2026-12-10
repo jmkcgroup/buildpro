@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { appConfig } from "./config";
 import { useMaster } from "./masters";
 import { gatePasses as seedGatePasses, type GatePass } from "@/data/gate-pass";
 import { seedAllocations, seedMovements, seedRequests } from "@/data/stock";
-import { buildLedger, roles, type Allocation, type Movement, type StockRequest } from "./stock-flow";
+import { buildLedger, roles, type Role, type Allocation, type Movement, type StockRequest } from "./stock-flow";
 
 // Saved in the browser (localStorage). "site-" prefix: cleared via Settings > Data management.
 const EVENT = "stock-saved";
@@ -29,14 +30,16 @@ export function useStore<T extends { id: string }>(key: string, seed: T[]) {
   return [items, save] as const;
 }
 
-// This dashboard's role is fixed (config.defaultRole): PM dashboard = PM, Superadmin dashboard = Superadmin.
+// The role is the dashboard's own role, except on the Store Keeper / Accountant pages
+// (they have no separate dashboard yet).
 export function useRole() {
-  const role = appConfig.defaultRole;
+  const path = usePathname();
+  const role: Role = path.startsWith("/stock-keeper") ? "stock-keeper" : path.startsWith("/accountant") ? "accountant" : appConfig.defaultRole;
   return [role, roles.find((r) => r.id === role)!.user] as const;
 }
 
 export function useStockData() {
-  const [requests, setRequests] = useStore<StockRequest>("site-stock-requests", seedRequests);
+  const [requests, setRequests] = useStore<StockRequest>("site-stock-requests-v2", seedRequests);
   const [allocations, setAllocations] = useStore<Allocation>("site-stock-alloc", seedAllocations);
   const [movements, setMovements] = useStore<Movement>("site-stock-moves", seedMovements);
   const [passes, setPasses] = useStore<GatePass>("site-gate-passes", seedGatePasses);

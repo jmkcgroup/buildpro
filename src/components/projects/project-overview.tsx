@@ -4,7 +4,7 @@ import type { Project } from "@/types";
 import { getProjectStages, getProjectStats, getProjectTeam } from "@/data/project-details";
 import { getRecentIssues } from "@/data/issues";
 import { priorityMeta } from "@/lib/health";
-import { daysAgoText, formatDate, stageColor } from "@/lib/stages";
+import { daysAgoText, formatDate, stageTint } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -99,7 +99,7 @@ function RecentIssues({ project, base }: { project: Project; base: string }) {
         {issues.map((issue) => {
           const pr = priorityMeta[issue.priority];
           return (
-            <li key={issue.id} style={{ background: `${stageColor(issue.stage)}14`, boxShadow: `inset 3px 0 0 ${stageColor(issue.stage)}` }}>
+            <li key={issue.id} style={stageTint(issue.stage)}>
               <Link href={`${base}/issues`} className="group flex items-center gap-3 px-3 py-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted">
                   <CircleAlert size={16} />

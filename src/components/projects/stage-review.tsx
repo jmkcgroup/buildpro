@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, ChevronDown, CircleCheck, CircleX, Clock, MessageSquarePlus, TriangleAlert } from "lucide-react";
-import type { Project, ProjectStage } from "@/types";
+import type { Issue, Project, ProjectStage } from "@/types";
+import { getIssuesByProject } from "@/data/issues";
 import { appConfig } from "@/lib/config";
-import { saveSiteItem } from "@/lib/site-store";
-import { DATA_AS_OF, formatDate } from "@/lib/stages";
+import { CameraProof, ProofView, type PhotoProof } from "@/components/camera-proof";
+import { readSiteItems, updateSiteItem, saveSiteItem, useSiteItems } from "@/lib/site-store";
+import { DATA_AS_OF, formatDate, stageTint } from "@/lib/stages";
 import {
-  pointsFor, roleRows, shortRole, ticked, useStageReview,
+  REVIEW_CHAIN, pointsFor, roleRows, shortRole, ticked, useStageReview,
   type DecisionStatus, type RoleRow,
 } from "@/lib/stage-review";
 import { cn } from "@/lib/utils";
@@ -19,12 +21,31 @@ const meta: Record<DecisionStatus, { label: string; tone: string; icon: typeof C
   pending: { label: "Pending", tone: "bg-surface-muted text-muted", icon: Clock },
 };
 
-const today = () => DATA_AS_OF;
+const today = () => DATA_AS_OF; // issue ages are counted from the demo data date
+const realToday = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local
+
+// id -> resolved, for every issue of this stage (checklist, site Issues tab and shared flow)
+function useStageIssues(project: Project, stage: string, review: { id: string; resolved?: boolean }[]) {
+  const [flow, setFlow] = useState<{ id: string; site: string; stage: string; resolved: boolean }[]>([]);
+  useEffect(() => {
+    const load = () => { fetch("/api/flow").then((r) => r.json()).then((d) => setFlow(d.issues)).catch(() => {}); };
+    load();
+    window.addEventListener("focus", load);
+    window.addEventListener("flow-saved", load);
+    return () => { window.removeEventListener("focus", load); window.removeEventListener("flow-saved", load); };
+  }, []);
+  const site = useSiteItems<Issue>("issues", project.id, getIssuesByProject(project.id));
+
+  const all = new Map<string, boolean>(review.map((i) => [i.id, !!i.resolved]));
+  for (const i of site) if (i.stage === stage) all.set(i.id, all.get(i.id) || i.status === "resolved" || i.status === "closed");
+  for (const f of flow) if (f.stage === stage && (f.site === project.name || f.site.startsWith(`${project.name} · `))) all.set(f.id, f.resolved);
+  return { total: all.size, open: [...all.values()].filter((done) => !done).length };
+}
 
 // Stage approval + checklist panel. Reverse flow: Labour -> Contractor -> Supervisor -> Jr -> Sr -> Asst PM -> PM -> Super Admin.
 // The logged-in role (appConfig.reviewRole) can tick / approve / reject its checklist only on its own turn (when the previous role has approved).
 export function StageReview({ project, stage, stageIndex }: { project: Project; stage: ProjectStage; stageIndex: number }) {
-  const { state, update } = useStageReview(project.id, stage.name);
+  const { state, update } = useStageReview(project.id, stage.name, project.name);
   const me = appConfig.reviewRole;
   const rows = roleRows(stage, state);
   const myIdx = rows.findIndex((r) => r.role === me);
@@ -38,6 +59,7 @@ export function StageReview({ project, stage, stageIndex }: { project: Project; 
   const issues = state.issues.filter((u) => seen.has(u.role));
 
   const count = (s: DecisionStatus) => visible.filter((r) => r.status === s).length;
+  const stageIssues = useStageIssues(project, stage.name, state.issues);
 
   return (
     <div className="border-t px-4 py-3" style={{ borderColor: `${stage.color}33` }}>
@@ -47,6 +69,17 @@ export function StageReview({ project, stage, stageIndex }: { project: Project; 
         <span className="font-medium text-danger">{count("rejected")} rejected</span>
         <span className="font-medium text-muted">{count("pending")} pending</span>
       </div>
+
+      {stageIssues.open > 0 && (
+        <p className="mb-2 rounded-lg bg-warning/10 px-2.5 py-1.5 text-xs font-medium text-warning">
+          {stageIssues.open} of {stageIssues.total} issues pending - resolve them before approving this stage.
+        </p>
+      )}
+      {stageIssues.total > 0 && stageIssues.open === 0 && (
+        <p className="mb-2 rounded-lg bg-success/10 px-2.5 py-1.5 text-xs font-medium text-success">
+          All {stageIssues.total} issues resolved · {turnIdx === -1 ? "Final approval done" : `Ready for approval: ${rows[turnIdx].role}`}
+        </p>
+      )}
 
       {/* Checklist of each role */}
       <ul className="space-y-2">
@@ -65,6 +98,7 @@ export function StageReview({ project, stage, stageIndex }: { project: Project; 
             update={update}
             project={project}
             stageIndex={stageIndex}
+            openCount={stageIssues.open}
           />
         ))}
       </ul>
@@ -76,15 +110,22 @@ export function StageReview({ project, stage, stageIndex }: { project: Project; 
             <div className="rounded-lg bg-surface/70 p-2.5">
               <p className="mb-1 font-medium">Status updates</p>
               {updates.slice().reverse().map((u, i) => (
-                <p key={i} className="text-muted"><span className="text-foreground">{shortRole(u.role)}</span> · {formatDate(u.date)} — {u.text}</p>
+                <div key={i} className="space-y-1">
+                  <p className="text-muted"><span className="text-foreground">{shortRole(u.role)}</span> · {formatDate(u.date)} — {u.text}</p>
+                  <ProofView proof={u.photo} />
+                </div>
               ))}
             </div>
           )}
           {issues.length > 0 && (
-            <div className="rounded-lg bg-danger/5 p-2.5">
+            <div className="rounded-lg p-2.5" style={stageTint(stage.name)}>
               <p className="mb-1 font-medium text-danger">Issues raised here</p>
               {issues.slice().reverse().map((u) => (
-                <p key={u.id} className="text-muted"><span className="text-foreground">{u.id}</span> · {shortRole(u.role)} — {u.title}</p>
+                <div key={u.id} className="space-y-1">
+                  <p className="text-muted"><span className="text-foreground">{u.id}</span> · {shortRole(u.role)} — {u.title}{u.resolved && " (resolved)"}</p>
+                  <ProofView proof={u.photo} label="Issue photo" />
+                  <ProofView proof={u.fixPhoto} label="Fix proof" />
+                </div>
               ))}
             </div>
           )}
@@ -95,12 +136,12 @@ export function StageReview({ project, stage, stageIndex }: { project: Project; 
 }
 
 function RoleCard({
-  row, stage, mine, canAct, blockedBy, expanded, toggle, state, update, project, stageIndex,
+  row, stage, mine, canAct, blockedBy, expanded, toggle, state, update, project, stageIndex, openCount,
 }: {
   row: RoleRow; stage: ProjectStage; mine: boolean; canAct: boolean; blockedBy: string | null;
   expanded: boolean; toggle: () => void;
   state: ReturnType<typeof useStageReview>["state"]; update: ReturnType<typeof useStageReview>["update"];
-  project: Project; stageIndex: number;
+  project: Project; stageIndex: number; openCount: number;
 }) {
   const m = meta[row.status];
   const points = pointsFor(stage.name, row.role);
@@ -108,15 +149,20 @@ function RoleCard({
   const openIssues = (pid: string) => state.issues.filter((i) => i.role === row.role && i.pointId === pid && !i.resolved);
   const allTicked = tick.length === points.length && !points.some((p) => openIssues(p.id).length > 0);
   const editable = canAct && row.status !== "approved";
+  const approveLabel = row.role === REVIEW_CHAIN[REVIEW_CHAIN.length - 1] ? "Final approval" : "Approve";
+  const canApprove = allTicked && openCount === 0;
   const canTick = mine && stage.status !== "pending"; // checklist is always clickable in its own card
 
-  const [mode, setMode] = useState<"reject" | "pending" | "update" | "issue" | null>(null);
+  const [mode, setMode] = useState<"approve" | "reject" | "pending" | "update" | "issue" | null>(null);
   const [text, setText] = useState("");
-  const close = () => { setMode(null); setText(""); };
+  // One camera photo at a time: for the decision / update / issue being saved
+  const [photo, setPhoto] = useState<PhotoProof | null>(null);
+  const [resolving, setResolving] = useState<string | null>(null);
+  const close = () => { setMode(null); setText(""); setPhoto(null); };
 
   const toggleTick = (id: string) =>
     update((s) => {
-      const cur = tick; // effective ticks (includes all ticks of approved roles)
+      const cur = s.checks[row.role] ?? tick; // saved ticks, else the effective ones
       return { ...s, checks: { ...s.checks, [row.role]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] } };
     });
 
@@ -125,42 +171,52 @@ function RoleCard({
   const [issueText, setIssueText] = useState("");
   const raisePointIssue = (p: { id: string; text: string }) => {
     const t = issueText.trim();
-    if (!t) return;
+    if (!t || !photo) return;
     const id = `IR-${2000 + Math.floor(Math.random() * 8000)}`;
     update((s) => ({
       ...s,
       checks: { ...s.checks, [row.role]: tick.filter((x) => x !== p.id) },
-      issues: [...s.issues, { id, title: t, role: row.role, date: today(), pointId: p.id }],
+      issues: [...s.issues, { id, title: t, role: row.role, date: today(), pointId: p.id, photo }],
     }));
     saveSiteItem("issues", project.id, {
       id, projectId: project.id, projectName: project.name, title: `${p.text}: ${t}`, stage: stage.name,
       location: `${stage.name} (stage ${stageIndex + 1})`, priority: "medium", status: "open",
-      assignedTo: "-", raisedBy: appConfig.currentUser.name, raisedOn: today(),
+      assignedTo: "-", raisedBy: appConfig.currentUser.name, raisedOn: today(), photo,
     });
     setIssuePoint(null);
     setIssueText("");
+    setPhoto(null);
   };
-  const resolveIssue = (id: string) => update((s) => ({ ...s, issues: s.issues.map((i) => (i.id === id ? { ...i, resolved: true } : i)) }));
+  const resolveIssue = (id: string) => {
+    if (!photo) return;
+    update((s) => ({ ...s, issues: s.issues.map((i) => (i.id === id ? { ...i, resolved: true, fixPhoto: photo } : i)) }));
+    const saved = readSiteItems<{ id: string }>("issues", project.id, []).find((i) => i.id === id);
+    if (saved) updateSiteItem("issues", project.id, { ...saved, pending: undefined, status: "resolved", resolvedOn: today(), fixPhoto: photo });
+    setResolving(null);
+    setPhoto(null);
+  };
 
   const decide = (status: DecisionStatus, reason?: string) => {
-    update((s) => ({ ...s, decisions: { ...s.decisions, [row.role]: { status, reason, date: today(), by: appConfig.currentUser.name } } }));
+    update((s) => ({ ...s, decisions: { ...s.decisions, [row.role]: { status, reason, date: realToday(), by: appConfig.currentUser.name, photo: photo ?? undefined } } }));
     close();
   };
 
   const submitExtra = () => {
     const t = text.trim();
+    if (!photo) return;
+    if (mode === "approve") return decide("approved", t || undefined);
+    if (mode === "pending") return decide("pending", t || undefined);
     if (!t) return;
     if (mode === "reject") return decide("rejected", t);
-    if (mode === "pending") return decide("pending", t);
-    if (mode === "update") update((s) => ({ ...s, updates: [...s.updates, { role: row.role, text: t, date: today() }] }));
+    if (mode === "update") update((s) => ({ ...s, updates: [...s.updates, { role: row.role, text: t, date: realToday(), photo }] }));
     if (mode === "issue") {
       const id = `IR-${2000 + Math.floor(Math.random() * 8000)}`;
-      update((s) => ({ ...s, issues: [...s.issues, { id, title: t, role: row.role, date: today() }] }));
+      update((s) => ({ ...s, issues: [...s.issues, { id, title: t, role: row.role, date: today(), photo }] }));
       // Should show in the site's Issues tab / Issues page as well
       saveSiteItem("issues", project.id, {
         id, projectId: project.id, projectName: project.name, title: t, stage: stage.name,
         location: `${stage.name} (stage ${stageIndex + 1})`, priority: "medium", status: "open",
-        assignedTo: "-", raisedBy: appConfig.currentUser.name, raisedOn: today(),
+        assignedTo: "-", raisedBy: appConfig.currentUser.name, raisedOn: today(), photo,
       });
     }
     close();
@@ -183,6 +239,7 @@ function RoleCard({
 
       {expanded && (
         <div className="border-t border-border px-3 py-2.5">
+          {row.photo && <div className="mb-2 max-w-xs"><ProofView proof={row.photo} label={`${m.label} - photo proof`} /></div>}
           {points.length > 0 && <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted">Check these before approving</p>}
           <ul className="space-y-1.5">
             {points.map((p) => {
@@ -202,25 +259,34 @@ function RoleCard({
                       <span className={cn(!on && "text-muted")}>{p.text}</span>
                     </label>
                     {canTick && !on && (
-                      <button onClick={() => { setIssuePoint(issuePoint === p.id ? null : p.id); setIssueText(""); }}
+                      <button onClick={() => { setIssuePoint(issuePoint === p.id ? null : p.id); setIssueText(""); setPhoto(null); setResolving(null); setMode(null); }}
                         className="flex shrink-0 items-center gap-1 text-[11px] text-danger hover:underline">
                         <TriangleAlert size={12} /> Issue
                       </button>
                     )}
                   </div>
                   {issues.map((i) => (
-                    <div key={i.id} className="ml-6 mt-1 flex items-start justify-between gap-2 rounded-md bg-danger/5 px-2 py-1 text-xs">
+                    <div key={i.id} className="ml-6 mt-1 rounded-md px-2 py-1 text-xs" style={stageTint(stage.name)}>
+                      <div className="flex items-start justify-between gap-2">
                       <span className="text-danger"><b>{i.id}</b> · Issue raised — {i.title} <span className="text-muted">(work pending)</span></span>
-                      {canTick && <button onClick={() => resolveIssue(i.id)} className="shrink-0 text-primary hover:underline">Resolve</button>}
+                      {canTick && <button onClick={() => { setResolving(resolving === i.id ? null : i.id); setPhoto(null); setIssuePoint(null); setMode(null); }} className="shrink-0 text-primary hover:underline">Resolve</button>}
+                      </div>
+                      {resolving === i.id && (
+                        <div className="mt-1.5 space-y-1.5">
+                          <CameraProof label="Fix proof photo" value={photo} onChange={setPhoto} />
+                          <button disabled={!photo} onClick={() => resolveIssue(i.id)} className={buttonStyles("primary", "h-7 text-xs disabled:opacity-40")}>Mark resolved</button>
+                        </div>
+                      )}
                     </div>
                   ))}
                   {issuePoint === p.id && (
                     <div className="ml-6 mt-1 rounded-md border border-border bg-surface p-2">
                       <textarea value={issueText} onChange={(e) => setIssueText(e.target.value)} rows={2} autoFocus placeholder="What is the issue with this point?"
                         className="w-full resize-none rounded-md border border-border bg-background p-2 text-sm outline-none focus:border-primary" />
+                      <div className="mt-1.5"><CameraProof label="Issue photo" value={photo} onChange={setPhoto} /></div>
                       <div className="mt-1.5 flex justify-end gap-2">
-                        <button onClick={() => { setIssuePoint(null); setIssueText(""); }} className={buttonStyles("outline", "h-7 text-xs")}>Cancel</button>
-                        <button disabled={!issueText.trim()} onClick={() => raisePointIssue(p)} className={buttonStyles("primary", "h-7 text-xs disabled:opacity-40")}>Raise issue</button>
+                        <button onClick={() => { setIssuePoint(null); setIssueText(""); setPhoto(null); }} className={buttonStyles("outline", "h-7 text-xs")}>Cancel</button>
+                        <button disabled={!issueText.trim() || !photo} onClick={() => raisePointIssue(p)} className={buttonStyles("primary", "h-7 text-xs disabled:opacity-40")}>Raise issue</button>
                       </div>
                     </div>
                   )}
@@ -243,23 +309,23 @@ function RoleCard({
               <div className="flex flex-wrap gap-2">
                 {editable && (
                   <>
-                    <button disabled={!allTicked} onClick={() => decide("approved")} title={allTicked ? "" : "Tick all points to approve"}
+                    <button disabled={!canApprove} onClick={() => { setMode("approve"); setText(""); setPhoto(null); }} title={canApprove ? "" : openCount ? "Resolve all issues first" : "Tick all points to approve"}
                       className={buttonStyles("primary", "h-8 disabled:cursor-not-allowed disabled:opacity-40")}>
-                      <Check size={14} /> Approve
+                      <Check size={14} /> {approveLabel}
                     </button>
-                    <button onClick={() => { setMode("reject"); setText(points.filter((p) => !tick.includes(p.id)).map((p) => p.text).join("; ")); }}
+                    <button onClick={() => { setMode("reject"); setPhoto(null); setText(points.filter((p) => !tick.includes(p.id)).map((p) => p.text).join("; ")); }}
                       className={buttonStyles("outline", "h-8 text-danger")}>
                       <CircleX size={14} /> Reject
                     </button>
-                    <button onClick={() => setMode("pending")} className={buttonStyles("outline", "h-8")}>
+                    <button onClick={() => { setMode("pending"); setText(""); setPhoto(null); }} className={buttonStyles("outline", "h-8")}>
                       <Clock size={14} /> Keep pending
                     </button>
                   </>
                 )}
-                <button onClick={() => setMode("update")} className={buttonStyles("outline", "h-8")}>
+                <button onClick={() => { setMode("update"); setText(""); setPhoto(null); }} className={buttonStyles("outline", "h-8")}>
                   <MessageSquarePlus size={14} /> Status update
                 </button>
-                <button onClick={() => setMode("issue")} className={buttonStyles("outline", "h-8")}>
+                <button onClick={() => { setMode("issue"); setPhoto(null); setResolving(null); setIssuePoint(null); }} className={buttonStyles("outline", "h-8")}>
                   <TriangleAlert size={14} /> Raise issue
                 </button>
               </div>
@@ -268,17 +334,18 @@ function RoleCard({
               {mode && (
                 <div className="rounded-lg border border-border bg-surface p-2.5">
                   <label className="mb-1 block text-xs font-medium">
-                    {{ reject: "Why reject? (reason is required)", pending: "Pending note (optional)", update: "Status update", issue: "Issue title" }[mode]}
+                    {{ approve: "Approval remark (optional)", reject: "Why reject? (reason is required)", pending: "Pending note (optional)", update: "Status update", issue: "Issue title" }[mode]}
                   </label>
                   <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} autoFocus
                     className="w-full resize-none rounded-md border border-border bg-background p-2 text-sm outline-none focus:border-primary" />
+                  <div className="mt-2"><CameraProof key={mode} label={mode === "issue" ? "Issue photo" : "Photo proof"} value={photo} onChange={setPhoto} /></div>
                   <div className="mt-2 flex justify-end gap-2">
                     <button onClick={close} className={buttonStyles("outline", "h-8")}>Cancel</button>
                     <button
-                      disabled={mode !== "pending" && !text.trim()}
-                      onClick={mode === "pending" ? () => decide("pending", text.trim() || undefined) : submitExtra}
+                      disabled={!photo || (mode !== "pending" && mode !== "approve" && !text.trim())}
+                      onClick={submitExtra}
                       className={buttonStyles("primary", "h-8 disabled:opacity-40")}>
-                      {{ reject: "Reject", pending: "Save pending", update: "Post update", issue: "Raise issue" }[mode]}
+                      {{ approve: approveLabel, reject: "Reject", pending: "Save pending", update: "Post update", issue: "Raise issue" }[mode]}
                     </button>
                   </div>
                 </div>

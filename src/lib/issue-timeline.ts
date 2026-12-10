@@ -13,6 +13,6 @@ export function getIssueTimeline(issue: Issue): IssueStep[] {
     { label: "Assigned to contractor", done: true, date: issue.raisedOn, by: "Project Manager", note: issue.assignedTo },
     { label: "In progress", done: level >= 1, date: level >= 1 ? started : undefined, by: level >= 1 ? issue.assignedTo : undefined },
     { label: "Resolved", done: level >= 2, date: issue.resolvedOn, by: level >= 2 ? issue.assignedTo : undefined, note: level >= 2 ? "Photo uploaded" : undefined },
-    { label: "Closed", done: level >= 3, date: issue.closedOn, by: level >= 3 ? "Quality Team" : undefined, note: level >= 3 ? "Approved" : undefined },
+    { label: "Closed", done: level >= 3, date: issue.closedOn, by: level >= 3 ? (issue.closedBy ?? "Quality Team") : undefined, note: level >= 3 ? "Approved" : undefined },
   ];
 }

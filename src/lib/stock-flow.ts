@@ -1,6 +1,7 @@
 // Stock request workflow: rules + helpers (pure functions, no React).
-// Flow: Requester -> (Senior, only for juniors) -> Accountant -> Project Manager
-//       -> (Superadmin, only above the limit) -> Stock Keeper issue -> Accountant billing -> payment.
+// Flow: Contractor -> Project Manager -> Store Keeper checks -> Superadmin approves
+//       -> Accountant bills -> Store Keeper sends material -> Contractor confirms receipt.
+// Payment is marked by the Accountant any time after the bill.
 
 export type Role = "superadmin" | "pm" | "accountant" | "stock-keeper" | "senior" | "junior" | "contractor";
 
@@ -16,27 +17,27 @@ export const roles: { id: Role; label: string; user: string }[] = [
 ];
 export const roleLabel = (r: Role) => roles.find((x) => x.id === r)!.label;
 
-export type Stage = "senior" | "accountant" | "pm" | "superadmin" | "store";
+export type Stage = "pm" | "store" | "superadmin" | "accountant" | "dispatch" | "receive";
 export const stageMeta: Record<Stage, { label: string; short: string; role: Role }> = {
-  senior: { label: "Senior Engineer verification", short: "Senior Engineer", role: "senior" },
-  accountant: { label: "Accountant approval", short: "Accountant", role: "accountant" },
-  pm: { label: "Project Manager approval", short: "Project Manager", role: "pm" },
-  superadmin: { label: "Superadmin approval (over limit)", short: "Superadmin", role: "superadmin" },
-  store: { label: "Store Keeper issues stock", short: "Store Keeper", role: "stock-keeper" },
+  pm: { label: "Project Manager forwards to Store Keeper", short: "Project Manager", role: "pm" },
+  store: { label: "Store Keeper checks stock", short: "Store Keeper", role: "stock-keeper" },
+  superadmin: { label: "Superadmin approval", short: "Superadmin", role: "superadmin" },
+  accountant: { label: "Accountant bill / invoice", short: "Accountant", role: "accountant" },
+  dispatch: { label: "Store Keeper sends material", short: "Dispatch", role: "stock-keeper" },
+  receive: { label: "Contractor confirms receipt", short: "Receipt", role: "contractor" },
 };
 
-export type Status = "pending" | "rejected" | "issued" | "billed" | "closed";
+export type Status = "pending" | "rejected" | "dispatched" | "closed";
 export const statusMeta: Record<Status, { label: string; badge: string }> = {
   pending: { label: "In approval", badge: "bg-warning/10 text-warning" },
   rejected: { label: "Rejected", badge: "bg-danger/10 text-danger" },
-  issued: { label: "Pending billing", badge: "bg-info/10 text-info" },
-  billed: { label: "Payment due", badge: "bg-primary/10 text-primary" },
-  closed: { label: "Closed", badge: "bg-success/10 text-success" },
+  dispatched: { label: "Material sent", badge: "bg-info/10 text-info" },
+  closed: { label: "Received", badge: "bg-success/10 text-success" },
 };
 
 export type LogEntry = {
-  stage: Stage | "request" | "billing" | "payment";
-  action: "requested" | "approved" | "rejected" | "escalated" | "issued" | "billed" | "paid";
+  stage: Stage | "request" | "payment";
+  action: "requested" | "approved" | "checked" | "billed" | "dispatched" | "received" | "rejected" | "paid";
   by: string;
   role: Role;
   at: string;
@@ -61,7 +62,7 @@ export type StockRequest = {
   flow: Stage[];
   step: number; // how many stages are done
   status: Status;
-  overLimit?: boolean;
+  overLimit?: boolean; // site balance was less than the quantity asked
   log: LogEntry[];
   issue?: { qty: number; receiver: string; proof: string; at: string; by: string };
   invoice?: Invoice;
@@ -99,51 +100,45 @@ export function duration(from: string, to: string) {
   return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
 }
 
-// ---------- Request helpers ----------
-export const currentStage = (r: StockRequest): Stage | undefined => (r.status === "pending" ? r.flow[r.step] : undefined);
+// Stage waiting for someone (a dispatched request still waits for the receipt)
+export const currentStage = (r: StockRequest): Stage | undefined =>
+  r.status === "pending" || r.status === "dispatched" ? r.flow[r.step] : undefined;
 export const canAct = (r: StockRequest, role: Role) => {
   const s = currentStage(r);
   return !!s && stageMeta[s].role === role;
 };
 
-export function newRequestFlow(role: Role): Stage[] {
-  return role === "junior" ? ["senior", "accountant", "pm", "store"] : ["accountant", "pm", "store"];
-}
+export const newRequestFlow = (): Stage[] => ["pm", "store", "superadmin", "accountant", "dispatch", "receive"];
 
 export function waitingText(r: StockRequest) {
   const s = currentStage(r);
   return s ? `Waiting: ${stageMeta[s].short}` : statusMeta[r.status].label;
 }
 
-export function approve(r: StockRequest, a: Actor, remark: string, overLimit: boolean): StockRequest {
-  const stage = r.flow[r.step];
-  // If more than the limit is requested at a PM's stage, escalate to Superadmin (new stage in between)
-  if (stage === "pm" && overLimit) {
-    const flow = [...r.flow.slice(0, r.step + 1), "superadmin" as Stage, ...r.flow.slice(r.step + 1)];
-    return { ...r, flow, step: r.step + 1, overLimit: true, log: [...r.log, { stage, action: "escalated", ...a, remark }] };
-  }
-  return { ...r, step: r.step + 1, log: [...r.log, { stage, action: "approved", ...a, remark }] };
+// Close the current stage with a log entry
+function advance(r: StockRequest, a: Actor, action: LogEntry["action"], remark?: string): StockRequest {
+  return { ...r, step: r.step + 1, log: [...r.log, { stage: r.flow[r.step], action, ...a, remark }] };
 }
+
+export const approve = (r: StockRequest, a: Actor, remark: string) => advance(r, a, r.flow[r.step] === "store" ? "checked" : "approved", remark);
 
 export function reject(r: StockRequest, a: Actor, remark: string): StockRequest {
   return { ...r, status: "rejected", log: [...r.log, { stage: r.flow[r.step], action: "rejected", ...a, remark }] };
 }
 
-export function issueStock(r: StockRequest, a: Actor, d: { qty: number; receiver: string; proof: string }): StockRequest {
-  return {
-    ...r, status: "issued", step: r.step + 1,
-    issue: { ...d, at: a.at, by: a.by },
-    log: [...r.log, { stage: "store", action: "issued", ...a, remark: `${d.qty} ${r.unit} to ${d.receiver}` }],
-  };
-}
+export const billRequest = (r: StockRequest, a: Actor, invoice: Invoice): StockRequest =>
+  ({ ...advance(r, a, "billed", `Invoice ${invoice.no}`), invoice });
 
-export function billRequest(r: StockRequest, a: Actor, invoice: Invoice): StockRequest {
-  return { ...r, status: "billed", invoice, log: [...r.log, { stage: "billing", action: "billed", ...a, remark: `Invoice ${invoice.no}` }] };
-}
+export const dispatchStock = (r: StockRequest, a: Actor, d: { receiver: string; proof: string }): StockRequest => ({
+  ...advance(r, a, "dispatched", `${r.qty} ${r.unit} · ${d.proof}`), status: "dispatched",
+  issue: { qty: r.qty, ...d, at: a.at, by: a.by },
+});
+
+export const receiveStock = (r: StockRequest, a: Actor): StockRequest => ({ ...advance(r, a, "received"), status: "closed" });
 
 export function payRequest(r: StockRequest, a: Actor, payRef: string): StockRequest {
   return {
-    ...r, status: "closed", invoice: { ...r.invoice!, paidOn: a.at, payRef },
+    ...r, invoice: { ...r.invoice!, paidOn: a.at, payRef },
     log: [...r.log, { stage: "payment", action: "paid", ...a, remark: payRef }],
   };
 }
@@ -167,7 +162,13 @@ export function buildLedger(allocs: Allocation[], moves: Movement[], reqs: Stock
     if (m.type === "grn") r.received += m.qty;
     else r.adjusted += m.dir * m.qty;
   }
-  for (const q of reqs) if (q.issue) row(q.siteId, q.item, q.unit).issued += q.issue.qty;
+  // Material sent against a request is bought for it: counted as received and issued
+  for (const q of reqs) {
+    if (!q.issue) continue;
+    const r = row(q.siteId, q.item, q.unit);
+    r.issued += q.issue.qty;
+    if (q.invoice) r.received += q.issue.qty;
+  }
   for (const r of rows.values()) r.balance = r.allocated + r.received + r.adjusted - r.issued;
   return [...rows.values()];
 }

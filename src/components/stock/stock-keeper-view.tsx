@@ -142,22 +142,22 @@ export function StockKeeperView({ initialTab, gateId }: { initialTab?: string; g
     }
   }, [gateId, d.passes, d.central]);
 
-  const queue = d.requests.filter((r) => currentStage(r) === "store");
+  const queue = d.requests.filter((r) => ["store", "dispatch"].includes(currentStage(r) ?? ""));
   const incoming = d.passes.filter((p) => p.kind === "material" && p.status !== "rejected");
 
   return (
     <>
-      <PageHeader title="Store Keeper" description="Issue approved stock, track site stock and log goods received, returns and damages." />
+      <PageHeader title="Store Keeper" description="Check requests, send approved material, track site stock and log goods received, returns and damages." />
 
       <Tabs value={tab} onChange={setTab} tabs={[
-        { id: "queue", label: "Issue Queue", count: queue.length },
+        { id: "queue", label: "My Queue", count: queue.length },
         { id: "stock", label: "Site Stock" },
         { id: "grn", label: "Goods Received" },
         { id: "returns", label: "Returns / Damaged" },
         { id: "adjust", label: "Adjustments" },
       ]} />
 
-      {tab === "queue" && <RequestTable rows={queue} role={role} onOpen={setOpen} empty="No approved requests waiting for issue." />}
+      {tab === "queue" && <RequestTable rows={queue} role={role} onOpen={setOpen} empty="No requests waiting for stock check or dispatch." />}
 
       {tab === "stock" && (
         <div className={tableWrap}>

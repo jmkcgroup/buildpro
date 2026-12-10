@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 import { X } from "lucide-react";
-import type { Role } from "@/lib/stock-flow";
 import { useDialog } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 

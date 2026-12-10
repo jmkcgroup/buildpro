@@ -9,7 +9,7 @@ import { RequestDrawer } from "./request-drawer";
 import { RequestTable, siteName } from "./request-table";
 import { Empty, Tabs, td, th, tableWrap } from "./ui";
 
-type Tab = "approvals" | "billing" | "ledger" | "due";
+type Tab = "billing" | "ledger" | "due";
 
 function InvoiceTable({ rows, onOpen, empty }: { rows: StockRequest[]; onOpen: (id: string) => void; empty: string }) {
   return (
@@ -25,7 +25,7 @@ function InvoiceTable({ rows, onOpen, empty }: { rows: StockRequest[]; onOpen: (
                 <tr key={r.id} onClick={() => onOpen(r.id)} className="cursor-pointer hover:bg-surface-muted">
                   <td className={td}><p className="font-medium">{r.invoice!.no}</p><p className="text-xs text-muted">{r.invoice!.date} · {r.id}</p></td>
                   <td className={td}>{r.invoice!.vendor}</td>
-                  <td className={td}>{siteName(r.siteId)}<p className="text-xs text-muted">{r.issue!.qty} {r.unit} · {r.item}</p></td>
+                  <td className={td}>{siteName(r.siteId)}<p className="text-xs text-muted">{r.qty} {r.unit} · {r.item}</p></td>
                   <td className={cn(td, "text-right tabular-nums")}>{money(r.invoice!.amount)}<p className="text-xs text-muted">GST {r.invoice!.gst}%</p></td>
                   <td className={td}>
                     <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", r.invoice!.paidOn ? "bg-success/10 text-success" : "bg-warning/10 text-warning")}>
@@ -45,20 +45,19 @@ function InvoiceTable({ rows, onOpen, empty }: { rows: StockRequest[]; onOpen: (
 export function AccountantView() {
   const { requests } = useStockData();
   const [role] = useRole();
-  const [tab, setTab] = useState<Tab>("approvals");
+  const [tab, setTab] = useState<Tab>("billing");
   const [open, setOpen] = useState<string | null>(null);
 
-  const approvals = requests.filter((r) => currentStage(r) === "accountant");
-  const toBill = requests.filter((r) => r.status === "issued");
+  const toBill = requests.filter((r) => currentStage(r) === "accountant");
   const invoiced = requests.filter((r) => r.invoice);
-  const due = requests.filter((r) => r.status === "billed");
+  const due = invoiced.filter((r) => !r.invoice!.paidOn);
 
   // Site + material wise cost (only already billed)
   const cost = new Map<string, { site: string; item: string; unit: string; qty: number; amount: number }>();
   for (const r of invoiced) {
     const k = `${r.siteId}|${r.item}`;
     const c = cost.get(k) ?? { site: siteName(r.siteId), item: r.item, unit: r.unit, qty: 0, amount: 0 };
-    c.qty += r.issue!.qty;
+    c.qty += r.qty;
     c.amount += r.invoice!.amount;
     cost.set(k, c);
   }
@@ -67,22 +66,19 @@ export function AccountantView() {
 
   return (
     <>
-      <PageHeader title="Accountant" description="Approve stock requests, enter bills and invoices for issued stock, and track payments." />
+      <PageHeader title="Accountant" description="Enter bills and invoices for approved material, and track payments." />
 
       <Tabs value={tab} onChange={setTab} tabs={[
-        { id: "approvals", label: "Pending Approvals", count: approvals.length },
         { id: "billing", label: "Billing & Invoices", count: toBill.length },
         { id: "ledger", label: "Stock Cost Ledger" },
         { id: "due", label: "Payments Due", count: due.length },
       ]} />
 
-      {tab === "approvals" && <RequestTable rows={approvals} role={role} onOpen={setOpen} empty="No requests waiting for accountant approval." />}
-
       {tab === "billing" && (
         <div className="space-y-6">
           <section>
-            <h2 className="mb-2 text-sm font-semibold">Issued stock waiting for bill entry</h2>
-            <RequestTable rows={toBill} role={role} onOpen={setOpen} empty="Nothing waiting for billing. Bills show here after the Store Keeper issues stock." />
+            <h2 className="mb-2 text-sm font-semibold">Approved requests waiting for bill entry</h2>
+            <RequestTable rows={toBill} role={role} onOpen={setOpen} empty="Nothing waiting for billing. Requests show here after Superadmin approval." />
           </section>
           <section>
             <h2 className="mb-2 text-sm font-semibold">Invoices</h2>

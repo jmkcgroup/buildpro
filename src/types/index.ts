@@ -1,5 +1,4 @@
-// Shared TypeScript types. Types of every module will be added here.
-export type Status = "completed" | "in-progress" | "at-risk" | "delayed";
+
 
 export type KpiIcon = "projects" | "sites" | "progress" | "issues" | "critical";
 
@@ -121,6 +120,11 @@ export type Issue = {
   raisedOn: string;       // ISO date
   resolvedOn?: string;
   closedOn?: string;
+  closedBy?: string;
+  pending?: string;       // why it is not resolved yet
+  log?: { text: string; by: string; on: string; photo?: import("@/components/camera-proof").PhotoProof }[]; // status updates
+  photo?: import("@/components/camera-proof").PhotoProof;    // taken while raising
+  fixPhoto?: import("@/components/camera-proof").PhotoProof; // taken while resolving
 };
 
 export type IssueStep = {
@@ -200,6 +204,11 @@ export type Worker = {
   outTime?: string;
   wage: number;           // today's wage (absent = 0)
   kyc: "verified" | "pending";
+  // Registration details
+  photo?: string;         // image URL; initials are shown when missing
+  age?: number;
+  phone?: string;
+  address?: string;
 };
 
 export type ReplacementRequest = {
