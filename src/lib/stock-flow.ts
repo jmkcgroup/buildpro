@@ -73,6 +73,7 @@ export type MovementType = "grn" | "return" | "damaged" | "adjustment";
 export type Movement = {
   id: string; type: MovementType; siteId: string; item: string; unit: string; qty: number;
   dir: 1 | -1; ref: string; note: string; by: string; at: string;
+  gateKey?: string; // the vehicle at the gate that brought it
 };
 export const movementMeta: Record<MovementType, string> = { grn: "Goods received", return: "Returned", damaged: "Damaged", adjustment: "Adjustment" };
 

@@ -19,4 +19,6 @@ export const appConfig = {
 export const dashboards = [
   { title: "Super Admin", url: process.env.NEXT_PUBLIC_CEO_URL ?? "http://localhost:3000" },
   { title: "Project Manager", url: process.env.NEXT_PUBLIC_PM_URL ?? "http://localhost:3001" },
+  { title: "Gatekeeper", url: process.env.NEXT_PUBLIC_GATE_URL ?? "http://localhost:3006" },
+  { title: "Supervisor", url: process.env.NEXT_PUBLIC_SUPERVISOR_URL ?? "http://localhost:3007" },
 ];

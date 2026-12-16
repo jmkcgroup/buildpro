@@ -61,7 +61,7 @@ export function useStockData() {
     requests, allocations, movements, passes, central, ledger, balance, allocate,
     saveRequest: (r: StockRequest) => setRequests(requests.some((x) => x.id === r.id) ? requests.map((x) => (x.id === r.id ? r : x)) : [r, ...requests]),
     nextRequestId: () => `SR-${1000 + requests.length + 1}`,
-    addMovement: (m: Omit<Movement, "id">) => setMovements([{ id: `MV-${1000 + movements.length + 1}`, ...m }, ...movements]),
+    addMovements: (list: Omit<Movement, "id">[]) => setMovements([...list.map((m, i) => ({ id: `MV-${1001 + movements.length + i}`, ...m })).reverse(), ...movements]),
     savePass: (p: GatePass) => setPasses(passes.some((x) => x.id === p.id) ? passes.map((x) => (x.id === p.id ? p : x)) : [p, ...passes]),
     nextPassId: () => `GP-${1000 + passes.length + 1}`,
   };

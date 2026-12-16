@@ -1,7 +1,7 @@
 ﻿import {
   LayoutDashboard, ChartColumn, Building2, CircleAlert, ShieldCheck,
   Handshake, HardHat, Database, Settings, Users, ListChecks, ClipboardList, Tags,
-  BadgeCheck, Wrench, Boxes, Package, FileCheck, PackageCheck, Warehouse, Receipt, DoorOpen,
+  BadgeCheck, Wrench, Boxes, Package, FileCheck, PackageCheck, Warehouse, Receipt, DoorOpen, ScanEye,
   type LucideIcon,
 } from "lucide-react";
 import { issueStatus } from "@/data/dashboard";
@@ -48,6 +48,7 @@ export const navigation: NavGroup[] = [
       { label: "Contracts & Contractors", href: "/contractors", icon: Handshake },
       { label: "Workforce", href: "/workforce", icon: HardHat },
       { label: "Gate Pass", href: "/gate-pass", icon: DoorOpen },
+      { label: "Gatekeeper", href: "/gatekeeper", icon: ScanEye },
     ],
   },
   {

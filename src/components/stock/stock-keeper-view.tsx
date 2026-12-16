@@ -9,6 +9,7 @@ import { useRole, useStockData } from "@/lib/stock-store";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { GateVehicles, sameDelivery, useGateVehicles } from "./gate-vehicles";
 import { RequestDrawer } from "./request-drawer";
 import { RequestTable, siteName } from "./request-table";
 import { Empty, Field, fieldClass, Modal, Tabs, td, th, tableWrap } from "./ui";
@@ -42,7 +43,7 @@ function MoveForm({ types, defaults, onClose }: {
     if (!(Number(qty) > 0)) return setErr("Enter a valid quantity.");
     if (needsNote && !note.trim()) return setErr("Reason is required.");
     if (sign < 0 && Number(qty) > d.balance(siteId, itemName)) return setErr("Quantity is more than current site stock.");
-    d.addMovement({ type, siteId, item: itemName, unit, qty: Number(qty), dir: sign as 1 | -1, ref: ref.trim(), note: note.trim(), by: user, at: nowLocal() });
+    d.addMovements([{ type, siteId, item: itemName, unit, qty: Number(qty), dir: sign as 1 | -1, ref: ref.trim(), note: note.trim(), by: user, at: nowLocal() }]);
     onClose();
   }
 
@@ -126,6 +127,7 @@ function grnFormFor(g: GatePass, itemNames: string[]) {
 
 export function StockKeeperView({ initialTab, gateId }: { initialTab?: string; gateId?: string }) {
   const d = useStockData();
+  const gate = useGateVehicles();
   const [role] = useRole();
   const [tab, setTab] = useState<Tab>((initialTab as Tab) || "queue");
   const [open, setOpen] = useState<string | null>(null);
@@ -143,7 +145,7 @@ export function StockKeeperView({ initialTab, gateId }: { initialTab?: string; g
   }, [gateId, d.passes, d.central]);
 
   const queue = d.requests.filter((r) => ["store", "dispatch"].includes(currentStage(r) ?? ""));
-  const incoming = d.passes.filter((p) => p.kind === "material" && p.status !== "rejected");
+  const incoming = d.passes.filter((p) => p.kind === "material" && p.status !== "rejected" && !gate.all.some((e) => sameDelivery(e, p)));
 
   return (
     <>
@@ -152,7 +154,7 @@ export function StockKeeperView({ initialTab, gateId }: { initialTab?: string; g
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: "queue", label: "My Queue", count: queue.length },
         { id: "stock", label: "Site Stock" },
-        { id: "grn", label: "Goods Received" },
+        { id: "grn", label: "Goods Received", count: gate.toCount.length },
         { id: "returns", label: "Returns / Damaged" },
         { id: "adjust", label: "Adjustments" },
       ]} />
@@ -188,9 +190,10 @@ export function StockKeeperView({ initialTab, gateId }: { initialTab?: string; g
       {tab === "grn" && (
         <>
           <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-sm text-muted">Trucks at the gate: {incoming.filter((p) => p.status === "inside").length} inside. Log received material below.</p>
+            <p className="text-sm text-muted">Vehicles with material come here from the gate by themselves. Count the material, then save the GRN.</p>
             <button onClick={() => setForm({ types: ["grn"] })} className={buttonStyles("primary")}><Plus size={16} /> Log goods received</button>
           </div>
+          <GateVehicles vehicles={gate.toCount} />
           {incoming.length > 0 && (
             <div className="mb-4 flex flex-wrap gap-2">
               {incoming.map((p) => (
