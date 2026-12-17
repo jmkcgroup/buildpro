@@ -1,5 +1,5 @@
 ﻿import {
-  LayoutDashboard, ChartColumn, Building2, CircleAlert, ShieldCheck,
+  LayoutDashboard, ChartColumn, Building2, CircleAlert, ShieldCheck, FileText,
   Handshake, HardHat, Database, Settings, Users, ListChecks, ClipboardList, Tags,
   BadgeCheck, Wrench, Boxes, Package, FileCheck, PackageCheck, Warehouse, Receipt, DoorOpen, ScanEye,
   type LucideIcon,
@@ -31,6 +31,7 @@ export const navigation: NavGroup[] = [
       { label: "Sites", href: "/sites", icon: Building2 },
       { label: "Issues & Resolution", href: "/issues", icon: CircleAlert, badge: issueStatus.open },
       { label: "Safety & Quality", href: "/safety-quality", icon: ShieldCheck },
+      { label: "Documents", href: "/documents", icon: FileText },
     ],
   },
   {

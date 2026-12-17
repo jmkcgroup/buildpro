@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { allotRoles } from "@/lib/allot";
 import Link from "next/link";
 import { useState } from "react";
 import { FileText, Plus, Trash2, Upload, X } from "lucide-react";
@@ -10,7 +11,7 @@ import { cn } from "@/lib/utils";
 // Extra sections of the New Site form: team roles, checklists, documents, stock plan.
 export type TeamPick = Record<string, string[]>; // role -> member names
 export type ExtraPoint = { id: string; text: string };
-export type SiteDoc = { id: string; name: string; size: number; category: string; file?: File }; // file is only the currently picked one (not saved)
+export type SiteDoc = { id: string; name: string; size: number; category: string; file?: File; role?: string; note?: string }; // file is only the currently picked one (not saved)
 export type MaterialRow = { id: string; material: string; qty: string };
 
 export const inputClass =
@@ -172,12 +173,17 @@ export function DocumentPicker({ docs, onChange }: { docs: SiteDoc[]; onChange: 
       {docs.length > 0 && (
         <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
           {docs.map((d) => (
-            <li key={d.id} className="flex items-center gap-3 px-3 py-2">
+            <li key={d.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
               <FileText size={18} className="shrink-0 text-muted" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm">{d.name}</span>
                 <span className="block text-xs text-muted">{(d.size / 1024 / 1024).toFixed(2)} MB</span>
               </span>
+              <select aria-label="Allot to role" value={d.role ?? ""} onChange={(e) => onChange(docs.map((x) => (x.id === d.id ? { ...x, role: e.target.value } : x)))} className={cn(inputClass, "h-9 w-40")}>
+                <option value="">Allot to role…</option>
+                {allotRoles.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+              {d.role && <input aria-label="What to get done" placeholder="What to get done" value={d.note ?? ""} onChange={(e) => onChange(docs.map((x) => (x.id === d.id ? { ...x, note: e.target.value } : x)))} className={cn(inputClass, "h-9 w-48")} />}
               <select
                 value={d.category}
                 onChange={(e) => onChange(docs.map((x) => (x.id === d.id ? { ...x, category: e.target.value } : x)))}

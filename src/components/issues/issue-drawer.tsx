@@ -1,62 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Check, MapPin, X } from "lucide-react";
 import type { Issue } from "@/types";
 import { getIssueTimeline } from "@/lib/issue-timeline";
 import { issueBucket, issueStatusMeta, priorityMeta } from "@/lib/health";
-import { DATA_AS_OF, formatDate, stageTint } from "@/lib/stages";
+import { formatDate, stageTint } from "@/lib/stages";
 import { useDialog } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 import { ShareIssue } from "@/components/share-issue";
-import { updateSiteItem } from "@/lib/site-store";
-import { CameraProof, ProofView, type PhotoProof } from "@/components/camera-proof";
-import { buttonStyles } from "@/components/ui/button";
-import { appConfig } from "@/lib/config";
+import { ProofView } from "@/components/camera-proof";
 
-// Status options by the current status of the issue
-const ACTIVE = [
-  { key: "resolved", label: "Resolved", photo: true, remark: false },
-  { key: "pending", label: "Pending - not resolved yet", photo: false, remark: true },
-  { key: "in-progress", label: "In progress", photo: false, remark: false },
-];
-const REOPEN = { key: "reopen", label: "Reopen - problem is back", photo: false, remark: true };
-const OPTIONS = {
-  open: ACTIVE,
-  "in-progress": ACTIVE,
-  resolved: [{ key: "closed", label: "Final approval - close issue", photo: true, remark: false }, REOPEN],
-  closed: [REOPEN],
-};
-
-// Issue detail panel that opens from the right side.
-export function IssueDrawer({ issue: initial, onClose }: { issue: Issue; onClose: () => void }) {
-  const [issue, setIssue] = useState(initial);
-  const [proof, setProof] = useState<PhotoProof | null>(null);
+// Issue detail panel that opens from the right side, view only for Super Admin.
+export function IssueDrawer({ issue, onClose }: { issue: Issue; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const [choice, setChoice] = useState("");
-  const [remark, setRemark] = useState("");
   useDialog(panelRef, onClose);
-
-  const options = OPTIONS[issue.status];
-  const picked = options.find((o) => o.key === choice) ?? options[0];
-  const ready = (!picked.photo || !!proof) && (!picked.remark || !!remark.trim());
-
-  function save() {
-    if (!ready) return;
-    const note = remark.trim();
-    const by = appConfig.currentUser.name;
-    const next: Issue = { ...issue, pending: undefined, log: [...(issue.log ?? []), { text: note ? `${picked.label}: ${note}` : picked.label, by, on: DATA_AS_OF, photo: proof ?? undefined }] };
-    if (picked.key === "resolved") Object.assign(next, { status: "resolved", resolvedOn: DATA_AS_OF, fixPhoto: proof });
-    if (picked.key === "pending") next.pending = note;
-    if (picked.key === "in-progress") next.status = "in-progress";
-    if (picked.key === "closed") Object.assign(next, { status: "closed", closedOn: DATA_AS_OF, closedBy: by });
-    if (picked.key === "reopen") Object.assign(next, { status: "open", resolvedOn: undefined, closedOn: undefined, closedBy: undefined, fixPhoto: undefined });
-    updateSiteItem("issues", issue.projectId, next);
-    setIssue(next);
-    setProof(null);
-    setRemark("");
-    setChoice("");
-  }
 
   const status = issueStatusMeta[issueBucket(issue)];
   const priority = priorityMeta[issue.priority];
@@ -113,16 +71,6 @@ export function IssueDrawer({ issue: initial, onClose }: { issue: Issue; onClose
           </dl>
 
           {issue.pending && <p className="rounded-xl bg-orange-500/10 px-3 py-2 text-sm"><b>Pending:</b> {issue.pending}</p>}
-
-          <div className="space-y-2 rounded-xl border border-border p-3">
-            <label className="block text-xs font-semibold">Update status
-              <select value={picked.key} onChange={(e) => setChoice(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm font-normal">
-                {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-              </select>
-            </label>
-            <textarea value={remark} onChange={(e) => setRemark(e.target.value)} rows={2} aria-label="Remark" placeholder={picked.remark ? "Reason (required)" : "Remark"} className="w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary" />
-            <CameraProof label={picked.photo ? "Photo proof (required)" : "Photo proof (optional)"} value={proof} onChange={setProof} />
-          </div>
 
           {issue.log && (
             <div className="space-y-2">
@@ -181,9 +129,6 @@ export function IssueDrawer({ issue: initial, onClose }: { issue: Issue; onClose
           </div>
         </div>
 
-        <div className="border-t border-border p-4">
-          <button onClick={save} disabled={!ready} className={cn(buttonStyles("primary"), "w-full justify-center disabled:opacity-50")}>Save status</button>
-        </div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { sendDoc } from "@/lib/allot";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { removeSiteItem, updateSiteItem, useSiteItems, useSiteTick } from "@/lib/site-store";
@@ -124,13 +125,22 @@ function Form({ project, team = [], contractorIds = [] }: { project?: SavedProje
     values.contractorIds.filter((c) => !contractorIds.includes(c)).forEach((c) => updateSiteItem("contractors", id, { id: c }));
   }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     const found = validate(values);
     setErrors(found);
     const ok = Object.keys(found).length === 0;
-    setSaved(ok);
-    if (ok && project) {
+    setSaved(false);
+    if (!ok) return;
+    // Send the allotted files to their roles; a sent file is not sent again
+    for (const d of values.docs) {
+      if (!d.file || !d.role) continue;
+      const error = await sendDoc({ site: values.name, role: d.role, title: `${d.category} - ${d.name}`, note: d.note ?? "" }, d.file);
+      if (error) return setErrors({ docs: error });
+      d.file = undefined;
+    }
+    setSaved(true);
+    if (project) {
       const { name, area, stage, startDate, targetDate, manager, budgetCr, sites, checklistIds, extraPoints, docs, materials, plan } = values;
       updateSiteItem<SavedProject>("details", project.id, {
         ...project, name, area, stage, startDate, targetDate, manager, budgetCr: Number(budgetCr), sites: Number(sites),
@@ -255,6 +265,7 @@ function Form({ project, team = [], contractorIds = [] }: { project?: SavedProje
       <Card>
         <CardTitle title="Documents & drawings" />
         <DocumentPicker docs={values.docs} onChange={(v) => set("docs", v)} />
+        <Err msg={errors.docs} />
       </Card>
 
       <Card>

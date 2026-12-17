@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Capture, Item, STAGES, issueState, issueTone, type Daily, type Issue, type Proof } from "@/components/flow-panel";
+import { Item, STAGES, issueState, issueTone, type Daily, type Issue } from "@/components/flow-panel";
 import { ProofView, type PhotoProof } from "@/components/camera-proof";
 import { stageTint } from "@/lib/stages";
 
@@ -21,17 +21,13 @@ type Review = {
 const CHAIN = ["Supervisor", "Junior Engineer", "Senior Engineer", "Assistant Project Manager", "Project Manager", "Super Admin"];
 const tone: Record<string, string> = { approved: "text-success", rejected: "text-danger", pending: "text-muted" };
 
-const STATUSES = ["Work in progress", "Completed", "Problem"];
-const field = "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm";
-const btn = "rounded-lg border border-border px-3 py-1.5 text-xs font-medium disabled:opacity-40";
-const main = "rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-40";
 const day = (at: string) => new Date(at).toLocaleDateString("en-IN", { dateStyle: "medium" });
 const title = (d: Daily) => `${d.role}${d.percent == null ? "" : ` · ${d.percent}% done`}${d.action === "Daily" ? "" : ` · ${d.action}`}`;
 
 // "Project" matches all its blocks, and "Project · Block" also sees project-level entries
 const sameSite = (a: string, b: string) => a === b || a.startsWith(`${b} · `) || b.startsWith(`${a} · `);
 
-export function StageReports({ site, stage, steps, done, roles, approvals }: { site: string; stage: string; steps?: Step[]; done?: boolean; roles: string[]; approvals?: Approval[] }) {
+export function StageReports({ site, stage, steps, done, approvals }: { site: string; stage: string; steps?: Step[]; done?: boolean; approvals?: Approval[] }) {
   const [data, setData] = useState<{ issues: Issue[]; daily: Daily[]; reviews?: Record<string, Review> }>({ issues: [], daily: [] });
   const load = useCallback(() => {
     fetch("/api/flow").then((r) => r.json()).then(setData).catch(() => {});
@@ -60,7 +56,7 @@ export function StageReports({ site, stage, steps, done, roles, approvals }: { s
     <div className="space-y-1.5">
       <p className="text-[11px] text-muted">Click a step to see its daily reports and proof</p>
       {[...list, ...extra.map((name): Step => ({ name }))].map((s) => (
-        <StepRow key={s.name} step={s} history={daily.filter((d) => d.activity === s.name)} site={site} stage={stage} roles={roles} onOpen={load} />
+        <StepRow key={s.name} step={s} history={daily.filter((d) => d.activity === s.name)} onOpen={load} />
       ))}
       {approvals && allDone && (
         <p className="rounded-lg bg-success/10 p-2 text-xs font-medium text-success">
@@ -120,7 +116,7 @@ function ApprovalStatus({ approvals, review }: { approvals: Approval[]; review?:
   );
 }
 
-function StepRow({ step, history, site, stage, roles, onOpen }: { step: Step; history: Daily[]; site: string; stage: string; roles: string[]; onOpen: () => void }) {
+function StepRow({ step, history, onOpen }: { step: Step; history: Daily[]; onOpen: () => void }) {
   const latest = history.filter((d, i) => history.findIndex((x) => x.role === d.role) === i); // one per role
   const older = history.filter((d) => !latest.includes(d));
   const percent = history.find((d) => d.percent != null)?.percent;
@@ -149,49 +145,8 @@ function StepRow({ step, history, site, stage, roles, onOpen }: { step: Step; hi
             <ul className="mt-2 grid gap-3 sm:grid-cols-2">{older.map((d) => <Item key={d.id} e={d} title={title(d)} />)}</ul>
           </details>
         )}
-        <ReportForm site={site} stage={stage} activity={step.name} roles={roles} />
+        {!history.length && <p className="text-xs text-muted">No report yet</p>}
       </div>
     </details>
-  );
-}
-
-function ReportForm({ site, stage, activity, roles }: { site: string; stage: string; activity: string; roles: string[] }) {
-  const [open, setOpen] = useState(false);
-  const [role, setRole] = useState(roles[0]);
-  const [status, setStatus] = useState(STATUSES[0]);
-  const [percent, setPercent] = useState("");
-  const [remark, setRemark] = useState("");
-  const [proof, setProof] = useState<Proof | null>(null);
-  const [msg, setMsg] = useState("");
-  const contractor = role === "Contractor";
-
-  if (!open) return <button type="button" className={btn} onClick={() => setOpen(true)}>+ Add today&apos;s report</button>;
-
-  async function save() {
-    const res = await fetch("/api/flow", { method: "POST", body: JSON.stringify({ kind: "daily", action: status, role, site, stage, activity, percent, remark, proof }) });
-    if (!res.ok) return setMsg((await res.json().catch(() => null))?.error ?? "Could not save.");
-    setOpen(false);
-    setProof(null);
-    setRemark("");
-    setPercent("");
-    setMsg("");
-    window.dispatchEvent(new Event("flow-saved"));
-  }
-
-  return (
-    <div className="space-y-2 rounded-lg border border-border p-3">
-      {roles.length > 1
-        ? <select className={field} value={role} onChange={(e) => setRole(e.target.value)}>{roles.map((r) => <option key={r}>{r}</option>)}</select>
-        : <p className="text-xs text-muted">Reporting as: {role}</p>}
-      <select className={field} value={status} onChange={(e) => setStatus(e.target.value)}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-      {contractor && <input className={field} type="number" min={0} max={100} placeholder="Work done %" value={percent} onChange={(e) => setPercent(e.target.value)} />}
-      <input className={field} placeholder="Remark" value={remark} onChange={(e) => setRemark(e.target.value)} />
-      <Capture value={proof} onChange={setProof} />
-      {msg && <p className="text-xs text-danger">{msg}</p>}
-      <div className="flex gap-2">
-        <button type="button" className={main} disabled={!proof || (contractor && !percent)} onClick={save}>Save report</button>
-        <button type="button" className={btn} onClick={() => { setOpen(false); setProof(null); }}>Cancel</button>
-      </div>
-    </div>
   );
 }

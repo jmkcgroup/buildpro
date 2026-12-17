@@ -148,11 +148,10 @@ function StageCard({ project, stage: s, index, last }: { project: Project; stage
             site={project.name}
             stage={s.name}
             steps={s.activities.map((a) => ({ name: a.name, done: a.done, reason: a.reason, info: formatRange(a.start, a.end) }))}
-            roles={["Super Admin"]}
           />
         </div>
 
-        <StageReview project={project} stage={s} stageIndex={index} />
+        <StageReview project={project} stage={s} />
       </details>
     </li>
   );

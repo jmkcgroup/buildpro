@@ -307,7 +307,6 @@ export function SiteIssues({ project, issues }: { project: Project; issues: Issu
   const editMode = useEditMode();
   return (
     <div className="space-y-3">
-      <div className="flex justify-end"><AddButton project={project} kind="issues" /></div>
       {editMode ? (
         <EditList project={project} kind="issues" items={list} label={(i) => `${i.id} · ${i.title} · ${i.priority}`} />
       ) : (

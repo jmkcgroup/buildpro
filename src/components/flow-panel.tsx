@@ -131,7 +131,7 @@ export function FlowPanel({ roles }: { roles: string[] }) {
   const [data, setData] = useState<{ issues: Issue[]; daily: Daily[] }>({ issues: [], daily: [] });
   const [role, setRole] = useState(roles[0]);
   const [sel, setSel] = useState("");
-  const [form, setForm] = useState({ title: "", site: SITES[0], stage: "RCC", activity: "", percent: "", remark: "" });
+  const [form, setForm] = useState({ site: SITES[0], stage: "RCC", activity: "", percent: "", remark: "" });
   const [proof, setProof] = useState<Proof | null>(null);
   const [msg, setMsg] = useState("");
   const [choice, setChoice] = useState("");
@@ -147,7 +147,7 @@ export function FlowPanel({ roles }: { roles: string[] }) {
     return () => clearInterval(t);
   }, [open, load]);
 
-  const reset = () => { setProof(null); setMsg(""); setChoice(""); setForm((f) => ({ ...f, title: "", activity: "", percent: "", remark: "" })); };
+  const reset = () => { setProof(null); setMsg(""); setChoice(""); setForm((f) => ({ ...f, activity: "", percent: "", remark: "" })); };
   const field = (k: keyof typeof form) => ({ value: form[k], onChange: (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value }) });
 
   async function send(body: object) {
@@ -252,7 +252,7 @@ export function FlowPanel({ roles }: { roles: string[] }) {
             <p className="font-medium">{issue.resolved ? "✓ Resolved" : `Waiting for: ${STEPS[issue.step]}`}</p>
             {!issue.resolved && issue.pending && <p className="rounded-lg bg-warning/10 p-2 text-xs text-warning"><b>Pending:</b> {issue.pending}</p>}
             <ul className="space-y-3">{issue.history.map((h) => <Item key={h.id} e={h} title={`${h.role} - ${h.action}`} />)}</ul>
-            {picked && (
+            {picked && role !== "Super Admin" && (
               <div className="space-y-2 rounded-lg border border-border p-3">
                 <label className="block text-xs font-semibold">Update status
                   <select className={`${input} mt-1 font-normal`} value={picked.action} onChange={(e) => { setChoice(e.target.value); setMsg(""); }}>
@@ -267,15 +267,6 @@ export function FlowPanel({ roles }: { roles: string[] }) {
           </>
         ) : (
           <>
-            <details className="rounded-lg border border-border p-3">
-              <summary className="cursor-pointer font-semibold">Raise issue</summary>
-              <div className="mt-2 space-y-2">
-                <input className={input} placeholder="Issue title" {...field("title")} />
-                {siteStage}
-                <Capture value={proof} onChange={setProof} />
-                <button className={main} disabled={!proof || !form.title.trim()} onClick={() => send({ kind: "raise", action: "Raised" })}>Raise</button>
-              </div>
-            </details>
             <div className="flex flex-wrap gap-1.5">
               {FILTERS.map((f) => (
                 <button key={f} className={filter === f ? main : btn} onClick={() => setFilter(f)}>

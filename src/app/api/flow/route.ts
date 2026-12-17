@@ -63,9 +63,12 @@ export async function POST(req: Request) {
   const entry: Entry = { id: crypto.randomUUID(), role: b.role, action: b.action, remark: b.remark ?? "", at: new Date().toISOString(), proof: p };
 
   if (b.kind === "daily") {
+    // "Approved" / "Verified" / "Not OK" are checks, not reports
+    if (b.role !== "Contractor" && !["Approved", "Verified", "Not OK"].includes(b.action)) return fail("Only the contractor can add a daily report.");
     if (!b.role || !b.site || !b.stage || !b.activity) return fail("Role, site, stage and step are required.");
     db.daily.unshift({ ...entry, site: b.site, stage: b.stage, activity: b.activity, percent: b.role === "Contractor" ? Math.min(100, Math.max(0, Number(b.percent) || 0)) : undefined });
   } else if (b.kind === "raise") {
+    if (b.role !== "Quality Engineer" && b.role !== "Safety Engineer") return fail("Only Quality and Safety engineers can raise an issue.");
     db.issues.unshift({
       id: b.id || `IS-${Date.now().toString(36).toUpperCase()}`, title: b.title, site: b.site, stage: b.stage, item: b.item,
       source: b.role, step: 0, resolved: false, history: [{ ...entry, action: "Raised" }],

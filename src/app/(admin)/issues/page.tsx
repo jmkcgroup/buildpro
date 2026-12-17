@@ -6,7 +6,6 @@ import { avgResolution, criticalOverdue, issueStatus } from "@/data/dashboard";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { IssueList } from "@/components/issues/issue-list";
-import { RaiseIssueButton } from "@/components/projects/add-menu";
 
 export const metadata: Metadata = { title: "Issues & Resolution" };
 
@@ -49,7 +48,7 @@ export default function IssuesPage() {
 
   return (
     <>
-      <PageHeader title="Issues & Resolution" description="Track every site issue across all sites, from raised to closed." actions={<RaiseIssueButton projects={projects} />} />
+      <PageHeader title="Issues & Resolution" description="Track every site issue across all sites, from raised to closed." />
 
       <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((s) => (
