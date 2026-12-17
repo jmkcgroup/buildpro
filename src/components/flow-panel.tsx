@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { stageTint } from "@/lib/stages";
 
 // Issue status chain + contractor daily progress, same data in every dashboard (/api/flow).
-const STEPS = ["Contractor", "Supervisor", "Junior Engineer", "Senior Engineer", "Assistant PM", "Project Manager", "Quality / Safety"];
+const STEPS = ["Contractor", "Supervisor", "Quality / Safety"];
 export const STAGES: Record<string, string[]> = {
   RCC: ["Excavation & footing", "Columns", "Beams", "Slabs", "Curing"],
   "Floor Finishing": ["Screeding", "Tiling", "Grouting & levelling", "Skirting", "Polishing"],
@@ -125,8 +125,9 @@ export function Item({ e, title }: { e: Entry; title: string }) {
   );
 }
 
-export function FlowPanel({ roles }: { roles: string[] }) {
-  const [open, setOpen] = useState(false);
+// inline: only the issues, as part of a page. site: only that site's issues
+export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: boolean; site?: string }) {
+  const [open, setOpen] = useState(!!inline);
   const [tab, setTab] = useState<"issues" | "daily">("issues");
   const [data, setData] = useState<{ issues: Issue[]; daily: Daily[] }>({ issues: [], daily: [] });
   const [role, setRole] = useState(roles[0]);
@@ -164,8 +165,9 @@ export function FlowPanel({ roles }: { roles: string[] }) {
       <select className={input} {...field("stage")}>{Object.keys(STAGES).map((s) => <option key={s}>{s}</option>)}</select>
     </div>
   );
-  const issue = data.issues.find((i) => i.id === sel);
-  const myTurn = issue && !issue.resolved && (issue.step < 6
+  const issues = site ? data.issues.filter((i) => i.site.startsWith(site)) : data.issues;
+  const issue = issues.find((i) => i.id === sel);
+  const myTurn = issue && !issue.resolved && (issue.step < 2
     ? role === STEPS[issue.step]
     : role === issue.source || (!/Quality|Safety/.test(issue.source) && /Quality|Safety/.test(role)));
   const canReopen = !!issue?.resolved && (role === issue.source || /Quality|Safety|Project Manager|Super Admin/.test(role));
@@ -174,14 +176,18 @@ export function FlowPanel({ roles }: { roles: string[] }) {
   const options = !issue ? [] : issue.resolved
     ? (canReopen ? [{ action: "Reopen", label: "Reopen - problem is back", remark: true }] : [])
     : [
+        ...(myTurn && issue.step === 0 ? [
+          ...(issue.history.some((h) => h.action === "Work started") ? [] : [{ action: "Work started", label: "Start work", remark: false }]),
+          { action: "Update", label: "In progress - work update", remark: false },
+        ] : []),
         ...(myTurn ? [{
-          action: issue.step === 0 ? "Work done" : issue.step === 6 ? "Final resolved" : "Approved",
-          label: issue.step === 0 ? "Resolved - work done" : issue.step === 6 ? "Resolved - final approval" : "Resolved - approve",
+          action: issue.step === 0 ? "Work done" : issue.step === 2 ? "Final resolved" : "Approved",
+          label: issue.step === 0 ? "Completely resolved - send to Supervisor" : issue.step === 2 ? "Approve and close issue" : "Approve - resolved properly",
           remark: false,
         }] : []),
         { action: "Pending", label: "Pending - not resolved yet", remark: true },
-        ...(myTurn && issue.step > 0 ? [{ action: "Rejected", label: "Not fixed - send back to Contractor", remark: true }] : []),
-        { action: "Update", label: "Progress note only", remark: false },
+        ...(myTurn && issue.step > 0 ? [{ action: "Rejected", label: "Not resolved - send back to Contractor", remark: true }] : []),
+        ...(myTurn && issue.step === 0 ? [] : [{ action: "Update", label: "Progress note only", remark: false }]),
       ];
   const picked = options.find((o) => o.action === choice) ?? options[0];
 
@@ -189,13 +195,13 @@ export function FlowPanel({ roles }: { roles: string[] }) {
     return <button onClick={() => setOpen(true)} className={`${main} fixed bottom-4 right-4 z-40 shadow-lg`}>Issue status & daily updates</button>;
   }
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
-      <div className="h-full w-full max-w-lg space-y-3 overflow-y-auto bg-surface p-4 text-sm">
-        <div className="flex items-center gap-2">
+    <div className={inline ? "mb-6" : "fixed inset-0 z-50 flex justify-end bg-black/40"}>
+      <div className={inline ? "space-y-3 rounded-2xl border border-border bg-surface p-4 text-sm" : "h-full w-full max-w-lg space-y-3 overflow-y-auto bg-surface p-4 text-sm"}>
+        {inline ? <p className="font-semibold">Site issues - live status</p> : <div className="flex items-center gap-2">
           <button className={tab === "issues" ? main : btn} onClick={() => { setTab("issues"); reset(); }}>Issues</button>
           <button className={tab === "daily" ? main : btn} onClick={() => { setTab("daily"); reset(); }}>Daily progress</button>
           <button className={`${btn} ml-auto`} onClick={() => { setOpen(false); reset(); setSel(""); }}>Close</button>
-        </div>
+        </div>}
         {roles.length > 1
           ? <select className={input} value={role} onChange={(e) => { setRole(e.target.value); reset(); }}>{roles.map((r) => <option key={r}>{r}</option>)}</select>
           : <p className="text-xs text-muted">You are: {role}</p>}
@@ -249,7 +255,7 @@ export function FlowPanel({ roles }: { roles: string[] }) {
                 <li key={s} className={`rounded-full px-2 py-0.5 text-[11px] ${issue.resolved || k < issue.step ? "bg-success text-white" : k === issue.step ? "bg-warning text-white" : "bg-surface-muted text-muted"}`}>{s}</li>
               ))}
             </ol>
-            <p className="font-medium">{issue.resolved ? "✓ Resolved" : `Waiting for: ${STEPS[issue.step]}`}</p>
+            <p className="font-medium">{issue.resolved ? "✓ Approved and closed" : `Waiting for: ${STEPS[issue.step]}`}</p>
             {!issue.resolved && issue.pending && <p className="rounded-lg bg-warning/10 p-2 text-xs text-warning"><b>Pending:</b> {issue.pending}</p>}
             <ul className="space-y-3">{issue.history.map((h) => <Item key={h.id} e={h} title={`${h.role} - ${h.action}`} />)}</ul>
             {picked && role !== "Super Admin" && (
@@ -270,17 +276,17 @@ export function FlowPanel({ roles }: { roles: string[] }) {
             <div className="flex flex-wrap gap-1.5">
               {FILTERS.map((f) => (
                 <button key={f} className={filter === f ? main : btn} onClick={() => setFilter(f)}>
-                  {f} {data.issues.filter((i) => f === "All" || issueState(i) === f).length}
+                  {f} {issues.filter((i) => f === "All" || issueState(i) === f).length}
                 </button>
               ))}
             </div>
-            {data.issues.filter((i) => filter === "All" || issueState(i) === filter).map((i) => (
+            {issues.filter((i) => filter === "All" || issueState(i) === filter).map((i) => (
               <button key={i.id} className="block w-full rounded-lg border border-border p-3 text-left" style={stageTint(i.stage)} onClick={() => { setSel(i.id); reset(); }}>
                 <p className="flex items-start justify-between gap-2 font-medium">{i.id} · {i.title}<span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] ${issueTone[issueState(i)]}`}>{issueState(i)}</span></p>
-                <p className="text-xs text-muted">{i.site} · {i.resolved ? "✓ Resolved" : `Waiting for ${STEPS[i.step]}`}</p>
+                <p className="text-xs text-muted">{i.site} · {i.resolved ? "✓ Closed" : `Waiting for ${STEPS[i.step]}${i.step === 0 && i.history.some((h) => h.action === "Work started") ? " (work in progress)" : ""}`}</p>
               </button>
             ))}
-            {!data.issues.length && <p className="text-muted">No issues yet.</p>}
+            {!issues.length && <p className="text-muted">No issues yet.</p>}
           </>
         )}
       </div>

@@ -6,7 +6,7 @@ import { connection } from "next/server";
 // ponytail: no auth / DB; the role comes from the dashboard. Replace with a real backend before production.
 
 const FILE = path.join(process.cwd(), "..", ".flow-data.json");
-const STEPS = ["Contractor", "Supervisor", "Junior Engineer", "Senior Engineer", "Assistant PM", "Project Manager"];
+const STEPS = ["Contractor", "Supervisor"]; // after these the raiser (Quality / Safety) approves and closes
 
 type Proof = { src: string; type: "image" | "video"; lat: number; lng: number; at: string };
 type Entry = { id: string; role: string; action: string; remark: string; at: string; proof: Proof };
@@ -86,6 +86,9 @@ export async function POST(req: Request) {
       if (!entry.remark.trim()) return fail("Write why you are reopening it.");
       issue.resolved = false;
       issue.step = 0;
+    } else if (b.action === "Work started") {
+      if (issue.resolved || issue.step !== 0 || b.role !== "Contractor") return fail("Only the contractor can start work on this issue.");
+      delete issue.pending;
     } else if (b.action !== "Update") {
       const final = issue.step === STEPS.length;
       const myTurn = final

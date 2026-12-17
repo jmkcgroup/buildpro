@@ -5,7 +5,6 @@ import { formatDate, formatRange } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { TodayMarker } from "./today-marker";
-import { StageReview } from "./stage-review";
 import { StageReports } from "@/components/stage-reports";
 
 const statusBadge: Record<ProjectStage["status"], { label: string; className: string }> = {
@@ -150,8 +149,6 @@ function StageCard({ project, stage: s, index, last }: { project: Project; stage
             steps={s.activities.map((a) => ({ name: a.name, done: a.done, reason: a.reason, info: formatRange(a.start, a.end) }))}
           />
         </div>
-
-        <StageReview project={project} stage={s} />
       </details>
     </li>
   );

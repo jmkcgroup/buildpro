@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, ArrowLeft, Building2, Handshake, HardHat, IndianRupee, Phone, Star, Users } from "lucide-react";
 import type { Checklist, Issue, Project } from "@/types";
+import { FlowPanel } from "@/components/flow-panel";
 import { IssueList } from "@/components/issues/issue-list";
 import { ChecklistBoard } from "@/components/checklists/checklist-board";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -310,7 +311,10 @@ export function SiteIssues({ project, issues }: { project: Project; issues: Issu
       {editMode ? (
         <EditList project={project} kind="issues" items={list} label={(i) => `${i.id} · ${i.title} · ${i.priority}`} />
       ) : (
-        <IssueList issues={list} />
+        <>
+          <FlowPanel roles={["Super Admin"]} inline site={project.name} />
+          <IssueList issues={list} />
+        </>
       )}
     </div>
   );

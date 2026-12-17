@@ -56,7 +56,7 @@ function IssueProgress({ issues }: { issues: Issue[] }) {
           {resolved > 0 ? `All issues resolved - ${resolved} waiting for final approval.` : "All issues closed with final approval."}
         </p>
       )}
-      <p className="mt-2 text-[11px] text-muted">Flow: Raised → Contractor fixes → Resolved / Pending → Final approval → Closed</p>
+      <p className="mt-2 text-[11px] text-muted">Flow: Raised → Contractor fixes → Supervisor approves → Quality / Safety approves and closes</p>
     </div>
   );
 }

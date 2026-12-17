@@ -2,33 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Item, STAGES, issueState, issueTone, type Daily, type Issue } from "@/components/flow-panel";
-import { ProofView, type PhotoProof } from "@/components/camera-proof";
 import { stageTint } from "@/lib/stages";
 
 // Stage -> steps -> daily reports with photo / video proof (date, time, location).
 // Same data in every dashboard (/api/flow).
 
 export type Step = { name: string; done?: boolean; info?: string; reason?: string };
-export type Approval = { role: string; name: string; status: string; date?: string; note?: string };
-type Review = {
-  project: string; stage: string;
-  state: {
-    decisions: Record<string, { status: string; by: string; date: string; reason?: string; photo?: PhotoProof }>;
-    updates: { role: string; text: string; date: string; photo?: PhotoProof }[];
-    issues: { id: string; title: string; role: string; resolved?: boolean; photo?: PhotoProof; fixPhoto?: PhotoProof }[];
-  };
-};
-const CHAIN = ["Supervisor", "Junior Engineer", "Senior Engineer", "Assistant Project Manager", "Project Manager", "Super Admin"];
-const tone: Record<string, string> = { approved: "text-success", rejected: "text-danger", pending: "text-muted" };
-
 const day = (at: string) => new Date(at).toLocaleDateString("en-IN", { dateStyle: "medium" });
 const title = (d: Daily) => `${d.role}${d.percent == null ? "" : ` · ${d.percent}% done`}${d.action === "Daily" ? "" : ` · ${d.action}`}`;
 
 // "Project" matches all its blocks, and "Project · Block" also sees project-level entries
 const sameSite = (a: string, b: string) => a === b || a.startsWith(`${b} · `) || b.startsWith(`${a} · `);
 
-export function StageReports({ site, stage, steps, done, approvals }: { site: string; stage: string; steps?: Step[]; done?: boolean; approvals?: Approval[] }) {
-  const [data, setData] = useState<{ issues: Issue[]; daily: Daily[]; reviews?: Record<string, Review> }>({ issues: [], daily: [] });
+export function StageReports({ site, stage, steps, done }: { site: string; stage: string; steps?: Step[]; done?: boolean }) {
+  const [data, setData] = useState<{ issues: Issue[]; daily: Daily[] }>({ issues: [], daily: [] });
   const load = useCallback(() => {
     fetch("/api/flow").then((r) => r.json()).then(setData).catch(() => {});
   }, []);
@@ -44,26 +31,23 @@ export function StageReports({ site, stage, steps, done, approvals }: { site: st
   const list: Step[] = steps ?? (STAGES[stage] ?? []).map((name) => ({ name, done }));
   // steps typed by hand in the daily form are shown too
   const extra = [...new Set(daily.map((d) => d.activity))].filter((a) => !list.some((s) => s.name === a));
-  const review = Object.values(data.reviews ?? {}).find((r) => r.stage === stage && sameSite(r.project, site));
   const count = (s: string) => issues.filter((i) => issueState(i) === s).length;
   // all issues of the stage done -> show whose approval is awaited / whether it is final
-  const total = issues.length + (review?.state.issues.length ?? 0);
-  const allDone = total > 0 && count("Resolved") === issues.length && (review?.state.issues.every((i) => i.resolved) ?? true);
-  const finalDone = review?.state.decisions["Super Admin"]?.status === "approved";
-  const nextRole = CHAIN.find((r) => (review?.state.decisions[r]?.status ?? approvals?.find((a) => a.role === r)?.status) !== "approved");
-
+  const rows = approvalRows(list.map((s) => s.name), daily, issues, done ?? list.every((s) => s.done));
+  const allDone = issues.length > 0 && count("Resolved") === issues.length;
+  const next = rows.slice(1).find((r) => r.status !== "Approved");
   return (
     <div className="space-y-1.5">
       <p className="text-[11px] text-muted">Click a step to see its daily reports and proof</p>
       {[...list, ...extra.map((name): Step => ({ name }))].map((s) => (
         <StepRow key={s.name} step={s} history={daily.filter((d) => d.activity === s.name)} onOpen={load} />
       ))}
-      {approvals && allDone && (
+      {allDone && (
         <p className="rounded-lg bg-success/10 p-2 text-xs font-medium text-success">
-          All {total} issues resolved · {finalDone || !nextRole ? "Final approval done" : `Waiting for approval: ${nextRole}`}
+          All {issues.length} issues resolved · {next ? `Waiting for approval: ${next.role}` : "Final approval done"}
         </p>
       )}
-      {approvals && <ApprovalStatus approvals={approvals} review={review} />}
+      <ApprovalStatus rows={rows} />
       {issues.length > 0 && (
         <div className="space-y-1.5 pt-1">
           <p className="text-xs font-medium">Issues in this stage ({issues.length}) <span className="font-normal text-muted">· {count("Resolved")} resolved · {count("Pending")} pending · {count("Open")} open</span></p>
@@ -80,37 +64,47 @@ export function StageReports({ site, stage, steps, done, approvals }: { site: st
   );
 }
 
-function ApprovalStatus({ approvals, review }: { approvals: Approval[]; review?: Review }) {
-  const { decisions = {}, updates = [], issues = [] } = review?.state ?? {};
+// Contractor reports the status -> Supervisor checks and approves -> Quality and Safety check.
+// Every other role only views this.
+const ENGINEERS = ["Quality Engineer", "Safety Engineer"];
+type Row = { role: string; status: string; tone: string; by?: Daily | Issue["history"][number] };
+
+function approvalRows(steps: string[], daily: Daily[], issues: Issue[], done: boolean): Row[] {
+  const fresh = !daily.length && !issues.length; // old finished stage with nothing recorded
+  const claim = daily.find((d) => d.role === "Contractor"); // newest first
+  const contractor: Row = claim
+    ? { role: "Contractor", status: `${claim.action}${claim.percent == null ? "" : ` · ${claim.percent}%`}`, tone: claim.action === "Problem" ? "text-danger" : "text-primary", by: claim }
+    : { role: "Contractor", status: done && fresh ? "Completed" : "No report yet", tone: done && fresh ? "text-success" : "text-muted" };
+
+  const checks = steps.map((s) => daily.find((d) => d.activity === s && d.role === "Supervisor"));
+  const verified = checks.filter((c) => c?.action === "Verified").length;
+  const rejected = checks.find((c) => c?.action === "Not OK");
+  const supervisor: Row = rejected
+    ? { role: "Supervisor", status: "Not OK", tone: "text-danger", by: rejected }
+    : (done && fresh) || (steps.length > 0 && verified === steps.length)
+      ? { role: "Supervisor", status: "Approved", tone: "text-success", by: checks[0] }
+      : { role: "Supervisor", status: verified ? `${verified} of ${steps.length} steps checked` : "Pending", tone: "text-muted" };
+
+  const engineers = ENGINEERS.map((role): Row => {
+    if (issues.some((i) => i.source === role && !i.resolved)) return { role, status: "Issue open", tone: "text-danger" };
+    const by = daily.find((d) => d.role === role && d.action === "Approved")
+      ?? issues.flatMap((i) => i.history).find((h) => h.role === role && h.action === "Final resolved");
+    return by || (done && fresh) ? { role, status: "Approved", tone: "text-success", by } : { role, status: "Pending", tone: "text-muted" };
+  });
+  return [contractor, supervisor, ...engineers];
+}
+
+function ApprovalStatus({ rows }: { rows: Row[] }) {
   return (
     <details className="rounded-lg border border-border bg-surface p-2">
-      <summary className="cursor-pointer text-xs font-medium">Approval status of each role ({Object.keys(decisions).length} with new decision)</summary>
+      <summary className="cursor-pointer text-xs font-medium">Approval status</summary>
       <ul className="mt-2 grid gap-3 sm:grid-cols-2">
-        {CHAIN.map((role) => {
-          const d = decisions[role];
-          const seed = approvals.find((a) => a.role === role);
-          const status = d?.status ?? seed?.status ?? "pending";
-          const reason = d ? d.reason : seed?.note;
-          const date = d?.date ?? seed?.date;
-          return (
-            <li key={role} className="space-y-1 border-l-2 border-border pl-3 text-xs">
-              <p className="font-semibold">{role} · <span className={`capitalize ${tone[status]}`}>{status}</span></p>
-              {(d || seed) && <p className="text-muted">{d?.by ?? seed?.name}{date && ` · ${day(date)}`}</p>}
-              {reason && <p>{reason}</p>}
-              {d?.photo ? <ProofView proof={d.photo} /> : <p className="text-muted">No photo proof</p>}
-              {updates.filter((u) => u.role === role).map((u, i) => (
-                <div key={i} className="space-y-1"><p>Update: {u.text}</p><ProofView proof={u.photo} /></div>
-              ))}
-              {issues.filter((x) => x.role === role).map((x) => (
-                <div key={x.id} className="space-y-1 rounded-md p-2" style={stageTint(review!.stage)}>
-                  <p className="text-danger">{x.id} · {x.title}{x.resolved && " (resolved)"}</p>
-                  <ProofView proof={x.photo} label="Issue photo" />
-                  <ProofView proof={x.fixPhoto} label="Fix proof" />
-                </div>
-              ))}
-            </li>
-          );
-        })}
+        {rows.map((r) => (
+          <li key={r.role} className="border-l-2 border-border pl-3 text-xs">
+            <p className="font-semibold">{r.role} · <span className={r.tone}>{r.status}</span></p>
+            {r.by && <p className="text-muted">{day(r.by.at)}{r.by.remark && ` · ${r.by.remark.split("\n")[0]}`}</p>}
+          </li>
+        ))}
       </ul>
     </details>
   );
