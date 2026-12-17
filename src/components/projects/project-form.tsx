@@ -160,7 +160,7 @@ function Form({ project, team = [], contractorIds = [] }: { project?: SavedProje
         <CardTitle title="Site details" />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Site name" error={errors.name}>
-            <input value={values.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Riverside Residency" className={inputClass} />
+            <input value={values.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Sunrise Enclave" className={inputClass} />
           </Field>
           <Field label="Area (Pune)" error={errors.area}>
             <input value={values.area} onChange={(e) => set("area", e.target.value)} placeholder="e.g. Baner" className={inputClass} />

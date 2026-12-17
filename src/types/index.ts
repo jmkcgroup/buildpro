@@ -50,7 +50,7 @@ export type Project = SiteSummary & {
 
 // A block/tower inside a project (Sites & Stages page)
 export type Site = {
-  id: string;             // "riverside-a"
+  id: string;             // "sunrise-a"
   name: string;           // "Block A"
   projectId: string;
   projectName: string;

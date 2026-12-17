@@ -83,7 +83,7 @@ function Allotted({ role }: { role: string }) {
     </section>
   );
 }
-const SITE = "Riverside Residency, Baner - Block A";
+const SITE = "Sunrise Enclave, Wakad - Block A";
 
 type Plan = "master" | "route" | "safety" | "floor" | "column";
 type RoleDoc = {
@@ -115,6 +115,20 @@ const roles = {
     drawing: { no: "AR-001 Rev B", title: "Site layout of allotted site", plan: "master" },
     work: ["Check Block A progress against the schedule", "Verify contractor manpower at Block A"],
     docs: [{ title: "Contractor work order", note: "XYZ Build - flooring, Block A" }],
+  },
+  senior: {
+    role: "Senior Engineer",
+    rules: ["Work only from the latest released drawing", "Report a mismatch between drawing and site the same day"],
+    drawing: { no: "AR-001 Rev B", title: "Site layout of allotted site", plan: "master" },
+    work: ["Check Block A work against the drawing"],
+    docs: [{ title: "Work schedule", note: "Block A: RCC by 15 Jan, flooring by 28 Feb" }],
+  },
+  junior: {
+    role: "Junior Engineer",
+    rules: ["Work only from the latest released drawing", "Report a mismatch between drawing and site the same day"],
+    drawing: { no: "AR-001 Rev B", title: "Site layout of allotted site", plan: "master" },
+    work: ["Check Block A work against the drawing"],
+    docs: [{ title: "Work schedule", note: "Block A: RCC by 15 Jan, flooring by 28 Feb" }],
   },
   quality: {
     role: "Quality Engineer",

@@ -12,7 +12,7 @@ export const STAGES: Record<string, string[]> = {
   "Interior & Services": ["Plumbing", "False ceiling", "Painting", "Fixtures", "Fire safety"],
   Handover: ["Snag list", "Final cleaning", "Documentation & NOC", "Client walkthrough", "Key handover"],
 };
-const SITES = ["Riverside Residency · Block A", "Skyline Towers · Block A"];
+const SITES = ["Sunrise Enclave · Block A", "Metro Business Park · Block A", "Green View Heights · Block A"];
 
 export type Proof = { src: string; type: "image" | "video"; lat: number; lng: number; at: string };
 type Entry = { id: string; role: string; action: string; remark: string; at: string; proof: Proof };

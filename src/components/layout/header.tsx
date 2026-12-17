@@ -14,7 +14,7 @@ import { getProject } from "@/data/projects";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { CommandPalette } from "./command-palette";
 
-// "/sites/riverside/..." -> ["Riverside Residency"]
+// "/sites/sunrise/..." -> ["Sunrise Enclave"]
 function projectCrumb(pathname: string): Crumb[] {
   const id = pathname.match(/^\/sites\/([^/]+)/)?.[1];
   if (!id) return [];

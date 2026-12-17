@@ -20,6 +20,10 @@ export const notifyCategories = {
 export type NotifyCategory = keyof typeof notifyCategories;
 
 export const notifications: Notification[] = [
-  { id: 1, title: "Critical issue open for 3+ days", detail: "Water leakage at floor slab · Riverside Residency", time: "10 min ago", type: "danger", unread: true, category: "issues" },
-  { id: 2, title: "Checklist pending approval", detail: "Floor finishing quality check · Riverside Residency", time: "1 hour ago", type: "warning", unread: true, category: "checklists" },
+  {"id":1,"title":"Critical issue open for 3+ days","detail":"Water leakage at bathroom slab · Sunrise Enclave","time":"10 min ago","type":"danger","unread":true,"category":"issues"},
+  {"id":2,"title":"Checklist failed","detail":"Electrical installation check rejected · Metro Business Park","time":"1 hour ago","type":"danger","unread":true,"category":"checklists"},
+  {"id":3,"title":"Contractor behind schedule","detail":"Patil Electricals · Metro Business Park","time":"3 hours ago","type":"warning","unread":true,"category":"contractors"},
+  {"id":4,"title":"Contract expiring","detail":"CT-2026-003 ends on 31 Dec · Patil Electricals","time":"Yesterday","type":"warning","unread":true,"category":"contractors"},
+  {"id":5,"title":"Stage completed","detail":"RCC finished · Sunrise Enclave","time":"Yesterday","type":"success","unread":false,"category":"stages"},
+  {"id":6,"title":"Replacement requested","detail":"Arjun V. absent for 3+ days · Sunrise Enclave","time":"Yesterday","type":"info","unread":true,"category":"workforce"},
 ];

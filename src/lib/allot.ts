@@ -1,5 +1,5 @@
 export const allotRoles = [
-  ["all", "All roles"], ["pm", "Project Manager"], ["apm", "Assistant PM"], ["safety", "Safety Engineer"],
+  ["all", "All roles"], ["pm", "Project Manager"], ["apm", "Assistant PM"], ["senior", "Senior Engineer"], ["junior", "Junior Engineer"], ["safety", "Safety Engineer"],
   ["quality", "Quality Engineer"], ["supervisor", "Supervisor"], ["contractor", "Contractor"], ["gatekeeper", "Gatekeeper"],
 ] as const;
 

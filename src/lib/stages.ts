@@ -19,7 +19,7 @@ export function stageTint(name: string) {
 
 // ---------- Date helpers (ISO "YYYY-MM-DD", UTC) ----------
 // Which day the dummy data is a "snapshot" of (issue age, stage windows come from this)
-export const DATA_AS_OF = "2026-12-01";
+export const DATA_AS_OF = "2026-12-17";
 
 const DAY = 86_400_000;
 

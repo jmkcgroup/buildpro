@@ -23,6 +23,14 @@ export function subscribeTheme(callback: () => void) {
 export const themeInitScript = `
 (function () {
   try {
+    if (localStorage.getItem("demo-version") !== "3-sites") {
+      var theme = localStorage.getItem("${STORAGE_KEY}");
+      localStorage.clear();
+      if (theme) localStorage.setItem("${STORAGE_KEY}", theme);
+      localStorage.setItem("demo-version", "3-sites");
+    }
+  } catch (e) {}
+  try {
     var saved = localStorage.getItem("${STORAGE_KEY}");
     var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     if (saved === "dark" || (!saved && prefersDark)) {
