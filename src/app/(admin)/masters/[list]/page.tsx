@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { MasterEditor } from "@/components/masters/master-editor";
 
 export function generateStaticParams() {
-  return Object.keys(masters).map((list) => ({ list }));
+  return Object.keys(masters).filter((list) => list !== "stock-inventory").map((list) => ({ list }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/masters/[list]">): Promise<Metadata> {
@@ -16,7 +16,8 @@ export async function generateMetadata({ params }: PageProps<"/masters/[list]">)
 // /masters/team, /masters/contractors, /masters/roles ... all from a single editor
 export default async function Page({ params }: PageProps<"/masters/[list]">) {
   const { list } = await params;
-  if (!(list in masters)) notFound();
+  // Central stock belongs to the Stock Inventory dashboard: the Superadmin can only view it
+  if (!(list in masters) || list === "stock-inventory") notFound();
   const key = list as MasterKey;
   return (
     <>

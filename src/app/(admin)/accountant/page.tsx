@@ -1,8 +1,4 @@
-import type { Metadata } from "next";
-import { AccountantView } from "@/components/stock/accountant-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Accountant" };
-
-export default function AccountantPage() {
-  return <AccountantView />;
-}
+// Moved: the Superadmin now only views stock (Stock Inventory page)
+export default function Page() { redirect("/stock-inventory"); }

@@ -1,8 +1,4 @@
-import type { Metadata } from "next";
-import { AllocationView } from "@/components/stock/allocation-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Stock Allocation" };
-
-export default function StockAllocationPage() {
-  return <AllocationView />;
-}
+// Moved: the Superadmin now only views stock (Stock Inventory page)
+export default function Page() { redirect("/stock-inventory"); }

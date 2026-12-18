@@ -9,6 +9,8 @@ import { CircleCheck, Save } from "lucide-react";
 import type { Project } from "@/types";
 import { STAGES } from "@/lib/stages";
 import { useMaster } from "@/lib/masters";
+import { appConfig } from "@/lib/config";
+import { InventoryFeed, useInventory } from "@/components/stock/inventory-feed";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -72,7 +74,8 @@ function groupTeam(members: { name: string; role: string }[], safety: boolean) {
 export function ProjectForm({ project }: { project?: Project }) {
   const tick = useSiteTick();
   if (project && !tick) return null;
-  return project ? <EditForm project={project} /> : <Form />;
+  // The feed brings the stock of the Stock Inventory dashboard (view only) and sends the new site's stock plan there
+  return <InventoryFeed>{project ? <EditForm project={project} /> : <Form />}</InventoryFeed>;
 }
 
 function EditForm({ project }: { project: Project }) {
@@ -84,6 +87,8 @@ function EditForm({ project }: { project: Project }) {
 
 function Form({ project, team = [], contractorIds = [] }: { project?: SavedProject; team?: { id: string; name: string; role: string }[]; contractorIds?: string[] }) {
   const router = useRouter();
+  const inventory = useInventory();
+  const [stockMsg, setStockMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [contractorList] = useMaster("contractors");
   const [values, setValues] = useState<Values>({
     name: project?.name ?? "",
@@ -140,6 +145,13 @@ function Form({ project, team = [], contractorIds = [] }: { project?: SavedProje
       d.file = undefined;
     }
     setSaved(true);
+    setStockMsg(null);
+    // New site: send the material plan to the Stock Keeper (he checks, the Accountant bills, then it goes to the site)
+    const wanted = values.materials.filter((m) => m.material && Number(m.qty) > 0).map((m) => ({ item: m.material, qty: Number(m.qty) }));
+    if (!project && wanted.length > 0) {
+      const r = await inventory.command("stock:plan", { siteName: values.name.trim(), items: wanted, note: "Stock plan of the new site", by: appConfig.currentUser.name });
+      setStockMsg(r.ok ? { ok: true, text: "Stock plan sent to the Store Keeper for approval." } : { ok: false, text: r.error ?? "Could not send the stock plan." });
+    }
     if (project) {
       const { name, area, stage, startDate, targetDate, manager, budgetCr, sites, checklistIds, extraPoints, docs, materials, plan } = values;
       updateSiteItem<SavedProject>("details", project.id, {
@@ -272,6 +284,8 @@ function Form({ project, team = [], contractorIds = [] }: { project?: SavedProje
         <CardTitle title="Stock plan (total material needed)" />
         <MaterialPlan rows={values.materials} onChange={(v) => set("materials", v)} />
         <Err msg={errors.materials} />
+        <p className="mt-3 text-xs text-muted">When you create the site, this plan goes to the Store Keeper. He checks the stock, the Accountant makes the bill, then the stock is sent to the site.</p>
+        {stockMsg && <p className={cn("mt-2 text-sm", stockMsg.ok ? "text-success" : "text-danger")}>{stockMsg.text}</p>}
       </Card>
 
       <Card>

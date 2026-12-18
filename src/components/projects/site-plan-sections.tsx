@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { FileText, Plus, Trash2, Upload, X } from "lucide-react";
 import { useMaster } from "@/lib/masters";
+import { useInventory } from "@/components/stock/inventory-feed";
 import { useChecklistTemplates } from "@/lib/checklist-templates";
 import { cn } from "@/lib/utils";
 
@@ -204,7 +205,8 @@ export function DocumentPicker({ docs, onChange }: { docs: SiteDoc[]; onChange: 
 
 // ---------- Stock plan ----------
 export function MaterialPlan({ rows, onChange }: { rows: MaterialRow[]; onChange: (v: MaterialRow[]) => void }) {
-  const [materials] = useMaster("stock-inventory");
+  const { data, slow } = useInventory();
+  const materials = data?.central ?? []; // view only: stock is kept by the Store Keeper
   const unitOf = (name: string) => materials.find((m) => m.name === name)?.unit ?? "";
   const update = (id: string, patch: Partial<MaterialRow>) => onChange(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
@@ -222,6 +224,11 @@ export function MaterialPlan({ rows, onChange }: { rows: MaterialRow[]; onChange
               </select>
               <input type="number" min={0} value={r.qty} onChange={(e) => update(r.id, { qty: e.target.value })} placeholder="Qty" className={cn(inputClass, "w-32")} />
               <span className="w-16 shrink-0 text-sm text-muted">{unitOf(r.material)}</span>
+              {r.material && (() => {
+                const have = materials.find((m) => m.name === r.material)?.qty ?? 0;
+                const short = Number(r.qty) > have;
+                return <span className={cn("w-40 shrink-0 text-xs", short ? "font-medium text-danger" : "text-muted")}>In godown: {have.toLocaleString("en-IN")}{short ? " (short)" : ""}</span>;
+              })()}
               <button type="button" aria-label="Remove row" onClick={() => onChange(rows.filter((x) => x.id !== r.id))} className="text-muted hover:text-danger">
                 <Trash2 size={14} />
               </button>
@@ -234,7 +241,7 @@ export function MaterialPlan({ rows, onChange }: { rows: MaterialRow[]; onChange
           <Plus size={16} /> Add material
         </button>
         <span className="text-xs text-muted">
-          Missing a material? <Link href="/masters/stock-inventory" className="text-primary underline">Add in Stock Inventory master</Link>
+          {data ? <>Stock shown is from the <Link href="/stock-inventory" className="text-primary underline">Stock Inventory</Link> (view only).</> : slow ? "Stock Inventory dashboard is not answering. Check that it is running." : "Loading stock…"}
         </span>
       </div>
     </>

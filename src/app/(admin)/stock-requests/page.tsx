@@ -1,8 +1,4 @@
-import type { Metadata } from "next";
-import { RequestBoard } from "@/components/stock/request-board";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Stock Requests" };
-
-export default function StockRequestsPage() {
-  return <RequestBoard />;
-}
+// Moved: the Superadmin now only views stock (Stock Inventory page)
+export default function Page() { redirect("/stock-inventory"); }

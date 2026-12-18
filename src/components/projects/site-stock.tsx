@@ -3,8 +3,8 @@
 import { useMemo } from "react";
 import { Boxes, IndianRupee, PackageCheck, PackagePlus, Repeat2 } from "lucide-react";
 import type { Project } from "@/types";
-import { fmtDT, isLow, money, statusMeta, type StockRequest } from "@/lib/stock-flow";
-import { useStockData } from "@/lib/stock-store";
+import { fmtDT, isLow, money, statusMeta, type Allocation, type LedgerRow, type StockRequest } from "@/lib/stock-flow";
+import { InventoryFeed, noAnswer, useInventory } from "@/components/stock/inventory-feed";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Empty, td, th, tableWrap } from "@/components/stock/ui";
@@ -19,14 +19,24 @@ const kindOf = (r: StockRequest): Kind =>
 const num = "text-right tabular-nums";
 
 // Site Stock tab: how much was allocated, how much to each block, how much used / replaced / extra, reasons and budget.
+// The numbers come from the Stock Inventory dashboard (view only).
 export function SiteStock({ project }: { project: Project }) {
-  const d = useStockData();
+  return <InventoryFeed><SiteStockLive project={project} /></InventoryFeed>;
+}
+
+function SiteStockLive({ project }: { project: Project }) {
+  const { data, slow } = useInventory();
+  if (!data) return <p role="status" className="rounded-xl border border-border bg-surface px-4 py-10 text-center text-sm text-muted">{slow ? noAnswer : "Loading stock data…"}</p>;
+  return <SiteStockView project={project} requests={data.siteRequests as unknown as StockRequest[]} allocations={data.allocations as Allocation[]} ledgerAll={data.ledger as unknown as LedgerRow[]} />;
+}
+
+function SiteStockView({ project, requests, allocations, ledgerAll }: { project: Project; requests: StockRequest[]; allocations: Allocation[]; ledgerAll: LedgerRow[] }) {
   const blocks = useSiteBlocks(project);
   const blockName = (id?: string) => (id ? blocks.find((b) => b.id === id)?.name ?? id : "Whole site (no block)");
 
-  const reqs = useMemo(() => d.requests.filter((r) => r.siteId === project.id), [d.requests, project.id]);
-  const allocs = d.allocations.filter((a) => a.siteId === project.id);
-  const ledger = d.ledger.filter((r) => r.siteId === project.id);
+  const reqs = useMemo(() => requests.filter((r) => r.siteId === project.id), [requests, project.id]);
+  const allocs = allocations.filter((a) => a.siteId === project.id);
+  const ledger = ledgerAll.filter((r) => r.siteId === project.id);
 
   const issued = reqs.filter((r) => r.issue);
   const qtyOf = (r: StockRequest) => r.issue?.qty ?? 0;

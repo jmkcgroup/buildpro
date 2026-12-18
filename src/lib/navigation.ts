@@ -37,10 +37,7 @@ export const navigation: NavGroup[] = [
   {
     title: "Stock & Finance",
     items: [
-      { label: "Stock Allocation", href: "/stock-allocation", icon: Boxes },
-      { label: "Stock Request", href: "/stock-requests", icon: PackageCheck },
-      { label: "Store Keeper", href: "/stock-keeper", icon: Warehouse },
-      { label: "Accountant", href: "/accountant", icon: Receipt },
+      { label: "Stock Inventory", href: "/stock-inventory", icon: Boxes },
     ],
   },
   {
@@ -69,7 +66,6 @@ export const navigation: NavGroup[] = [
           { label: "Stage Templates", href: "/masters/stage-templates", icon: ListChecks },
           { label: "Checklists", href: "/masters/checklist-templates", icon: ClipboardList },
           { label: "Issue Categories", href: "/masters/issue-categories", icon: Tags },
-          { label: "Stock Inventory", href: "/masters/stock-inventory", icon: Package },
           { label: "Project Types", href: "/masters/project-types", icon: Building2 },
           { label: "Approval Types", href: "/masters/approval-types", icon: FileCheck },
         ],
