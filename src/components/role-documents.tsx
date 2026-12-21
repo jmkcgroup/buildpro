@@ -8,6 +8,9 @@ import { useEffect, useState } from "react";
 // Allotted documents live in the Super Admin app (/api/role-docs), so it must be running.
 export const DOCS_API = (process.env.NEXT_PUBLIC_CEO_URL ?? "http://localhost:3000") + "/api/role-docs";
 export type AllottedDoc = { id: string; site: string; role: string; title: string; note: string; change: string; rev: number; at: string; fileName: string };
+export const SITE_DOCS_API = (process.env.NEXT_PUBLIC_CEO_URL ?? "http://localhost:3000") + "/api/site-docs";
+export type SiteDoc = { id: string; site: string; category: string; title: string; note: string; at: string; fileName: string };
+export const SITE_DOC_CATEGORIES = ["Site Graphics", "Measurements", "Maps & Layouts", "Fire Safety & Exit", "Other"];
 const SEEN = "docs-seen";
 
 // Documents of this role (checked every 10 s) + the ones not yet marked as seen
@@ -74,7 +77,8 @@ function Allotted({ role }: { role: string }) {
                 {d.change && <p className="text-danger">Changed: {d.change}</p>}
                 {d.note && <p>To do: {d.note}</p>}
               </div>
-              <a href={`${DOCS_API}?file=${d.id}&rev=${d.rev}`} target="_blank" rel="noreferrer" className="rounded-lg border border-border px-3 py-2 hover:bg-surface-muted">Open</a>
+              <a href={`${DOCS_API}?file=${d.id}&rev=${d.rev}`} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">View</a>
+              <a href={`${DOCS_API}?file=${d.id}&rev=${d.rev}&dl=1`} download={d.fileName} className="rounded-lg border border-border px-3 py-2 hover:bg-surface-muted">Download</a>
               {fresh && <button type="button" onClick={() => markSeen(d)} className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">Mark as seen</button>}
             </li>
           );
@@ -83,7 +87,47 @@ function Allotted({ role }: { role: string }) {
     </section>
   );
 }
-const SITE = "Sunrise Enclave, Wakad - Block A";
+// Site documents uploaded by the admin (site graphics, measurements, maps, fire exit layouts), same for every role
+export function SiteDocs() {
+  const [docs, setDocs] = useState<SiteDoc[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [cat, setCat] = useState("All");
+  useEffect(() => {
+    const load = () => fetch(SITE_DOCS_API, { cache: "no-store" }).then((r) => r.json()).then((d: SiteDoc[]) => { setDocs(d); setFailed(false); }).catch(() => setFailed(true));
+    load();
+    const timer = setInterval(load, 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const cats = ["All", ...new Set((docs ?? []).map((d) => d.category))];
+  const list = (docs ?? []).filter((d) => cat === "All" || d.category === cat);
+  return (
+    <section className="mb-4 rounded-xl border border-border bg-surface p-4">
+      <h2 className="mb-2 text-sm font-semibold">Site Documents</h2>
+      <p className="mb-3 text-xs text-muted">Site graphics, measurements, maps and fire exit layouts added by the admin.</p>
+      {failed && <p role="alert" className="text-sm text-danger">Could not load. Is the Super Admin app running?</p>}
+      {!failed && docs && !docs.length && <p className="text-sm text-muted">No site documents yet.</p>}
+      {cats.length > 2 && (
+        <div className="mb-2 flex flex-wrap gap-2">
+          {cats.map((c) => <button key={c} type="button" onClick={() => setCat(c)} className={`rounded-lg border px-3 py-1.5 text-xs ${cat === c ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-surface-muted"}`}>{c}</button>)}
+        </div>
+      )}
+      <ul className="divide-y divide-border">
+        {list.map((d) => (
+          <li key={d.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{d.title} <span className="rounded-full bg-surface-muted px-2 text-xs text-muted">{d.category}</span></p>
+              <p className="text-xs text-muted">{d.site} · {new Date(d.at).toLocaleDateString("en-IN")} · {d.fileName}</p>
+              {d.note && <p>{d.note}</p>}
+            </div>
+            <a href={`${SITE_DOCS_API}?file=${d.id}`} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">View</a>
+            <a href={`${SITE_DOCS_API}?file=${d.id}&dl=1`} download={d.fileName} className="rounded-lg border border-border px-3 py-2 hover:bg-surface-muted">Download</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 
 type Plan = "master" | "route" | "safety" | "floor" | "column";
 type RoleDoc = {
@@ -169,89 +213,16 @@ const roles = {
 
 export type RoleKey = keyof typeof roles;
 
-function Box({ x, y, w, h, label, tone = "text-muted" }: { x: number; y: number; w: number; h: number; label: string; tone?: string }) {
-  return (
-    <g className={tone}>
-      <rect x={x} y={y} width={w} height={h} fill="currentColor" fillOpacity={0.1} stroke="currentColor" />
-      <text x={x + w / 2} y={y + h / 2 + 4} textAnchor="middle" fill="currentColor">{label}</text>
-    </g>
-  );
-}
-
-function Route({ d, tone }: { d: string; tone: string }) {
-  return <path d={d} className={tone} fill="none" stroke="currentColor" strokeWidth={4} strokeDasharray="9 5" />;
-}
-
-function Drawing({ plan, title }: { plan: Plan; title: string }) {
-  return (
-    <svg viewBox="0 0 600 340" role="img" aria-label={title} className="w-full rounded-lg border border-border bg-surface-muted text-[13px] text-foreground">
-      {plan === "floor" ? (
-        <>
-          <Box x={40} y={30} w={300} h={180} label="Living 4.8 x 3.6 m" />
-          <Box x={340} y={30} w={220} h={120} label="Kitchen 3.0 x 2.4 m" />
-          <Box x={340} y={150} w={220} h={160} label="Bedroom 3.3 x 3.0 m" />
-          <Box x={40} y={210} w={160} h={100} label="Toilet 2.1 x 1.5 m" tone="text-info" />
-          <Box x={200} y={210} w={140} h={100} label="Passage" />
-          <text x={190} y={24} textAnchor="middle" fill="currentColor">Door line ▼ start tiling here</text>
-        </>
-      ) : plan === "column" ? (
-        <>
-          <rect x={220} y={30} width={160} height={240} fill="none" stroke="currentColor" strokeWidth={2} />
-          <rect x={238} y={48} width={124} height={204} rx={8} className="text-primary" fill="none" stroke="currentColor" strokeWidth={3} />
-          {[252, 348].flatMap((x) => [62, 120, 180, 238].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r={8} fill="currentColor" />))}
-          <text x={300} y={295} textAnchor="middle" fill="currentColor">300 mm</text>
-          <text x={395} y={154} fill="currentColor">450 mm</text>
-          <text x={205} y={45} textAnchor="end" fill="currentColor">40 mm cover</text>
-          <text x={300} y={325} textAnchor="middle" fill="currentColor">8 - 16 mm bars, 8 mm stirrups @ 150 mm c/c</text>
-        </>
-      ) : (
-        <>
-          <rect x={20} y={20} width={560} height={290} fill="none" stroke="currentColor" strokeWidth={2} />
-          <Box x={230} y={50} w={180} h={110} label="Block A" tone="text-primary" />
-          <Box x={440} y={50} w={120} h={110} label="Block B" />
-          <Box x={40} y={40} w={140} h={80} label="Material yard" />
-          <Box x={40} y={180} w={120} h={70} label="Site office" />
-          <Box x={440} y={200} w={120} h={70} label="Parking" />
-          <text x={300} y={330} textAnchor="middle" fill="currentColor">Gate 1 (Main)</text>
-          <text x={572} y={185} textAnchor="end" fill="currentColor">Gate 2 ▶</text>
-          <rect x={270} y={304} width={60} height={12} fill="currentColor" />
-          <rect x={574} y={160} width={12} height={40} fill="currentColor" />
-          {plan === "route" && (
-            <>
-              <Route d="M290 304 V190 H110 V120" tone="text-primary" />
-              <Route d="M300 304 V215 H160" tone="text-info" />
-              <Route d="M574 180 H320 V160" tone="text-danger" />
-            </>
-          )}
-          {plan === "safety" && (
-            <>
-              <circle cx={320} cy={105} r={100} className="text-danger" fill="none" stroke="currentColor" strokeWidth={3} strokeDasharray="8 6" />
-              <text x={320} y={225} textAnchor="middle" className="text-danger" fill="currentColor">Crane danger zone</text>
-              <Box x={180} y={240} w={140} h={50} label="Assembly point" tone="text-success" />
-            </>
-          )}
-        </>
-      )}
-    </svg>
-  );
-}
-
 const card = "rounded-xl border border-border bg-surface p-4";
 
-export function RoleDocuments({ role }: { role: RoleKey }) {
+// siteDocs={false}: the page shows Site Documents itself (as a tab)
+export function RoleDocuments({ role, siteDocs = true }: { role: RoleKey; siteDocs?: boolean }) {
   const r: RoleDoc = roles[role];
   return (
     <>
     <Allotted role={role} />
-    <div className="mb-6 grid items-start gap-4 lg:grid-cols-3">
-      <section className={`${card} lg:col-span-2`}>
-        <h2 className="text-sm font-semibold">{r.drawing.title}</h2>
-        <p className="mb-3 text-xs text-muted">{r.drawing.no} · {SITE} · Sample drawing</p>
-        <Drawing plan={r.drawing.plan} title={r.drawing.title} />
-        <h3 className="mb-1 mt-4 text-sm font-semibold">What to get done</h3>
-        <ol className="list-decimal space-y-1 pl-5 text-sm">{r.work.map((w) => <li key={w}>{w}</li>)}</ol>
-      </section>
-      <div className="grid gap-4">
+    {siteDocs && <SiteDocs />}
+    <div className="mb-6 grid items-start gap-4 md:grid-cols-2">
         <section className={card}>
           <h2 className="mb-2 text-sm font-semibold">Rules for {r.role}</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm">{r.rules.map((x) => <li key={x}>{x}</li>)}</ul>
@@ -260,7 +231,6 @@ export function RoleDocuments({ role }: { role: RoleKey }) {
           <h2 className="mb-2 text-sm font-semibold">My documents</h2>
           {r.docs.map((d) => <p key={d.title} className="text-sm"><span className="font-medium">{d.title}</span><br /><span className="text-muted">{d.note}</span></p>)}
         </section>
-      </div>
     </div>
     </>
   );

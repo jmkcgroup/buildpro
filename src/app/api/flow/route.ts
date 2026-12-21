@@ -11,14 +11,18 @@ const STEPS = ["Contractor", "Supervisor"]; // after these the raiser (Quality /
 type Proof = { src: string; type: "image" | "video"; lat: number; lng: number; at: string };
 type Entry = { id: string; role: string; action: string; remark: string; at: string; proof: Proof };
 type Issue = { id: string; title: string; site: string; stage: string; item?: string; source: string; step: number; resolved: boolean; pending?: string; history: Entry[] };
-type Daily = Entry & { site: string; stage: string; activity: string; percent?: number };
+type Daily = Entry & { site: string; stage: string; activity: string; percent?: number; date?: string }; // date: day the work was done (YYYY-MM-DD), set for backdated reports
+// A contractor asks the Project Manager to allow a report for an earlier day
+type Backdate = { id: string; site: string; stage: string; activity: string; date: string; reason: string; status: "pending" | "approved" | "rejected" | "used"; at: string; decidedAt?: string; decision?: string };
 // Stage checklist / approval state; its photos are kept in `media` and sent one by one
 type Photo = { src: string };
 type ReviewState = { decisions: Record<string, { photo?: Photo }>; updates: { photo?: Photo }[]; issues: { photo?: Photo; fixPhoto?: Photo }[] };
 type Review = { project: string; stage: string; state: ReviewState };
-type Db = { issues: Issue[]; daily: Daily[]; reviews?: Record<string, Review>; media?: Record<string, string> };
+type Db = { issues: Issue[]; daily: Daily[]; backdates?: Backdate[]; reviews?: Record<string, Review>; media?: Record<string, string> };
 
 const read = (): Db => (fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : { issues: [], daily: [] });
+const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, server local time
+const dayOf = (d: Daily) => d.date ?? new Date(d.proof.at).toLocaleDateString("en-CA");
 const fail = (error: string) => Response.json({ error }, { status: 400 });
 
 export async function GET(req: Request) {
@@ -55,6 +59,31 @@ export async function POST(req: Request) {
     fs.writeFileSync(FILE, JSON.stringify(db));
     return Response.json({ ok: true });
   }
+  if (b.kind === "backdate-request") {
+    if (b.role !== "Contractor") return fail("Only the contractor can ask for a backdated report.");
+    if (!b.site || !b.stage || !b.activity || !/^\d{4}-\d{2}-\d{2}$/.test(b.date ?? "")) return fail("Site, stage, step and date are required.");
+    if (b.date >= today()) return fail("Pick an earlier date.");
+    if (!String(b.reason ?? "").trim()) return fail("Write why the report was missed.");
+    const db = read();
+    const same = (x: { site: string; stage: string; activity: string; date: string }) => x.site === b.site && x.stage === b.stage && x.activity === b.activity && x.date === b.date;
+    if (db.daily.some((d) => d.role === "Contractor" && same({ ...d, date: dayOf(d) }))) return fail("A report already exists for that date.");
+    if ((db.backdates ?? []).some((x) => same(x) && (x.status === "pending" || x.status === "approved"))) return fail("This date is already requested.");
+    (db.backdates ??= []).unshift({ id: crypto.randomUUID(), site: b.site, stage: b.stage, activity: b.activity, date: b.date, reason: String(b.reason).trim(), status: "pending", at: new Date().toISOString() });
+    fs.writeFileSync(FILE, JSON.stringify(db));
+    return Response.json({ ok: true });
+  }
+  if (b.kind === "backdate-decision") {
+    if (b.role !== "Project Manager") return fail("Only the Project Manager can decide this.");
+    const db = read();
+    const req = db.backdates?.find((x) => x.id === b.id);
+    if (!req || req.status !== "pending") return fail("Request not found or already decided.");
+    if (!b.approve && !String(b.remark ?? "").trim()) return fail("Write the reason for rejecting.");
+    req.status = b.approve ? "approved" : "rejected";
+    req.decision = String(b.remark ?? "").trim();
+    req.decidedAt = new Date().toISOString();
+    fs.writeFileSync(FILE, JSON.stringify(db));
+    return Response.json({ ok: true });
+  }
   const p: Proof | undefined = b.proof;
   if (!p?.src?.startsWith("data:") || !p.at || typeof p.lat !== "number" || typeof p.lng !== "number") {
     return fail("Photo / video with location, date and time is required.");
@@ -66,7 +95,15 @@ export async function POST(req: Request) {
     // "Approved" / "Verified" / "Not OK" are checks, not reports
     if (b.role !== "Contractor" && !["Approved", "Verified", "Not OK"].includes(b.action)) return fail("Only the contractor can add a daily report.");
     if (!b.role || !b.site || !b.stage || !b.activity) return fail("Role, site, stage and step are required.");
-    db.daily.unshift({ ...entry, site: b.site, stage: b.stage, activity: b.activity, percent: b.role === "Contractor" ? Math.min(100, Math.max(0, Number(b.percent) || 0)) : undefined });
+    let date: string | undefined;
+    if (b.role === "Contractor" && b.date && b.date !== today()) {
+      // an earlier day is allowed only after the Project Manager approved that date
+      const ok = db.backdates?.find((x) => x.status === "approved" && x.site === b.site && x.stage === b.stage && x.activity === b.activity && x.date === b.date);
+      if (!ok) return fail("A report for an earlier date needs Project Manager approval.");
+      ok.status = "used";
+      date = b.date;
+    }
+    db.daily.unshift({ ...entry, site: b.site, stage: b.stage, activity: b.activity, date });
   } else if (b.kind === "raise") {
     if (b.role !== "Quality Engineer" && b.role !== "Safety Engineer") return fail("Only Quality and Safety engineers can raise an issue.");
     db.issues.unshift({

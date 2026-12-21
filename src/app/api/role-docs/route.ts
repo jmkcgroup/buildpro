@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     if (!item) return new Response(null, { status: 404 });
     const [head, data] = item.file.split(",");
     const type = head.slice(5).split(";")[0];
-    const viewable = /^(application\/pdf|image\/(png|jpe?g|webp))$/.test(type);
+    const viewable = !new URL(req.url).searchParams.has("dl") && /^(application\/pdf|image\/(png|jpe?g|webp))$/.test(type);
     return new Response(Buffer.from(data, "base64"), {
       headers: {
         "Content-Type": viewable ? type : "application/octet-stream",
