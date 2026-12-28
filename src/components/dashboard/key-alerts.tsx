@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ClipboardCheck, DoorOpen, Handshake, HardHat, TriangleAlert, UserRoundX } from "lucide-react";
-import { keyAlerts, todayOnSite } from "@/data/dashboard";
+import type { Dashboard } from "@/data/dashboard";
 import type { KeyAlert } from "@/types";
 import { Card, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -18,14 +18,14 @@ const severityStyle: Record<KeyAlert["severity"], string> = {
   info: "bg-info/10 text-info",
 };
 
-export function KeyAlerts() {
+export function KeyAlerts({ data: { keyAlerts, todayOnSite } }: { data: Dashboard }) {
   return (
     <Card className="flex flex-col">
       <CardTitle
         title="Key Alerts"
         action={
           <span className="rounded-full bg-danger/10 px-2 py-0.5 text-xs font-medium text-danger">
-            {keyAlerts.length} need action
+            {keyAlerts.filter((a) => a.count > 0).length} need action
           </span>
         }
       />

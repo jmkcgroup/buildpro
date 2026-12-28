@@ -26,10 +26,12 @@ async function buildReport(d: ShareData): Promise<Report> {
     pics.push({
       label, url, img,
       caption: [
-        new Date(proof.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "medium" }),
-        `Location: ${proof.lat.toFixed(6)}, ${proof.lng.toFixed(6)} (±${Math.round(proof.accuracy)} m)`,
-        `https://www.google.com/maps?q=${proof.lat},${proof.lng}`,
-      ],
+        proof.at ? new Date(proof.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "medium" }) : "",
+        ...(proof.lat === undefined || proof.lng === undefined ? [] : [
+          `Location: ${proof.lat.toFixed(6)}, ${proof.lng.toFixed(6)}${proof.accuracy === undefined ? "" : ` (±${Math.round(proof.accuracy)} m)`}`,
+          `https://www.google.com/maps?q=${proof.lat},${proof.lng}`,
+        ]),
+      ].filter(Boolean),
     });
   }
   return {

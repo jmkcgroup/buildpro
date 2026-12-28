@@ -2,10 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { projects as activeSites } from "@/data/projects";
 import { healthMeta } from "@/lib/health";
 import { cn } from "@/lib/utils";
-import type { Health } from "@/types";
+import type { Health, SiteSummary } from "@/types";
 import { Card, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
 
@@ -26,13 +25,13 @@ function initials(name: string) {
   return name.split(" ").map((w) => w[0]).join("").slice(0, 2);
 }
 
-export function SitesOverview() {
+export function SitesOverview({ sites: activeSites }: { sites: SiteSummary[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const sites = useMemo(
     () => (filter === "all" ? activeSites : activeSites.filter((s) => s.health === filter)),
-    [filter],
+    [filter, activeSites],
   );
 
   function changeFilter(f: Filter) {

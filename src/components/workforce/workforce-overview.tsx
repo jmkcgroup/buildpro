@@ -2,19 +2,24 @@
 
 import { useMemo, useState } from "react";
 import { Clock, HardHat, UserRoundX, UserX } from "lucide-react";
-import { contractors, getContractor } from "@/data/contractors";
-import { projects } from "@/data/projects";
-import { replacementRequests, workers } from "@/data/workforce";
-import { daysAgoText } from "@/lib/stages";
+import type { ReplacementRequest, Worker } from "@/types";
+import { formatDate } from "@/lib/stages";
 import { buildAttendance, inRange, isSingleDay, rangeLabel, resolveRange, summarize } from "@/lib/attendance";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { AttendanceTable } from "./attendance-table";
 import { DateRangeFilter } from "./date-range-filter";
 
-export function WorkforceOverview() {
+type Props = {
+  workers: Worker[];
+  replacements: ReplacementRequest[];
+  projects: { id: string; name: string }[];
+  contractorNames: Record<string, string>;
+};
+
+export function WorkforceOverview({ workers, replacements: replacementRequests, projects, contractorNames }: Props) {
   const [range, setRange] = useState(() => resolveRange("today"));
-  const all = useMemo(() => buildAttendance(workers), []);
+  const all = useMemo(() => buildAttendance(workers), [workers]);
   const records = useMemo(() => inRange(all, range), [all, range]);
   const s = summarize(records);
   const single = isSingleDay(range);
@@ -80,7 +85,7 @@ export function WorkforceOverview() {
           workers={workers}
           records={records}
           range={range}
-          contractorNames={Object.fromEntries(contractors.map((c) => [c.id, c.name]))}
+          contractorNames={contractorNames}
           projectOptions={projects.map((p) => ({ id: p.id, name: p.name }))}
         />
 
@@ -94,8 +99,8 @@ export function WorkforceOverview() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{r.workerName}</p>
-                  <p className="truncate text-xs text-muted">{r.reason} · {getContractor(r.contractorId).name}</p>
-                  <p className="text-[11px] text-muted">{projectName[r.projectId]} · {daysAgoText(r.raisedOn)}</p>
+                  <p className="truncate text-xs text-muted">{r.reason} · {contractorNames[r.contractorId]}</p>
+                  <p className="text-[11px] text-muted">{projectName[r.projectId]} · {formatDate(r.raisedOn)}</p>
                 </div>
               </li>
             ))}

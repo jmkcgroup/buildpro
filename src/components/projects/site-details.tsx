@@ -2,15 +2,13 @@
 
 import { useState } from "react";
 import { AlertTriangle, ArrowLeft, Building2, Handshake, HardHat, IndianRupee, Phone, Star, Users } from "lucide-react";
-import type { Checklist, Issue, Project } from "@/types";
+import type { Checklist, Issue, Project, Worker } from "@/types";
 import { FlowPanel } from "@/components/flow-panel";
 import { IssueList } from "@/components/issues/issue-list";
 import { ChecklistBoard } from "@/components/checklists/checklist-board";
 import { Card, CardTitle } from "@/components/ui/card";
 import { ProgressRing } from "@/components/ui/progress-ring";
-import { sites } from "@/data/sites";
 import { issues } from "@/data/issues";
-import { workers } from "@/data/workforce";
 import { getAssignmentsByProject } from "@/data/contractors";
 import { useContractorLookup } from "@/lib/masters";
 import { cn } from "@/lib/utils";
@@ -138,8 +136,9 @@ function BlockDetail({ project, block, onBack }: { project: Project; block: Bloc
   const siteIssues = useSiteItems("issues", project.id, issues.filter((i) => i.projectId === project.id));
   const { stages, stage, progress, zones, fromZones } = useBlockStatus(project, block);
 
-  // In dummy blocks (A, B...) the site's workers for today are split equally; a new block has none yet
-  const blocks = sites.filter((s) => s.projectId === project.id);
+  // Workers are not tied to a block in the backend: the site's workers for today are split equally
+  const workers = useSiteItems<Worker>("workforce", project.id, []);
+  const blocks = useSiteItems<{ id: string }>("blocks", project.id, []);
   const k = blocks.findIndex((s) => s.id === block.id);
   const crew = k < 0 ? [] : workers.filter((w) => w.projectId === project.id && w.status !== "absent").filter((_, i) => i % blocks.length === k);
   const byContractor = Object.entries(Object.groupBy(crew, (w) => w.contractorId));
@@ -304,7 +303,7 @@ function StageDetail({ stages, current, onMove }: { stages: string[]; current: s
 
 // 4 + 5. Issues / Checklist tab: dummy + newly added, Add button on top
 export function SiteIssues({ project, issues }: { project: Project; issues: Issue[] }) {
-  const list = useSiteItems("issues", project.id, issues);
+  const list = useSiteItems<Issue>("issues", project.id, issues);
   const editMode = useEditMode();
   return (
     <div className="space-y-3">
@@ -313,7 +312,7 @@ export function SiteIssues({ project, issues }: { project: Project; issues: Issu
       ) : (
         <>
           <FlowPanel roles={["Super Admin"]} inline site={project.name} />
-          <IssueList issues={list} />
+          <IssueList issues={issues} />
         </>
       )}
     </div>

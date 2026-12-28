@@ -2,11 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { LayoutGrid, List, Search, SearchX } from "lucide-react";
-import { projects } from "@/data/projects";
 import { healthMeta } from "@/lib/health";
 import { STAGES } from "@/lib/stages";
 import { cn } from "@/lib/utils";
-import type { Health } from "@/types";
+import type { Health, Project } from "@/types";
 import { buttonStyles } from "@/components/ui/button";
 import { ProjectCard } from "./project-card";
 import { ProjectsTable, type Sort, type SortKey } from "./projects-table";
@@ -23,7 +22,7 @@ const sortOptions: { value: string; label: string }[] = [
 const selectClass =
   "h-9 rounded-lg border border-border bg-surface px-3 text-sm outline-none focus:border-primary";
 
-export function ProjectsBrowser() {
+export function ProjectsBrowser({ projects }: { projects: Project[] }) {
   const [query, setQuery] = useState("");
   const [health, setHealth] = useState<Health | "all">("all");
   const [stage, setStage] = useState("all");
@@ -44,7 +43,7 @@ export function ProjectsBrowser() {
       const bv = b[sort.key];
       return (typeof av === "number" ? av - (bv as number) : String(av).localeCompare(String(bv))) * dir;
     });
-  }, [query, health, stage, sort]);
+  }, [projects, query, health, stage, sort]);
 
   function toggleSort(key: SortKey) {
     setSort((s) => ({ key, dir: s.key === key && s.dir === "desc" ? "asc" : "desc" }));

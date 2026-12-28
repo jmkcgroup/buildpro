@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ClipboardCheck, ShieldCheck } from "lucide-react";
-import { checklists } from "@/data/checklists";
-import { projects } from "@/data/projects";
+import { getChecklists } from "@/lib/checklists";
+import { getProjects } from "@/lib/strapi";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -9,11 +9,12 @@ import { ChecklistBoard } from "@/components/checklists/checklist-board";
 import { MandatoryCompliance } from "@/components/checklists/mandatory-compliance";
 export const metadata: Metadata = { title: "Safety & Quality" };
 
-export default function SafetyQualityPage() {
+export default async function SafetyQualityPage() {
+  const [checklists, projects] = await Promise.all([getChecklists(), getProjects()]);
   const sites = projects.map((p) => ({ id: p.id, name: p.name }));
   const items = checklists.flatMap((c) => c.items);
   const checked = items.filter((i) => i.result !== "pending");
-  const passRate = Math.round((checked.filter((i) => i.result === "ok").length / checked.length) * 100);
+  const passRate = checked.length ? Math.round((checked.filter((i) => i.result === "ok").length / checked.length) * 100) : 0;
   const failed = checked.length - checked.filter((i) => i.result === "ok").length;
 
   const types = (["safety", "quality"] as const).map((t) => {

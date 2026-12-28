@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { sitesByStage } from "@/data/dashboard";
+import type { Dashboard } from "@/data/dashboard";
 import { Card, CardTitle } from "@/components/ui/card";
 
 // Sites by stage: a stacked bar on top (whole pipeline), numbered stages below.
-export function StagePipeline() {
+export function StagePipeline({ data: { sitesByStage } }: { data: Dashboard }) {
   const total = sitesByStage.reduce((sum, s) => sum + s.sites, 0);
 
   return (
@@ -24,7 +24,7 @@ export function StagePipeline() {
             key={s.stage}
             title={`${s.stage}: ${s.sites} sites`}
             className="h-full first:rounded-l-full last:rounded-r-full"
-            style={{ width: `${(s.sites / total) * 100}%`, background: s.color }}
+            style={{ width: `${total ? (s.sites / total) * 100 : 0}%`, background: s.color }}
           />
         ))}
       </div>
@@ -35,7 +35,7 @@ export function StagePipeline() {
       {/* Stage rows */}
       <ol className="mt-5 space-y-1">
         {sitesByStage.map((s, i) => {
-          const pct = Math.round((s.sites / total) * 100);
+          const pct = total ? Math.round((s.sites / total) * 100) : 0;
           return (
             <li key={s.stage}>
               <Link

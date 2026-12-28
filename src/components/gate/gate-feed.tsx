@@ -92,6 +92,11 @@ export function GateFeed({ contractor, background, children }: { contractor?: st
   );
 }
 
+// Same screens, with data the server already has (no hidden frame)
+export function SavedGate({ data, photos, children }: { data: GateData; photos: Record<string, string>; children: React.ReactNode }) {
+  return <Ctx.Provider value={{ data, slow: false, photos, askPhoto: () => {}, command: async () => false }}>{children}</Ctx.Provider>;
+}
+
 export function GatePhoto({ id, label }: { id?: string; label: string }) {
   const { photos, askPhoto } = useContext(Ctx)!;
   const url = id ? photos[id] : undefined;

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ClipboardCheck, MapPin, SearchX, ShieldCheck } from "lucide-react";
 import type { Checklist, ChecklistStatus } from "@/types";
 import { checklistStatusMeta } from "@/lib/health";
-import { daysAgoText } from "@/lib/stages";
+import { formatDate } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { ChecklistDrawer } from "./checklist-drawer";
 
@@ -157,7 +157,7 @@ export function ChecklistBoard({
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
                   <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", meta.badge)}>{meta.label}</span>
                   <span className="truncate text-xs text-muted">
-                    {c.submittedBy.split(" ")[0]} · {daysAgoText(c.submittedOn)}
+                    {c.submittedBy.split(" ")[0]} · {formatDate(c.submittedOn)}
                   </span>
                 </div>
               </button>

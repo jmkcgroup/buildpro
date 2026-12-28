@@ -1,12 +1,11 @@
 import { notFound } from "next/navigation";
-import { getProject } from "@/data/projects";
-import { getIssuesByProject } from "@/data/issues";
+import { getIssues, getProject } from "@/lib/strapi";
 import { SiteIssues } from "@/components/projects/site-details";
 
 export default async function ProjectIssuesPage({ params }: PageProps<"/sites/[id]/issues">) {
   const { id } = await params;
-  const project = getProject(id);
+  const project = await getProject(id);
   if (!project) notFound();
 
-  return <SiteIssues project={project} issues={getIssuesByProject(project.id)} />;
+  return <SiteIssues project={project} issues={(await getIssues()).filter((i) => i.projectId === project.id)} />;
 }

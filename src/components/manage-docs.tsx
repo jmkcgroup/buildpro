@@ -1,5 +1,6 @@
 "use client";
 
+import { PreviewFileInput } from "@/components/ui/file-preview";
 import { useEffect, useState } from "react";
 import { allotRoles, sendDoc } from "@/lib/allot";
 import { DOCS_API, type AllottedDoc } from "@/components/role-documents";
@@ -25,7 +26,7 @@ export function ManageDocs() {
     if (!failed) { form.reset(); load(); }
   }
 
-  const file = <input type="file" name="file" required accept=".pdf,.dwg,.dxf,image/*" className="text-sm" />;
+  const file = <PreviewFileInput name="file" required accept=".pdf,.dwg,.dxf,image/*" className="text-sm" />;
 
   return (
     <div className="mb-6 space-y-4">

@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { appConfig } from "./config";
 import { notifyCategories, type NotifyCategory } from "@/data/notifications";
+import { getCompany, saveCompany } from "@/lib/app-actions";
 
-// Company + profile details changed from the Settings page (saved in localStorage)
+// Company + profile details changed from the Settings page. Company name and short name are in the backend,
+// profile details are saved in this browser.
 export type AppSettings = {
   companyName: string;
   shortName: string;
@@ -29,16 +31,27 @@ const EVENT = "settings-saved";
 export const initialsOf = (name: string) =>
   name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 
+// one request for all the components that show the company name
+let company: ReturnType<typeof getCompany> | undefined;
+
 export function useSettings() {
   const [settings, setSettings] = useState<AppSettings>(defaultSettings);
   useEffect(() => {
     const load = () => setSettings({ ...defaultSettings, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") });
     load();
+    (company ??= getCompany()).then((c) => {
+      if (!c) return;
+      localStorage.setItem(KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(KEY) ?? "{}"), ...c }));
+      load();
+    }).catch(() => {});
     window.addEventListener(EVENT, load);
     return () => window.removeEventListener(EVENT, load);
   }, []);
 
   const save = (next: AppSettings) => {
+    const details = { companyName: next.companyName, shortName: next.shortName };
+    company = Promise.resolve(details);
+    saveCompany(details).then((error) => { if (error) window.alert(error); }).catch(() => window.alert("Could not reach the server."));
     localStorage.setItem(KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));
   };

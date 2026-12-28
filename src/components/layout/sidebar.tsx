@@ -14,9 +14,10 @@ type SidebarProps = {
   onToggleCollapse: () => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
+  openIssues?: number;
 };
 
-export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMobileClose }: SidebarProps) {
+export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMobileClose, openIssues }: SidebarProps) {
   const [s] = useSettings();
   return (
     <>
@@ -65,7 +66,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMobileClose
               </p>
               <ul className="space-y-0.5">
                 {group.items.map((item) => (
-                  <NavLink key={item.href} item={item} collapsed={collapsed} onNavigate={onMobileClose} />
+                  <NavLink key={item.href} item={item.href === "/issues" ? { ...item, badge: openIssues } : item} collapsed={collapsed} onNavigate={onMobileClose} />
                 ))}
               </ul>
             </div>

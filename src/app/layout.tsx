@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { appConfig } from "@/lib/config";
 import { themeInitScript } from "@/lib/theme";
-import { FlowPanel } from "@/components/flow-panel";
 import "./globals.css";
 
 const inter = Inter({
@@ -26,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-full font-sans">
-        {children}<FlowPanel roles={["Super Admin"]} />
+        {children}
       </body>
     </html>
   );

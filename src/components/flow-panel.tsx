@@ -104,6 +104,10 @@ export function Capture({ value, onChange }: { value: Proof | null; onChange: (p
           {value ? "✓ Proof captured - retake" : "Open camera (photo / video required)"}
         </button>
       )}
+      {value?.src && (value.type === "video"
+        ? <video src={value.src} controls className="max-h-40 rounded-lg border border-border" />
+        // eslint-disable-next-line @next/next/no-img-element
+        : <img src={value.src} alt="Captured proof" className="max-h-40 rounded-lg border border-border" />)}
       {value && <p className="text-xs text-muted">{when(value.at)} · {value.lat.toFixed(5)}, {value.lng.toFixed(5)}</p>}
       {error && <p className="text-xs text-danger">{error}</p>}
     </div>

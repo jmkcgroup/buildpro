@@ -39,7 +39,7 @@ export function KpiCard({ kpi }: { kpi: Kpi }) {
 
       <div className="mt-3 flex items-end justify-between gap-2">
         <span className="text-3xl font-semibold tracking-tight">{kpi.value}</span>
-        <Sparkline data={kpi.history} className={cn("h-8 w-20", kpi.highlight ? "text-danger" : "text-primary")} />
+        {kpi.history.length > 1 && <Sparkline data={kpi.history} className={cn("h-8 w-20", kpi.highlight ? "text-danger" : "text-primary")} />}
       </div>
 
       <div className={cn("mt-2 flex items-center gap-1 text-xs font-medium", trendColor)}>

@@ -9,8 +9,10 @@ import { initialsOf, useNotifyPrefs, useSettings } from "@/lib/settings";
 import { getBreadcrumb, type Crumb } from "@/lib/navigation";
 import { useDismiss } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
-import { notifications, type Notification } from "@/data/notifications";
+import type { Notification } from "@/data/notifications";
+import { getNotifications } from "@/lib/app-actions";
 import { getProject } from "@/data/projects";
+import { logout } from "@/app/login/actions";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { CommandPalette } from "./command-palette";
 
@@ -94,6 +96,8 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
 }
 
 function NotificationsMenu() {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  useEffect(() => { getNotifications().then(setNotifications).catch(() => {}); }, []);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
@@ -174,7 +178,7 @@ function ProfileMenu() {
           <Link href="/settings" onClick={close} className={itemClass}><User size={16} /> My Profile</Link>
           <Link href="/settings" onClick={close} className={itemClass}><Settings size={16} /> Settings</Link>
           <div className="my-1 border-t border-border" />
-          <button onClick={close} className={cn(itemClass, "text-danger")}><LogOut size={16} /> Logout</button>
+          <button onClick={() => logout()} className={cn(itemClass, "text-danger")}><LogOut size={16} /> Logout</button>
         </div>
       )}
     </div>

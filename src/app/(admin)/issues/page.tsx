@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { AlertTriangle, CircleDot, Clock, Siren } from "lucide-react";
-import { issues } from "@/data/issues";
-import { projects } from "@/data/projects";
-import { avgResolution, criticalOverdue, issueStatus } from "@/data/dashboard";
+import { countByStatus } from "@/data/issues";
+import type { Issue } from "@/types";
+import { getIssues, getProjects } from "@/lib/strapi";
+import { daysBetween } from "@/lib/stages";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { IssueList } from "@/components/issues/issue-list";
@@ -11,7 +12,7 @@ import { FlowPanel } from "@/components/flow-panel";
 export const metadata: Metadata = { title: "Issues & Resolution" };
 
 // Active = open + in-progress, those with the most first
-function topBy(key: "projectName" | "assignedTo", n: number) {
+function topBy(issues: Issue[], key: "projectName" | "assignedTo", n: number) {
   const counts = new Map<string, number>();
   for (const i of issues) if (i.status === "open" || i.status === "in-progress") counts.set(i[key], (counts.get(i[key]) ?? 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
@@ -36,15 +37,20 @@ function BarList({ rows, color }: { rows: [string, number][]; color: string }) {
   );
 }
 
-export default function IssuesPage() {
-  const { open, resolved: awaiting } = issueStatus;
+export default async function IssuesPage() {
+  const [issues, projects] = await Promise.all([getIssues(), getProjects()]);
+  const { open, resolved: awaiting } = countByStatus(issues);
+  const today = new Date().toLocaleDateString("en-CA");
+  const criticalOverdue = issues.filter((i) => i.status === "open" && i.priority === "critical" && daysBetween(i.raisedOn, today) > 3).length;
+  const times = issues.flatMap((i) => (i.closedOn ? [daysBetween(i.raisedOn, i.closedOn)] : []));
+  const average = times.length ? `${Math.round((times.reduce((a, b) => a + b, 0) / times.length) * 10) / 10} days` : "—";
   const criticalOpen = issues.filter((i) => i.status === "open" && i.priority === "critical").length;
 
   const stats = [
     { label: "Open issues", value: open, icon: CircleDot, tone: "text-warning bg-warning/10" },
     { label: "Critical open", value: criticalOpen, sub: `${criticalOverdue} overdue > 3 days`, icon: Siren, tone: "text-danger bg-danger/10" },
     { label: "Awaiting closure", value: awaiting, sub: "Resolved, pending approval", icon: AlertTriangle, tone: "text-violet-500 bg-violet-500/10" },
-    { label: "Avg. resolution", value: `${avgResolution.days} days`, sub: "Raised → closed", icon: Clock, tone: "text-success bg-success/10" },
+    { label: "Avg. resolution", value: average, sub: "Raised → closed", icon: Clock, tone: "text-success bg-success/10" },
   ];
 
   return (
@@ -73,11 +79,11 @@ export default function IssuesPage() {
         <div className="space-y-6">
           <Card>
             <CardTitle title="Active issues by site" />
-            <BarList rows={topBy("projectName", 6)} color="var(--warning)" />
+            <BarList rows={topBy(issues, "projectName", 6)} color="var(--warning)" />
           </Card>
           <Card>
             <CardTitle title="Most issues by contractor" />
-            <BarList rows={topBy("assignedTo", 5)} color="var(--primary)" />
+            <BarList rows={topBy(issues, "assignedTo", 5)} color="var(--primary)" />
           </Card>
         </div>
       </div>

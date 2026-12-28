@@ -1,5 +1,6 @@
-﻿"use client";
+"use client";
 
+import { FilePreview } from "@/components/ui/file-preview";
 import { allotRoles } from "@/lib/allot";
 import Link from "next/link";
 import { useState } from "react";
@@ -175,7 +176,7 @@ export function DocumentPicker({ docs, onChange }: { docs: SiteDoc[]; onChange: 
         <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
           {docs.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
-              <FileText size={18} className="shrink-0 text-muted" />
+              {d.file ? <FilePreview file={d.file} className="h-14 w-20" /> : <FileText size={18} className="shrink-0 text-muted" />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm">{d.name}</span>
                 <span className="block text-xs text-muted">{(d.size / 1024 / 1024).toFixed(2)} MB</span>

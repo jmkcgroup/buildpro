@@ -4,7 +4,6 @@
   BadgeCheck, Wrench, Boxes, Package, FileCheck, PackageCheck, Warehouse, Receipt, DoorOpen, ScanEye,
   type LucideIcon,
 } from "lucide-react";
-import { issueStatus } from "@/data/dashboard";
 
 export type NavItem = {
   label: string;
@@ -29,7 +28,7 @@ export const navigation: NavGroup[] = [
     title: "Operations",
     items: [
       { label: "Sites", href: "/sites", icon: Building2 },
-      { label: "Issues & Resolution", href: "/issues", icon: CircleAlert, badge: issueStatus.open },
+      { label: "Issues & Resolution", href: "/issues", icon: CircleAlert },
       { label: "Safety & Quality", href: "/safety-quality", icon: ShieldCheck },
       { label: "Documents", href: "/documents", icon: FileText },
     ],
@@ -38,6 +37,7 @@ export const navigation: NavGroup[] = [
     title: "Stock & Finance",
     items: [
       { label: "Stock Inventory", href: "/stock-inventory", icon: Boxes },
+      { label: "Payment Approvals", href: "/payment-approvals", icon: Receipt },
     ],
   },
   {
@@ -58,6 +58,12 @@ export const navigation: NavGroup[] = [
         icon: Database,
         children: [
           { label: "In-house Team", href: "/masters/team", icon: Users },
+          { label: "Materials", href: "/masters/materials", icon: Package },
+          { label: "Modules & Fields", href: "/masters/modules", icon: Boxes },
+          { label: "Login Roles", href: "/masters/access-roles", icon: BadgeCheck },
+          { label: "Permissions", href: "/masters/permissions", icon: ShieldCheck },
+          { label: "Users", href: "/masters/users", icon: Users },
+          { label: "Audit Log", href: "/masters/audit", icon: ClipboardList },
           { label: "Contractors", href: "/masters/contractors", icon: Handshake },
           { label: "Team Roles", href: "/masters/roles", icon: BadgeCheck },
           { label: "Contractor Trades", href: "/masters/trades", icon: Wrench },

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { connection } from "next/server";
+import { addRevision, addRoleFile } from "@/lib/doc-sync";
 
 // Documents / drawings that Super Admin allots to roles, saved in one file (demo).
 // Every dashboard can read (CORS open); only the Super Admin app can write (no CORS on POST).
@@ -9,7 +10,7 @@ const FILE = path.join(process.cwd(), "data", "role-docs.json");
 const CORS = { "Access-Control-Allow-Origin": "*" };
 
 type Version = { rev: number; at: string; change: string; fileName: string; file: string };
-type Item = Version & { id: string; site: string; role: string; title: string; note: string; old: Version[] };
+type Item = Version & { sid?: string; id: string; site: string; role: string; title: string; note: string; old: Version[] };
 
 const read = (): Item[] => (fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : []);
 const fail = (error: string) => Response.json({ error }, { status: 400 });
@@ -41,16 +42,22 @@ export async function POST(req: Request) {
   if (b.file && (!String(b.file).startsWith("data:") || b.file.length > 7_000_000)) return fail("File must be under 5 MB.");
   const items = read();
   const at = new Date().toISOString();
+  try {
   if (b.id) {
     const item = items.find((x) => x.id === b.id);
     if (!item) return fail("Document not found.");
     if (!b.file || !b.change?.trim()) return fail("New file and what changed are required.");
+    if (item.sid) await addRevision(item.sid, { revision: item.rev + 1, change: b.change.trim(), at, fileName: b.fileName, file: b.file });
     const { rev, at: was, change, fileName, file } = item;
     item.old.push({ rev, at: was, change, fileName, file }); // old revisions are kept
     Object.assign(item, { rev: rev + 1, at, change: b.change.trim(), fileName: b.fileName, file: b.file });
   } else {
     if (!b.site?.trim() || !b.role || !b.title?.trim() || !b.file) return fail("Site, role, title and file are required.");
-    items.unshift({ id: crypto.randomUUID(), site: b.site.trim(), role: b.role, title: b.title.trim(), note: b.note?.trim() ?? "", rev: 1, at, change: "", fileName: b.fileName, file: b.file, old: [] });
+    const sid = await addRoleFile({ site: b.site.trim(), role: b.role, title: b.title.trim(), note: b.note?.trim() ?? "", at, fileName: b.fileName, file: b.file });
+    items.unshift({ sid, id: crypto.randomUUID(), site: b.site.trim(), role: b.role, title: b.title.trim(), note: b.note?.trim() ?? "", rev: 1, at, change: "", fileName: b.fileName, file: b.file, old: [] });
+  }
+  } catch (e) {
+    return Response.json({ error: e instanceof Error ? e.message : "Could not save in the backend." }, { status: 502 });
   }
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
   fs.writeFileSync(FILE, JSON.stringify(items));

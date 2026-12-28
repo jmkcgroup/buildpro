@@ -3,23 +3,22 @@
 // For those with no issues, the average of all others is used for closure/speed
 // (otherwise contractors without data would appear at the top).
 import { daysBetween } from "@/lib/stages";
-import { assignments, contractors } from "./contractors";
-import { issues } from "./issues";
+import type { ContractorSummary, Issue } from "@/types";
 
-export function getContractorRanking() {
+export function getContractorRanking(contractors: ContractorSummary[], issues: Issue[]) {
   const base = contractors.map((c) => {
     const own = issues.filter((i) => i.assignedTo === c.name);
     const closed = own.filter((i) => i.status === "closed" && i.closedOn);
     const avgDays = closed.length
       ? Math.round((closed.reduce((s, i) => s + daysBetween(i.raisedOn, i.closedOn!), 0) / closed.length) * 10) / 10
       : 0;
-    const sites = assignments.filter((a) => a.contractorId === c.id);
+    const sites = c.projects;
     return {
       ...c,
       closed: closed.length,
       total: own.length,
       avgDays,
-      onTime: sites.filter((a) => !a.behindSchedule).length,
+      onTime: sites.filter((a) => !a.behind).length,
       sites: sites.length,
       closeRate: own.length ? closed.length / own.length : null,
       speed: closed.length ? Math.max(0, 1 - avgDays / 30) : null, // 30+ days = 0

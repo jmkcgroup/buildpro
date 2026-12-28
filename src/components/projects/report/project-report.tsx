@@ -1,14 +1,14 @@
 import { CircleCheck, Clock, Gauge, IndianRupee, ShieldCheck, TrendingDown, TrendingUp } from "lucide-react";
-import type { Project } from "@/types";
+import type { Checklist, Issue, Project } from "@/types";
 import { getProjectReport } from "@/data/project-report";
-import { DATA_AS_OF, formatDate } from "@/lib/stages";
+import { formatDate } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PrintButton } from "@/components/ui/print-button";
 import { CostChart, IssueTrendChart } from "./charts";
 
-export function ProjectReport({ project }: { project: Project }) {
-  const r = getProjectReport(project);
+export function ProjectReport({ project, issues, checklists }: { project: Project; issues: Issue[]; checklists: Checklist[] }) {
+  const r = getProjectReport(project, issues, checklists);
   const over = r.cost.variancePct > 0;
   const VarIcon = over ? TrendingUp : TrendingDown;
 
@@ -26,7 +26,7 @@ export function ProjectReport({ project }: { project: Project }) {
         <div>
           <h2 className="text-lg font-semibold">Site Report</h2>
           <p className="text-sm text-muted">
-            {project.name} · Data as of {formatDate(DATA_AS_OF)}
+            {project.name} · Data as of {formatDate(new Date().toLocaleDateString("en-CA"))}
           </p>
         </div>
         <PrintButton />

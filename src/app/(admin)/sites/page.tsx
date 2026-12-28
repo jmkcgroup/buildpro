@@ -4,10 +4,13 @@ import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { buttonStyles } from "@/components/ui/button";
 import { ProjectsBrowser } from "@/components/projects/projects-browser";
+import { getProjects } from "@/lib/strapi";
 
 export const metadata: Metadata = { title: "Sites" };
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  const projects = await getProjects();
+
   return (
     <>
       <PageHeader
@@ -19,7 +22,7 @@ export default function ProjectsPage() {
           </Link>
         }
       />
-      <ProjectsBrowser />
+      <ProjectsBrowser projects={projects} />
     </>
   );
 }

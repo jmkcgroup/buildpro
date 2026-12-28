@@ -1,10 +1,8 @@
-// Attendance history + date-range filter (workforce).
-// Worker = snapshot of today (DATA_AS_OF). Records for older days are generated from the project's startDate
-// Built from seeded dummy data up to DATA_AS_OF (stays the same on refresh). When the real API arrives,
-// just replace buildAttendance() with an API call (with from/to).
+// Attendance date-range filter and totals (workforce). Records come from the backend.
 import type { AttendanceStatus, Worker } from "@/types";
-import { projects } from "@/data/projects";
-import { addDays, daysBetween, DATA_AS_OF, formatDate, isoToMs } from "@/lib/stages";
+import { addDays, formatDate } from "@/lib/stages";
+
+export const TODAY = new Date().toLocaleDateString("en-CA");
 
 export type AttendanceRecord = {
   workerId: string;
@@ -29,18 +27,16 @@ export const PRESETS: { id: RangePreset; label: string }[] = [
 
 export type DateRange = { preset: RangePreset; from: string; to: string };
 
-export function earliestStart(projectId?: string) {
-  const list = projectId ? projects.filter((p) => p.id === projectId) : projects;
-  return list.reduce((min, p) => (p.startDate < min ? p.startDate : min), DATA_AS_OF);
-}
+// "Since start": older than any record
+export const earliestStart = () => "2020-01-01";
 
-export function resolveRange(preset: RangePreset, projectId?: string, custom?: { from: string; to: string }): DateRange {
-  const today = DATA_AS_OF;
+export function resolveRange(preset: RangePreset, _projectId?: string, custom?: { from: string; to: string }): DateRange {
+  const today = TODAY;
   switch (preset) {
     case "yesterday": return { preset, from: addDays(today, -1), to: addDays(today, -1) };
     case "week": return { preset, from: addDays(today, -6), to: today };
     case "month": return { preset, from: addDays(today, -29), to: today };
-    case "all": return { preset, from: earliestStart(projectId), to: today };
+    case "all": return { preset, from: earliestStart(), to: today };
     case "custom": {
       const c = custom ?? { from: today, to: today };
       return c.from <= c.to ? { preset, ...c } : { preset, from: c.to, to: c.from };
@@ -60,42 +56,9 @@ export function rangeLabel(r: DateRange) {
   return r.from === r.to ? formatDate(r.from) : `${formatDate(r.from)} → ${formatDate(r.to)}`;
 }
 
-// Small seeded random (fixed per worker + date)
-function rnd(key: string) {
-  let h = 2166136261;
-  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
-  return ((h >>> 0) % 10000) / 10000;
-}
-const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-const WAGES = { Skilled: 950, "Semi-skilled": 750, Helper: 600 } as const;
-
-// Record of all workers from project start to today. Sunday off.
-export function buildAttendance(workers: Worker[], from = "0000-00-00", to = DATA_AS_OF): AttendanceRecord[] {
-  const out: AttendanceRecord[] = [];
-  for (const w of workers) {
-    const start = projects.find((p) => p.id === w.projectId)?.startDate ?? DATA_AS_OF;
-    const first = from > start ? from : start;
-    const days = daysBetween(first, to);
-    for (let i = 0; i <= days; i++) {
-      const date = addDays(first, i);
-      const base = { workerId: w.id, projectId: w.projectId, contractorId: w.contractorId, date };
-      if (date === DATA_AS_OF) {
-        out.push({ ...base, status: w.status, inTime: w.inTime, outTime: w.outTime, wage: w.wage });
-        continue;
-      }
-      if (new Date(isoToMs(date)).getUTCDay() === 0) continue;
-      const r = rnd(w.id + date);
-      const status: AttendanceStatus = r < 0.08 ? "absent" : r < 0.18 ? "late" : "present";
-      if (status === "absent") {
-        out.push({ ...base, status, wage: 0 });
-        continue;
-      }
-      const inMin = status === "late" ? 9 * 60 + 15 + Math.floor(rnd(w.id + date + "i") * 75) : 7 * 60 + 30 + Math.floor(rnd(w.id + date + "i") * 90);
-      const outMin = 17 * 60 + 30 + Math.floor(rnd(w.id + date + "o") * 90);
-      out.push({ ...base, status, inTime: hhmm(inMin), outTime: hhmm(outMin), wage: WAGES[w.skill] });
-    }
-  }
-  return out;
+// Saved attendance of these workers, oldest first
+export function buildAttendance(workers: Worker[]): AttendanceRecord[] {
+  return workers.flatMap((w) => w.history ?? []).sort((x, y) => x.date.localeCompare(y.date));
 }
 
 export function inRange(records: AttendanceRecord[], r: DateRange) {

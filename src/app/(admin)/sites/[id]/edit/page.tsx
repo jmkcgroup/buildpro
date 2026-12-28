@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { getProject } from "@/data/projects";
+import { getProject } from "@/lib/strapi";
 import { ProjectForm } from "@/components/projects/project-form";
 
 export default async function EditProjectPage({ params }: PageProps<"/sites/[id]/edit">) {
   const { id } = await params;
-  const project = getProject(id);
+  const project = await getProject(id);
   if (!project) notFound();
 
   return (

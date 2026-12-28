@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { ChevronRight, Clock, TrendingDown, TrendingUp } from "lucide-react";
-import { avgResolution, issuePriority, issueStatus, weeklyIssues } from "@/data/dashboard";
+import { ChevronRight, Clock } from "lucide-react";
+import type { Dashboard } from "@/data/dashboard";
 import { Card, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -12,15 +12,13 @@ const IssuesTrendChart = dynamic(() => import("./issues-trend-chart"), {
   loading: () => <div className="h-[150px] animate-pulse rounded-lg bg-surface-muted" />,
 });
 
-const statusTiles = [
-  { label: "Open", value: issueStatus.open, color: "text-warning", bg: "bg-warning/10" },
-  { label: "In Progress", value: issueStatus.inProgress, color: "text-info", bg: "bg-info/10" },
-  { label: "Closed", value: issueStatus.closed, color: "text-success", bg: "bg-success/10" },
-];
-
-export function IssuesSummary() {
+export function IssuesSummary({ data: { avgDays, issuePriority, issueStatus, weeklyIssues } }: { data: Dashboard }) {
+  const statusTiles = [
+    { label: "Open", value: issueStatus.open, color: "text-warning", bg: "bg-warning/10" },
+    { label: "In Progress", value: issueStatus.inProgress, color: "text-info", bg: "bg-info/10" },
+    { label: "Closed", value: issueStatus.closed, color: "text-success", bg: "bg-success/10" },
+  ];
   const openTotal = issuePriority.reduce((sum, p) => sum + p.count, 0);
-  const SpeedIcon = avgResolution.faster ? TrendingDown : TrendingUp;
 
   return (
     <Card className="lg:col-span-2">
@@ -53,7 +51,7 @@ export function IssuesSummary() {
             <p className="mb-2 text-xs font-medium text-muted">Open issues by priority</p>
             <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
               {issuePriority.map((p) => (
-                <div key={p.label} style={{ width: `${(p.count / openTotal) * 100}%`, background: p.color }} />
+                <div key={p.label} style={{ width: `${openTotal ? (p.count / openTotal) * 100 : 0}%`, background: p.color }} />
               ))}
             </div>
             <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
@@ -75,17 +73,8 @@ export function IssuesSummary() {
             </span>
             <div>
               <p className="text-xs text-muted">Avg. resolution time</p>
-              <p className="text-lg font-semibold">{avgResolution.days} days</p>
+              <p className="text-lg font-semibold">{avgDays === null ? "—" : `${avgDays} days`}</p>
             </div>
-            <span
-              className={cn(
-                "ml-auto flex items-center gap-1 text-xs font-medium",
-                avgResolution.faster ? "text-success" : "text-danger",
-              )}
-            >
-              <SpeedIcon size={14} />
-              {avgResolution.changeDays}d {avgResolution.faster ? "faster" : "slower"}
-            </span>
           </div>
         </div>
 

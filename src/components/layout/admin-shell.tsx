@@ -5,7 +5,7 @@ import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 
 // Frame for the whole admin area: sidebar + header + page content.
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({ children, openIssues }: { children: React.ReactNode; openIssues?: number }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -16,6 +16,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <Sidebar
+        openIssues={openIssues}
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed(!collapsed)}
         mobileOpen={mobileOpen}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PreviewFileInput } from "@/components/ui/file-preview";
 import { useEffect, useState } from "react";
 import { SITE_DOCS_API, SITE_DOC_CATEGORIES, type SiteDoc } from "@/components/role-documents";
 import { buttonStyles } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export function ManageSiteDocs() {
           </select>
           <input name="title" required placeholder="Title, e.g. Fire exit layout - Block A" aria-label="Title" className={inputClass} />
           <input name="note" placeholder="Short note (optional)" aria-label="Note" className={inputClass} />
-          <input type="file" name="file" required accept=".pdf,.dwg,.dxf,image/*" className="text-sm" />
+          <PreviewFileInput name="file" required accept=".pdf,.dwg,.dxf,image/*" className="text-sm" />
           <button type="submit" className={buttonStyles("primary")}>Add document</button>
         </form>
       </Card>

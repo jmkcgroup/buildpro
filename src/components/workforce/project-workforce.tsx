@@ -2,11 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { DoorOpen, HardHat, Star, UserRoundX, UserX } from "lucide-react";
-import type { Project } from "@/types";
-import { getAssignmentsByProject } from "@/data/contractors";
+import type { Assignment, Project, ReplacementRequest, Worker } from "@/types";
 import { useContractorLookup } from "@/lib/masters";
-import { gateActivity, gateEntriesFor, getReplacementsByProject, getWorkersByProject } from "@/data/workforce";
-import { daysAgoText } from "@/lib/stages";
+import { gateActivity, } from "@/data/workforce";
+import { formatDate } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { useEditMode, useSiteItems } from "@/lib/site-store";
@@ -16,10 +15,8 @@ import { AttendanceTable } from "./attendance-table";
 import { DateRangeFilter } from "./date-range-filter";
 import { buildAttendance, inRange, isSingleDay, rangeLabel, resolveRange, summarize } from "@/lib/attendance";
 
-export function ProjectWorkforce({ project }: { project: Project }) {
-  const workers = useSiteItems("workforce", project.id, getWorkersByProject(project.id));
-  const assignments = getAssignmentsByProject(project.id);
-  const replacements = getReplacementsByProject(project.id);
+export function ProjectWorkforce({ project, saved, assignments, replacements }: { project: Project; saved: Worker[]; assignments: Assignment[]; replacements: ReplacementRequest[] }) {
+  const workers = useSiteItems<Worker>("workforce", project.id, saved);
   const editMode = useEditMode();
 
   const [range, setRange] = useState(() => resolveRange("today", project.id));
@@ -29,7 +26,7 @@ export function ProjectWorkforce({ project }: { project: Project }) {
   const single = isSingleDay(range);
   const isToday = range.preset === "today";
   const label = rangeLabel(range);
-  const gate = gateEntriesFor(project.id);
+  const gate = workers.filter((w) => w.inTime).length;
   const getContractor = useContractorLookup();
   const contractorNames = Object.fromEntries(workers.map((w) => [w.contractorId, getContractor(w.contractorId).name]));
 
@@ -91,7 +88,7 @@ export function ProjectWorkforce({ project }: { project: Project }) {
                     <p className="truncate text-xs text-muted">
                       {r.reason} · {getContractor(r.contractorId).name}
                     </p>
-                    <p className="text-[11px] text-muted">{daysAgoText(r.raisedOn)}</p>
+                    <p className="text-[11px] text-muted">{formatDate(r.raisedOn)}</p>
                   </div>
                 </li>
               ))}

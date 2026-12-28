@@ -1,122 +1,68 @@
-// Dashboard data. Mostly calculated from projects / issues / sites,
-// only the trend text and weekly chart are dummy. Once the backend exists this will come from the API.
-import type { Health, HealthSlice, IssuePriority, KeyAlert, Kpi, Priority, StageCount, WeeklyIssues } from "@/types";
-import { DATA_AS_OF, daysBetween, STAGES } from "@/lib/stages";
-import { projects } from "./projects";
-import { sites } from "./sites";
-import { getProjectStages } from "./project-details";
-import { countByStatus, issues } from "./issues";
-import { pendingChecklistCount } from "./checklists";
-import { contractorsBehindCount } from "./contractors";
-import { gateEntriesFor, presentCount, replacementRequests } from "./workforce";
+// Dashboard numbers. All of them are calculated from backend records.
+import type { Health, HealthSlice, Issue, IssuePriority, KeyAlert, Kpi, Priority, Project, StageCount, WeeklyIssues } from "@/types";
+import { daysBetween, STAGES } from "@/lib/stages";
+import { countByStatus } from "./issues";
 
-export const overallProgress = Math.round(projects.reduce((sum, p) => sum + p.progress, 0) / projects.length);
+export function buildDashboard(projects: Project[], issues: Issue[], contractorsBehind: number, pendingChecklists: number, labour: { present: number; gateEntries: number; replacements: number }) {
+  const today = new Date().toLocaleDateString("en-CA");
+  const age = (from: string) => daysBetween(from, today);
+  const total = projects.length;
+  const overallProgress = total ? Math.round(projects.reduce((sum, p) => sum + p.progress, 0) / total) : 0;
 
-const openIssues = issues.filter((i) => i.status === "open");
-const openCount = (p: Priority) => openIssues.filter((i) => i.priority === p).length;
+  const openIssues = issues.filter((i) => i.status === "open");
+  const critical = openIssues.filter((i) => i.priority === "critical");
+  const openCount = (p: Priority) => openIssues.filter((i) => i.priority === p).length;
+  const raisedThisWeek = critical.filter((i) => age(i.raisedOn) < 7).length;
+  const raisedThisMonth = openIssues.filter((i) => i.raisedOn.startsWith(today.slice(0, 7))).length;
+  const health = (h: Health) => projects.filter((p) => p.health === h).length;
 
-// history = dummy for the sparkline (last month, now)
-export const kpis: Kpi[] = [
-  {
-    id: "projects",
-    label: "Active Sites",
-    value: String(projects.length),
-    icon: "projects",
-    href: "/sites",
-    trend: { text: "1 this month", direction: "up", good: true },
-    history: [Math.max(projects.length - 1, 0), projects.length],
-  },
-  {
-    id: "progress",
-    label: "Overall Progress",
-    value: `${overallProgress}%`,
-    icon: "progress",
-    href: "/reports",
-    trend: { text: "3% vs last month", direction: "up", good: true },
-    history: [overallProgress - 3, overallProgress],
-  },
-  {
-    id: "open-issues",
-    label: "Open Issues",
-    value: String(openIssues.length),
-    icon: "issues",
-    href: "/issues",
-    trend: { text: "1 this month", direction: "down", good: true },
-    history: [openIssues.length + 1, openIssues.length],
-  },
-  {
-    id: "critical-issues",
-    label: "Critical Issues",
-    value: String(openCount("critical")),
-    icon: "critical",
-    href: "/issues",
-    trend: { text: "1 this week", direction: "up", good: false },
-    history: [0, openCount("critical")],
-    highlight: true,
-  },
-];
+  const kpi = (id: string, label: string, value: string, icon: Kpi["icon"], href: string, text: string, good: boolean): Kpi =>
+    ({ id, label, value, icon, href, trend: { text, direction: "up", good }, history: [] });
+  const kpis: Kpi[] = [
+    kpi("projects", "Active Sites", String(total), "projects", "/sites", `${health("on-track")} on track`, true),
+    kpi("progress", "Overall Progress", `${overallProgress}%`, "progress", "/reports", "average of all sites", true),
+    kpi("open-issues", "Open Issues", String(openIssues.length), "issues", "/issues", `${raisedThisMonth} raised this month`, !raisedThisMonth),
+    { ...kpi("critical-issues", "Critical Issues", String(critical.length), "critical", "/issues", `${raisedThisWeek} this week`, !raisedThisWeek), highlight: true },
+  ];
 
-// ---------- 2B: Project health ----------
-const healthCount = (h: Health) => projects.filter((p) => p.health === h).length;
+  const projectHealth: HealthSlice[] = [
+    { key: "on-track", label: "On Track", value: health("on-track"), color: "var(--success)" },
+    { key: "at-risk", label: "At Risk", value: health("at-risk"), color: "var(--warning)" },
+    { key: "delayed", label: "Delayed", value: health("delayed"), color: "var(--danger)" },
+  ];
+  const attention = projects.find((p) => p.health === "delayed") ?? projects.find((p) => p.health === "at-risk");
+  const needsAttention = attention && { id: attention.id, text: `${attention.name}, ${attention.area}: ${attention.stage} stage is ${attention.health === "delayed" ? "delayed" : "at risk"}` };
 
-export const projectHealth: HealthSlice[] = [
-  { key: "on-track", label: "On Track", value: healthCount("on-track"), color: "var(--success)" },
-  { key: "at-risk", label: "At Risk", value: healthCount("at-risk"), color: "var(--warning)" },
-  { key: "delayed", label: "Delayed", value: healthCount("delayed"), color: "var(--danger)" },
-];
+  const sitesByStage: StageCount[] = STAGES.map((s) => ({ stage: s.name, sites: projects.filter((p) => p.stage === s.name).length, color: s.color }));
 
-// Needs the most attention: delayed, else at-risk, else the first project
-const attention = projects.find((p) => p.health === "delayed") ?? projects.find((p) => p.health === "at-risk") ?? projects[0];
-const attentionStage = getProjectStages(attention).find((s) => s.status === "in-progress");
+  const issuePriority: IssuePriority[] = [
+    { label: "Critical", count: openCount("critical"), color: "var(--danger)" },
+    { label: "High", count: openCount("high"), color: "#f97316" },
+    { label: "Medium", count: openCount("medium"), color: "#eab308" },
+    { label: "Low", count: openCount("low"), color: "var(--info)" },
+  ];
+  const times = issues.flatMap((i) => (i.closedOn ? [daysBetween(i.raisedOn, i.closedOn)] : []));
+  const avgDays = times.length ? Math.round((times.reduce((a, b) => a + b, 0) / times.length) * 10) / 10 : null;
 
-export const needsAttention = {
-  project: attention.name,
-  location: attention.area,
-  note: `${attention.stage} stage ${attentionStage?.schedule.text ?? "in progress"}`,
-};
+  // W6 = the last 7 days
+  const inWeek = (date: string | undefined, back: number) => !!date && age(date) >= back * 7 && age(date) < (back + 1) * 7;
+  const weeklyIssues: WeeklyIssues[] = [5, 4, 3, 2, 1, 0].map((back) => ({
+    week: `W${6 - back}`,
+    raised: issues.filter((i) => inWeek(i.raisedOn, back)).length,
+    closed: issues.filter((i) => inWeek(i.closedOn, back)).length,
+  }));
 
-// ---------- 2B: Sites (blocks) by construction stage ----------
-export const sitesByStage: StageCount[] = STAGES.map((s) => ({
-  stage: s.name,
-  sites: sites.filter((x) => x.stage === s.name).length,
-  color: s.color,
-}));
+  const keyAlerts: KeyAlert[] = [
+    { id: "critical", count: critical.filter((i) => age(i.raisedOn) > 3).length, text: "Critical issues open for more than 3 days", severity: "danger", icon: "critical", href: "/issues" },
+    { id: "checklist", count: pendingChecklists, text: "Checklists pending approval", severity: "warning", icon: "checklist", href: "/safety-quality" },
+    { id: "contractor", count: contractorsBehind, text: "Contractors behind schedule", severity: "warning", icon: "contractor", href: "/contractors" },
+    { id: "worker", count: labour.replacements, text: "Worker replacements needed", severity: "info", icon: "worker", href: "/workforce" },
+  ];
 
-// ---------- 2C: Issues & resolution ----------
-export const issueStatus = countByStatus(issues);
+  return {
+    kpis, projectHealth, overallProgress, needsAttention, sitesByStage, issuePriority, avgDays, weeklyIssues, keyAlerts,
+    issueStatus: countByStatus(issues), todayOnSite: { workers: labour.present, gateEntries: labour.gateEntries },
+  };
+}
 
-// Open critical issues older than 3 days (Key alerts)
-export const criticalOverdue = openIssues.filter((i) => i.priority === "critical" && daysBetween(i.raisedOn, DATA_AS_OF) > 3).length;
-
-// Open issues only
-export const issuePriority: IssuePriority[] = [
-  { label: "Critical", count: openCount("critical"), color: "var(--danger)" },
-  { label: "High", count: openCount("high"), color: "#f97316" },
-  { label: "Medium", count: openCount("medium"), color: "#eab308" },
-  { label: "Low", count: openCount("low"), color: "var(--info)" },
-];
-
-// Average of closed issues (raised -> closed). changeDays is dummy for now.
-const closedIssues = issues.filter((i) => i.closedOn);
-export const avgResolution = {
-  days: closedIssues.length
-    ? Math.round((closedIssues.reduce((s, i) => s + daysBetween(i.raisedOn, i.closedOn!), 0) / closedIssues.length) * 10) / 10
-    : 0,
-  changeDays: 0.4,
-  faster: true,
-};
-
-export const weeklyIssues: WeeklyIssues[] = [
-  { week: "W1", raised: 3, closed: 2 },
-  { week: "W2", raised: 2, closed: 1 },
-];
-
-// ---------- 2E: Key alerts ----------
-export const keyAlerts: KeyAlert[] = [
-  { id: "critical", count: criticalOverdue, text: "Critical issues open for more than 3 days", severity: "danger", icon: "critical", href: "/issues" },
-  { id: "checklist", count: pendingChecklistCount(), text: "Checklists pending approval", severity: "warning", icon: "checklist", href: "/safety-quality" },
-  { id: "contractor", count: contractorsBehindCount(), text: "Contractors behind schedule", severity: "warning", icon: "contractor", href: "/contractors" },
-  { id: "worker", count: replacementRequests.length, text: "Worker replacements needed", severity: "info", icon: "worker", href: "/workforce" },
-];
-
-export const todayOnSite = { workers: presentCount(), gateEntries: gateEntriesFor() };
+export type Dashboard = ReturnType<typeof buildDashboard>;

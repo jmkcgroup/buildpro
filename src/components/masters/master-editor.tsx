@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, Repeat, RotateCcw, Trash2 } from "lucide-react";
+import { Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import { masters, useMaster, type MasterField, type MasterItem, type MasterKey } from "@/lib/masters";
 import { Card, CardTitle } from "@/components/ui/card";
 import { buttonStyles } from "@/components/ui/button";
@@ -35,17 +35,12 @@ export function MasterEditor({ listKey }: { listKey: MasterKey }) {
     if (confirm(`Delete "${item.name}"?`)) save(items.filter((i) => i.id !== item.id));
   }
 
-  function reset() {
-    if (confirm(`Reset ${cfg.label} to the default list? Your changes will be lost.`)) save(cfg.defaults);
-  }
-
   return (
     <Card>
       <CardTitle
         title={`${cfg.label} (${items.length})`}
         action={
           <div className="flex gap-2">
-            <button onClick={reset} className={buttonStyles("outline")} title="Reset to default"><RotateCcw size={15} /></button>
             <button onClick={() => setMode({ type: "add" })} className={buttonStyles("primary")}><Plus size={16} /> Add</button>
           </div>
         }

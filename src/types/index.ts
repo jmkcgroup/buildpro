@@ -122,9 +122,11 @@ export type Issue = {
   closedOn?: string;
   closedBy?: string;
   pending?: string;       // why it is not resolved yet
-  log?: { text: string; by: string; on: string; photo?: import("@/components/camera-proof").PhotoProof }[]; // status updates
+  log?: { text: string; by: string; on: string; photo?: import("@/components/camera-proof").PhotoProof; proof?: Proof }[]; // status updates
   photo?: import("@/components/camera-proof").PhotoProof;    // taken while raising
   fixPhoto?: import("@/components/camera-proof").PhotoProof; // taken while resolving
+  source?: string;
+  step?: number;
 };
 
 export type IssueStep = {
@@ -203,6 +205,7 @@ export type Worker = {
   inTime?: string;        // "08:05"
   outTime?: string;
   wage: number;           // today's wage (absent = 0)
+  history?: import("@/lib/attendance").AttendanceRecord[]; // attendance saved in the backend
   kyc: "verified" | "pending";
   // Registration details
   photo?: string;         // image URL; initials are shown when missing
@@ -240,3 +243,6 @@ export type StageCount = {
   sites: number;
   color: string;
 };
+
+// shared.proof component in the backend
+export type Proof = { file?: { id: number; url: string } | null; lat?: number; lng?: number; takenAt?: string };

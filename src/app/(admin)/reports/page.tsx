@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CircleCheck, Gauge, IndianRupee, ShieldCheck } from "lucide-react";
-import { projects } from "@/data/projects";
 import { getProjectReport } from "@/data/project-report";
 import { getContractorRanking } from "@/data/contractor-performance";
 import { healthMeta } from "@/lib/health";
-import { DATA_AS_OF, formatDate } from "@/lib/stages";
+import { getChecklists } from "@/lib/checklists";
+import { getContractorData } from "@/lib/contractors";
+import { getIssues, getProjects } from "@/lib/strapi";
+import { formatDate } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,9 +16,11 @@ import { CostByProjectChart, IssueTrendChart } from "@/components/projects/repor
 
 export const metadata: Metadata = { title: "Reports & Analytics" };
 
-export default function ReportsPage() {
+export default async function ReportsPage() {
+  const [projects, issues, checklists, { contractors }] = await Promise.all([getProjects(), getIssues(), getChecklists(), getContractorData()]);
+  if (!projects.length) return <PageHeader title="Reports & Analytics" description="No sites yet. Add a site to see reports." />;
   // Compute each project's report once; the portfolio numbers are summed from these.
-  const rows = projects.map((p) => ({ p, r: getProjectReport(p) }));
+  const rows = projects.map((p) => ({ p, r: getProjectReport(p, issues, checklists) }));
   const sum = (f: (x: (typeof rows)[number]) => number) => rows.reduce((s, x) => s + f(x), 0);
 
   const budget = sum((x) => x.r.cost.budget);
@@ -39,11 +43,11 @@ export default function ReportsPage() {
     spent: r.cost.spent,
   }));
 
-  const ranking = getContractorRanking();
+  const ranking = getContractorRanking(contractors, issues);
 
   const kpis = [
     { label: "Portfolio progress", value: `${avgProgress}%`, sub: `${projects.length} sites`, icon: Gauge, tone: "bg-primary-soft text-primary" },
-    { label: "Budget spent", value: `₹${spent.toFixed(1)} Cr`, sub: `${Math.round((spent / budget) * 100)}% of ₹${budget} Cr`, icon: IndianRupee, tone: "bg-warning/10 text-warning" },
+    { label: "Budget spent", value: `₹${spent.toFixed(1)} Cr`, sub: `${budget ? Math.round((spent / budget) * 100) : 0}% of ₹${budget} Cr`, icon: IndianRupee, tone: "bg-warning/10 text-warning" },
     { label: "Issues closed", value: closed, sub: `of ${raised} raised`, icon: CircleCheck, tone: "bg-success/10 text-success" },
     { label: "Checklist pass rate", value: `${avgPass}%`, sub: "avg. across sites", icon: ShieldCheck, tone: "bg-info/10 text-info" },
   ];
@@ -52,7 +56,7 @@ export default function ReportsPage() {
     <>
       <PageHeader
         title="Reports & Analytics"
-        description={`Portfolio-wide performance · Data as of ${formatDate(DATA_AS_OF)}`}
+        description={`Portfolio-wide performance · Data as of ${formatDate(new Date().toLocaleDateString("en-CA"))}`}
         actions={<PrintButton />}
       />
 

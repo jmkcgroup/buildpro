@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Check, ChevronRight, CircleAlert, ClipboardList, Flag, Handshake, HardHat } from "lucide-react";
-import type { Project } from "@/types";
-import { getProjectStages, getProjectStats, getProjectTeam } from "@/data/project-details";
-import { getRecentIssues } from "@/data/issues";
+import type { Issue, Project } from "@/types";
+import { getProjectStages, getProjectTeam } from "@/data/project-details";
 import { priorityMeta } from "@/lib/health";
 import { daysAgoText, formatDate, stageTint } from "@/lib/stages";
 import { cn } from "@/lib/utils";
@@ -10,17 +9,19 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { initials } from "./project-card";
 
-export function ProjectOverview({ project }: { project: Project }) {
+type Stats = { checklistPending: number; workersToday: number };
+
+export function ProjectOverview({ project, recent, stats }: { project: Project; recent: Issue[]; stats: Stats }) {
   const base = `/sites/${project.id}`;
 
   return (
     <div className="grid gap-5 lg:grid-cols-3">
       <div className="space-y-5 lg:col-span-2">
         <StageProgress project={project} base={base} />
-        <RecentIssues project={project} base={base} />
+        <RecentIssues issues={recent} base={base} />
       </div>
       <div className="space-y-5">
-        <QuickStats project={project} base={base} />
+        <QuickStats project={project} base={base} stats={stats} />
         <NextMilestone project={project} />
         <ProjectTeam project={project} />
       </div>
@@ -89,9 +90,7 @@ function StageProgress({ project, base }: { project: Project; base: string }) {
   );
 }
 
-function RecentIssues({ project, base }: { project: Project; base: string }) {
-  const issues = getRecentIssues(project);
-
+function RecentIssues({ issues, base }: { issues: Issue[]; base: string }) {
   return (
     <Card>
       <CardTitle title="Recent Issues" action={viewLink(`${base}/issues`)} />
@@ -122,8 +121,8 @@ function RecentIssues({ project, base }: { project: Project; base: string }) {
   );
 }
 
-function QuickStats({ project, base }: { project: Project; base: string }) {
-  const s = getProjectStats(project);
+function QuickStats({ project, base, stats }: { project: Project; base: string; stats: Stats }) {
+  const s = { ...stats, openIssues: project.openIssues, contractors: project.contractors };
   const tiles = [
     { label: "Open issues", value: s.openIssues, icon: CircleAlert, href: `${base}/issues`, tone: "bg-danger/10 text-danger" },
     { label: "Checklists pending", value: s.checklistPending, icon: ClipboardList, href: `${base}/checklist`, tone: "bg-warning/10 text-warning" },

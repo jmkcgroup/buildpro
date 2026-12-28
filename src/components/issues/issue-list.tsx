@@ -4,9 +4,8 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Building2, ChevronRight, MapPin, Search, SearchX } from "lucide-react";
 import type { Issue, IssueStatus, Priority } from "@/types";
 import { issueBucket, issueStatusMeta, priorityMeta } from "@/lib/health";
-import { DATA_AS_OF, daysBetween, stageTint } from "@/lib/stages";
+import { daysBetween, stageTint } from "@/lib/stages";
 import { cn } from "@/lib/utils";
-import { readSiteItems, useSiteTick } from "@/lib/site-store";
 import { buttonStyles } from "@/components/ui/button";
 import { IssueDrawer } from "./issue-drawer";
 
@@ -15,10 +14,11 @@ type Tab = Bucket | "all";
 const tabs: Tab[] = ["open", "in-progress", "pending", "resolved", "closed", "all"];
 const priorities = Object.keys(priorityMeta) as Priority[];
 const PAGE = 25;
+const today = () => new Date().toLocaleDateString("en-CA");
 
 function ageText(issue: Issue) {
   if (issue.status === "closed" && issue.closedOn) return `Closed in ${daysBetween(issue.raisedOn, issue.closedOn)}d`;
-  const d = daysBetween(issue.raisedOn, DATA_AS_OF);
+  const d = daysBetween(issue.raisedOn, today());
   return d === 0 ? "Today" : `${d}d open`;
 }
 
@@ -65,7 +65,7 @@ function IssueProgress({ issues }: { issues: Issue[] }) {
 // Reused in both the Project tab and the Step 6 global Issues page.
 // if projectOptions is given, the project filter dropdown also shows (global page).
 export function IssueList({
-  issues: base,
+  issues: all,
   showProject = false,
   projectOptions,
 }: {
@@ -73,12 +73,6 @@ export function IssueList({
   showProject?: boolean;
   projectOptions?: { id: string; name: string; area?: string }[];
 }) {
-  // Global page (projectOptions): newly raised issues of every site are included too
-  const tick = useSiteTick();
-  const all = useMemo(
-    () => (projectOptions && tick > 0 ? projectOptions.flatMap((p) => readSiteItems("issues", p.id, base.filter((i) => i.projectId === p.id))) : base),
-    [base, projectOptions, tick],
-  );
   // Global page: no site selected at first (""), so no issues are shown
   const [project, setProject] = useState("");
   const [siteQuery, setSiteQuery] = useState("");
@@ -247,7 +241,7 @@ export function IssueList({
             {visible.slice(0, limit).map((issue) => {
               const pr = priorityMeta[issue.priority];
               const st = issueStatusMeta[issueBucket(issue)];
-              const overdue = issue.status === "open" && daysBetween(issue.raisedOn, DATA_AS_OF) > 3;
+              const overdue = issue.status === "open" && daysBetween(issue.raisedOn, today()) > 3;
               return (
                 <li key={issue.id} style={stageTint(issue.stage)}>
                   <button

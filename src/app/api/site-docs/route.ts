@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { connection } from "next/server";
+import { addSiteFile, removeSiteFile } from "@/lib/doc-sync";
 
 // Site documents (site maps, measurements, fire exit layouts...) that the admin uploads for everyone (demo).
 // Every dashboard can read (CORS open); only the Super Admin app can write (no CORS on POST / DELETE).
@@ -8,7 +9,7 @@ import { connection } from "next/server";
 const FILE = path.join(process.cwd(), "data", "site-docs.json");
 const CORS = { "Access-Control-Allow-Origin": "*" };
 
-type Item = { id: string; site: string; category: string; title: string; note: string; at: string; fileName: string; file: string };
+type Item = { sid?: string; id: string; site: string; category: string; title: string; note: string; at: string; fileName: string; file: string };
 
 const read = (): Item[] => (fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : []);
 const write = (items: Item[]) => { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(items)); };
@@ -42,7 +43,14 @@ export async function POST(req: Request) {
   if (!b.site?.trim() || !b.category?.trim() || !b.title?.trim() || !b.file) return fail("Site, category, title and file are required.");
   if (!String(b.file).startsWith("data:") || b.file.length > 7_000_000) return fail("File must be under 5 MB.");
   const items = read();
-  items.unshift({ id: crypto.randomUUID(), site: b.site.trim(), category: b.category.trim(), title: b.title.trim(), note: b.note?.trim() ?? "", at: new Date().toISOString(), fileName: b.fileName, file: b.file });
+  const doc = { site: b.site.trim(), category: b.category.trim(), title: b.title.trim(), note: b.note?.trim() ?? "", at: new Date().toISOString(), fileName: b.fileName, file: b.file };
+  let sid: string;
+  try {
+    sid = await addSiteFile(doc);
+  } catch (e) {
+    return Response.json({ error: e instanceof Error ? e.message : "Could not save in the backend." }, { status: 502 });
+  }
+  items.unshift({ sid, id: crypto.randomUUID(), ...doc });
   write(items);
   return Response.json({ ok: true });
 }
@@ -50,7 +58,13 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("id");
   const items = read();
-  if (!items.some((x) => x.id === id)) return fail("Document not found.");
+  const item = items.find((x) => x.id === id);
+  if (!item) return fail("Document not found.");
+  try {
+    if (item.sid) await removeSiteFile(item.sid);
+  } catch (e) {
+    return Response.json({ error: e instanceof Error ? e.message : "Could not save in the backend." }, { status: 502 });
+  }
   write(items.filter((x) => x.id !== id));
   return Response.json({ ok: true });
 }

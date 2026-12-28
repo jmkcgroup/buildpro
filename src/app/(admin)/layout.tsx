@@ -1,5 +1,18 @@
+import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/layout/admin-shell";
+import { FlowPanel } from "@/components/flow-panel";
+import { getConfig } from "@/lib/builder";
+import { getIssues, getMe } from "@/lib/strapi";
 
-export default function AdminLayout({ children }: LayoutProps<"/">) {
-  return <AdminShell>{children}</AdminShell>;
+export default async function AdminLayout({ children }: LayoutProps<"/">) {
+  const me = await getMe();
+  if (me?.role !== "superadmin") redirect(me && (await getConfig())?.user.custom ? "/my" : "/login");
+  // the menu must still open if issues cannot be read
+  const openIssues = await getIssues().then((l) => l.filter((i) => i.status === "open").length).catch(() => undefined);
+  return (
+    <AdminShell openIssues={openIssues}>
+      {children}
+      <FlowPanel roles={["Super Admin"]} />
+    </AdminShell>
+  );
 }

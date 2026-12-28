@@ -42,7 +42,7 @@ export function daysBetween(fromIso: string, toIso: string) {
 
 // "Today" / "1 day ago" / "5 days ago" (relative to DATA_AS_OF)
 export function daysAgoText(iso: string) {
-  const d = daysBetween(iso, DATA_AS_OF);
+  const d = daysBetween(iso, new Date().toLocaleDateString("en-CA"));
   return d <= 0 ? "Today" : d === 1 ? "1 day ago" : `${d} days ago`;
 }
 

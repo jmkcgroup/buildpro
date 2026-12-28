@@ -6,7 +6,7 @@ import { Camera, MapPin, RefreshCw } from "lucide-react";
 // Photo proof taken live from the camera, with location + date/time. There is deliberately no file input:
 // gallery / file uploads are not allowed.
 // NOTE: this is a browser-side check only; the backend should stamp its own time and verify the data.
-export type PhotoProof = { src: string; lat: number; lng: number; accuracy: number; at: string };
+export type PhotoProof = { src: string; lat?: number; lng?: number; accuracy?: number; at?: string };
 
 const MAX_WIDTH = 720;
 
@@ -55,7 +55,7 @@ function usePhoto(src: string) {
 }
 
 const stamp = (at: string) => new Date(at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "medium" });
-const coords = (p: { lat: number; lng: number; accuracy: number }) => `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)} (±${Math.round(p.accuracy)} m)`;
+const coords = (p: { lat?: number; lng?: number; accuracy?: number }) => `${p.lat?.toFixed(6)}, ${p.lng?.toFixed(6)}${p.accuracy === undefined ? "" : ` (±${Math.round(p.accuracy)} m)`}`;
 
 export function CameraProof({ value, onChange, label = "Photo proof" }: {
   value: PhotoProof | null; onChange: (p: PhotoProof | null) => void; label?: string;
@@ -184,10 +184,10 @@ function ProofFigure({ proof, label }: { proof: PhotoProof; label?: string }) {
       ) : (
         <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted">{url === "" ? "Photo not found on this device" : "Loading photo…"}</p>
       )}
-      <p className="text-xs text-muted">{stamp(proof.at)}</p>
-      <a href={`https://www.google.com/maps?q=${proof.lat},${proof.lng}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-primary hover:underline">
+      {proof.at && <p className="text-xs text-muted">{stamp(proof.at)}</p>}
+      {proof.lat !== undefined && proof.lng !== undefined && <a href={`https://www.google.com/maps?q=${proof.lat},${proof.lng}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-primary hover:underline">
         <MapPin size={12} /> {coords(proof)}
-      </a>
+      </a>}
     </figure>
   );
 }

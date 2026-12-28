@@ -58,8 +58,8 @@ export function presentCount(projectId?: string) {
 export function gateActivity(list: { inTime?: string; outTime?: string }[]) {
   const hours = Array.from({ length: 14 }, (_, i) => ({ hour: 6 + i, in: 0, out: 0 }));
   for (const w of list) {
-    if (w.inTime) hours[Number(w.inTime.slice(0, 2)) - 6].in++;
-    if (w.outTime) hours[Math.min(Number(w.outTime.slice(0, 2)) - 6, 13)].out++;
+    if (w.inTime) hours[Math.max(0, Math.min(Number(w.inTime.slice(0, 2)) - 6, 13))].in++;
+    if (w.outTime) hours[Math.max(0, Math.min(Number(w.outTime.slice(0, 2)) - 6, 13))].out++;
   }
   return hours.map((h) => ({ label: `${h.hour > 12 ? h.hour - 12 : h.hour}${h.hour >= 12 ? "p" : "a"}`, in: h.in, out: h.out }));
 }

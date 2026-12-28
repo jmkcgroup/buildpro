@@ -4,7 +4,7 @@ import { getProjectTeam } from "@/data/project-details";
 
 // Masters = lists edited from the sidebar. Dropdowns on other pages show only these options.
 // Saved in the browser (localStorage); once edited, the saved list is used instead of the dummy default.
-export type MasterKey = "team" | "contractors" | "roles" | "trades" | "block-types" | "skills" | "issue-categories" | "stock-inventory" | "project-types" | "approval-types";
+export type MasterKey = "team" | "contractors" | "roles" | "trades" | "block-types" | "skills" | "issue-categories" | "stock-inventory" | "project-types" | "approval-types" | "materials";
 export type MasterItem = { id: string; name: string; note?: string } & Record<string, string>;
 export type MasterField = { name: string; label: string; from?: MasterKey; optional?: boolean };
 
@@ -72,6 +72,11 @@ export const masters: Record<MasterKey, { label: string; singular: string; hint:
       { id: "Steel", name: "Steel (TMT)", unit: "tonnes", qty: "25", minQty: "5" },
       { id: "Sand", name: "Sand", unit: "brass", qty: "100", minQty: "20" },
     ],
+  },
+  materials: {
+    label: "Materials", singular: "material", hint: "Material names and units.",
+    fields: [{ name: "name", label: "Material" }, { name: "unit", label: "Unit (bags, nos, tonnes…)" }],
+    defaults: [],
   },
   "project-types": {
     label: "Project Types", singular: "project type", hint: "Project type dropdown for a new site.", fields: [{ name: "name", label: "Type" }],

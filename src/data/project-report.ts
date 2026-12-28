@@ -1,10 +1,8 @@
 // Project Report tab data: mostly existing data (issues, checklists, stages)
 // is calculated. Cost data is dummy: on-track slightly under budget,
 // at-risk / delayed slightly over.
-import type { Project } from "@/types";
-import { DATA_AS_OF, daysBetween, isoToMs } from "@/lib/stages";
-import { getIssuesByProject } from "./issues";
-import { getChecklistsByProject } from "./checklists";
+import type { Checklist, Issue, Project } from "@/types";
+import { daysBetween, isoToMs } from "@/lib/stages";
 import { getProjectStages } from "./project-details";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -20,11 +18,13 @@ function monthLabel(y: number, m: number) {
   return `${MONTHS[m]} ${String(y).slice(2)}`;
 }
 
+const today = () => new Date().toLocaleDateString("en-CA");
+
 // Cumulative planned vs actual spend for each month from project start to target (₹ Cr)
 function costCurve(p: Project) {
   const start = isoToMs(p.startDate);
   const span = isoToMs(p.targetDate) - start;
-  const asOf = isoToMs(DATA_AS_OF);
+  const asOf = isoToMs(today());
   const factor = costFactor[p.health];
   const s = ym(p.startDate);
   const e = ym(p.targetDate);
@@ -49,15 +49,15 @@ function costCurve(p: Project) {
   return points;
 }
 
-export function getProjectReport(p: Project) {
-  const issues = getIssuesByProject(p.id);
+export function getProjectReport(p: Project, allIssues: Issue[], allChecklists: Checklist[]) {
+  const issues = allIssues.filter((i) => i.projectId === p.id);
   const closed = issues.filter((i) => i.status === "closed" && i.closedOn);
   const avgResolution = closed.length
     ? Math.round((closed.reduce((s, i) => s + daysBetween(i.raisedOn, i.closedOn!), 0) / closed.length) * 10) / 10
     : 0;
 
   // Last 6 full months: raised vs closed
-  const asOf = ym(DATA_AS_OF);
+  const asOf = ym(today());
   const issueTrend = Array.from({ length: 6 }, (_, k) => {
     const d = new Date(Date.UTC(asOf.y, asOf.m - 6 + k, 1));
     const key = d.toISOString().slice(0, 7); // "2026-06"
@@ -74,7 +74,7 @@ export function getProjectReport(p: Project) {
   const plannedToDate = lastActual?.planned ?? 0;
   const variancePct = plannedToDate ? Math.round(((spent - plannedToDate) / plannedToDate) * 1000) / 10 : 0;
 
-  const checklists = getChecklistsByProject(p.id);
+  const checklists = allChecklists.filter((c) => c.projectId === p.id);
   const reviewed = checklists.filter((c) => c.status === "approved" || c.status === "rejected");
   const items = checklists.flatMap((c) => c.items);
 
