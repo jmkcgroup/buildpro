@@ -1,7 +1,7 @@
 "use server";
 
 // Company details and notifications from the backend
-import type { Notification, NotifyCategory } from "@/data/notifications";
+import { notifyCategories, type Notification, type NotifyCategory } from "@/data/notifications";
 import { send } from "@/lib/strapi";
 
 export type Company = { companyName: string; shortName: string };
@@ -29,7 +29,8 @@ export async function getNotifications(): Promise<Notification[]> {
   try {
     const rows = (await send("GET", "/notifications?sort=createdAt:desc&pagination[pageSize]=30")).data;
     return rows.map((n: { id: number; title: string; detail: string | null; level: Notification["type"] | null; category: NotifyCategory | null; isRead: boolean | null; createdAt: string }) => ({
-      id: n.id, title: n.title, detail: n.detail ?? "", type: n.level ?? "info", unread: !n.isRead, category: n.category ?? "issues",
+      id: n.id, title: n.title, detail: n.detail ?? "", type: n.level ?? "info", unread: !n.isRead, // Quality / Safety put "<block>|<issue>" there: those are issues
+      category: n.category && n.category in notifyCategories ? n.category : "issues",
       time: new Date(n.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
     }));
   } catch {
