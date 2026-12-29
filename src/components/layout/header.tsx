@@ -16,7 +16,7 @@ import { logout } from "@/app/login/actions";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { CommandPalette } from "./command-palette";
 
-// "/sites/sunrise/..." -> ["Sunrise Enclave"]
+// "/sites/sunrise/..." -> ["Shanti Residency"]
 function projectCrumb(pathname: string): Crumb[] {
   const id = pathname.match(/^\/sites\/([^/]+)/)?.[1];
   if (!id) return [];
