@@ -37,6 +37,16 @@ function useRoleDocs(role: string) {
   return { docs, unread, markSeen, failed };
 }
 
+// The file in the format it was uploaded in: a picture as a picture, a PDF as pages
+function Preview({ url, name }: { url: string; name: string }) {
+  const box = "w-full rounded-lg border border-border bg-surface-muted";
+  if (/\.(png|jpe?g|webp)$/i.test(name))
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={url} alt={name} loading="lazy" className={`${box} max-h-96 object-contain`} />;
+  if (/\.pdf$/i.test(name)) return <iframe src={url} title={name} loading="lazy" className={`${box} h-96`} />;
+  return <p className={`${box} p-4 text-center text-xs text-muted`}>This file type cannot be shown here. Download it to open.</p>;
+}
+
 // Red count on the "Documents" sidebar item
 export function DocBadge({ role }: { role: RoleKey }) {
   const n = useRoleDocs(role).unread.length;
@@ -80,6 +90,7 @@ function Allotted({ role }: { role: string }) {
               <a href={`${DOCS_API}?file=${d.id}&rev=${d.rev}`} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">View</a>
               <a href={`${DOCS_API}?file=${d.id}&rev=${d.rev}&dl=1`} download={d.fileName} className="rounded-lg border border-border px-3 py-2 hover:bg-surface-muted">Download</a>
               {fresh && <button type="button" onClick={() => markSeen(d)} className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">Mark as seen</button>}
+              <div className="basis-full"><Preview url={`${DOCS_API}?file=${d.id}&rev=${d.rev}`} name={d.fileName} /></div>
             </li>
           );
         })}
@@ -87,44 +98,46 @@ function Allotted({ role }: { role: string }) {
     </section>
   );
 }
-// Site documents uploaded by the admin (site graphics, measurements, maps, fire exit layouts), same for every role
+// Site documents uploaded by the admin, one section for each category of the upload form
 export function SiteDocs() {
   const [docs, setDocs] = useState<SiteDoc[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [cat, setCat] = useState("All");
   useEffect(() => {
     const load = () => fetch(SITE_DOCS_API, { cache: "no-store" }).then((r) => r.json()).then((d: SiteDoc[]) => { setDocs(d); setFailed(false); }).catch(() => setFailed(true));
     load();
     const timer = setInterval(load, 30000);
     return () => clearInterval(timer);
   }, []);
-  const cats = ["All", ...new Set((docs ?? []).map((d) => d.category))];
-  const list = (docs ?? []).filter((d) => cat === "All" || d.category === cat);
+  const cats = [...new Set([...SITE_DOC_CATEGORIES, ...(docs ?? []).map((d) => d.category)])];
   return (
-    <section className="mb-4 rounded-xl border border-border bg-surface p-4">
-      <h2 className="mb-2 text-sm font-semibold">Site Documents</h2>
-      <p className="mb-3 text-xs text-muted">Site graphics, measurements, maps and fire exit layouts added by the admin.</p>
-      {failed && <p role="alert" className="text-sm text-danger">Could not load. Is the Super Admin app running?</p>}
-      {!failed && docs && !docs.length && <p className="text-sm text-muted">No site documents yet.</p>}
-      {cats.length > 2 && (
-        <div className="mb-2 flex flex-wrap gap-2">
-          {cats.map((c) => <button key={c} type="button" onClick={() => setCat(c)} className={`rounded-lg border px-3 py-1.5 text-xs ${cat === c ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-surface-muted"}`}>{c}</button>)}
-        </div>
-      )}
-      <ul className="divide-y divide-border">
-        {list.map((d) => (
-          <li key={d.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{d.title} <span className="rounded-full bg-surface-muted px-2 text-xs text-muted">{d.category}</span></p>
-              <p className="text-xs text-muted">{d.site} · {new Date(d.at).toLocaleDateString("en-IN")} · {d.fileName}</p>
-              {d.note && <p>{d.note}</p>}
-            </div>
-            <a href={`${SITE_DOCS_API}?file=${d.id}`} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">View</a>
-            <a href={`${SITE_DOCS_API}?file=${d.id}&dl=1`} download={d.fileName} className="rounded-lg border border-border px-3 py-2 hover:bg-surface-muted">Download</a>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      {failed && <p role="alert" className="mb-4 text-sm text-danger">Could not load. Is the Super Admin app running?</p>}
+      {cats.map((c, i) => {
+        const list = (docs ?? []).filter((d) => d.category === c);
+        return (
+          <section key={c} className="mb-4 rounded-xl border border-border bg-surface p-4">
+            <h2 className="mb-2 text-sm font-semibold">{i + 1}. {c} <span className="font-normal text-muted">({list.length})</span></h2>
+            {!list.length && <p className="text-sm text-muted">{docs ? "No document yet." : "Loading…"}</p>}
+            <ul className="grid gap-4 lg:grid-cols-2">
+              {list.map((d) => (
+                <li key={d.id} className="space-y-2 rounded-lg border border-border p-3 text-sm">
+                  <div>
+                    <p className="font-medium">{d.title}</p>
+                    <p className="text-xs text-muted">{d.site} · {new Date(d.at).toLocaleDateString("en-IN")} · {d.fileName}</p>
+                    {d.note && <p>{d.note}</p>}
+                  </div>
+                  <Preview url={`${SITE_DOCS_API}?file=${d.id}`} name={d.fileName} />
+                  <div className="flex flex-wrap gap-2">
+                    <a href={`${SITE_DOCS_API}?file=${d.id}`} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">View</a>
+                    <a href={`${SITE_DOCS_API}?file=${d.id}&dl=1`} download={d.fileName} className="rounded-lg border border-border px-3 py-2 hover:bg-surface-muted">Download</a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </>
   );
 }
 
