@@ -14,7 +14,7 @@ type Tab = Bucket | "all";
 const tabs: Tab[] = ["open", "in-progress", "pending", "resolved", "closed", "all"];
 const priorities = Object.keys(priorityMeta) as Priority[];
 const PAGE = 25;
-const today = () => new Date().toLocaleDateString("en-CA");
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 function ageText(issue: Issue) {
   if (issue.status === "closed" && issue.closedOn) return `Closed in ${daysBetween(issue.raisedOn, issue.closedOn)}d`;

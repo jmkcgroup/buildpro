@@ -25,6 +25,7 @@ RUN mkdir -p public && npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
+ENV TZ=Asia/Kolkata
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \

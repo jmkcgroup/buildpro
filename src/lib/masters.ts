@@ -10,14 +10,14 @@ import { masters, type MasterItem, type MasterKey } from "./masters-config";
 export * from "./masters-config";
 
 const EVENT = "masters-saved";
-const local = (k: MasterKey) => k === "stock-inventory";
+const local = () => false; // every list is in the backend
 const storageKey = (k: MasterKey) => `master-${k}`;
 const cache = new Map<MasterKey, MasterItem[]>();
 const loading = new Map<MasterKey, Promise<void>>();
 const announce = () => window.dispatchEvent(new Event(EVENT));
 
 function load(k: MasterKey) {
-  if (local(k)) {
+  if (local()) {
     const raw = localStorage.getItem(storageKey(k));
     cache.set(k, raw ? JSON.parse(raw) : masters[k].defaults);
     return announce();
@@ -34,7 +34,7 @@ async function store(k: MasterKey, next: MasterItem[]) {
   if (!before) return window.alert("The list is still loading. Try again in a moment.");
   cache.set(k, next);
   announce();
-  if (local(k)) return localStorage.setItem(storageKey(k), JSON.stringify(next));
+  if (local()) return localStorage.setItem(storageKey(k), JSON.stringify(next));
   const old = new Map(before.map((i) => [i.id, i]));
   const result = await saveMaster(
     k,
@@ -62,7 +62,7 @@ export function useContractorLookup() {
   const [list] = useMaster("contractors");
   return (id: string) => {
     const m = list.find((c) => c.id === id);
-    if (m) return { id, name: m.name, trade: m.trade, phone: m.phone, rating: Number(m.rating) || 4 };
+    if (m) return { id, name: m.name, trade: m.trade, phone: m.phone, rating: Number(m.rating) || 0 };
     return contractors.find((c) => c.id === id) ?? { id, name: "Removed contractor", trade: "—", phone: "—", rating: 0 };
   };
 }

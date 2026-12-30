@@ -94,6 +94,7 @@ function RecentIssues({ issues, base }: { issues: Issue[]; base: string }) {
   return (
     <Card>
       <CardTitle title="Recent Issues" action={viewLink(`${base}/issues`)} />
+      {!issues.length && <p className="text-sm text-muted">No open issues.</p>}
       <ul className="divide-y divide-border">
         {issues.map((issue) => {
           const pr = priorityMeta[issue.priority];
@@ -151,9 +152,20 @@ function QuickStats({ project, base, stats }: { project: Project; base: string; 
 
 function NextMilestone({ project }: { project: Project }) {
   const stages = getProjectStages(project);
-  const idx = stages.findIndex((s) => s.status === "in-progress");
+  // a new site may have no stage in progress: take the first unfinished one
+  let idx = stages.findIndex((s) => s.status === "in-progress");
+  if (idx < 0) idx = stages.findIndex((s) => s.status !== "completed");
   const current = stages[idx];
   const next = stages[idx + 1];
+
+  if (!project.stageList?.length || !current) {
+    return (
+      <Card>
+        <CardTitle title="Next Milestone" />
+        <p className="text-sm text-muted">{current ? "No stage plan added yet." : "All stages completed."}</p>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -193,6 +205,7 @@ function ProjectTeam({ project }: { project: Project }) {
   return (
     <Card>
       <CardTitle title="Project Team" />
+      {!team.length && <p className="text-sm text-muted">No team added yet.</p>}
       <ul className="space-y-3">
         {team.map((m) => (
           <li key={m.name}className="flex items-center gap-3">

@@ -4,7 +4,7 @@ import { daysBetween, STAGES } from "@/lib/stages";
 import { countByStatus } from "./issues";
 
 export function buildDashboard(projects: Project[], issues: Issue[], contractorsBehind: number, pendingChecklists: number, labour: { present: number; gateEntries: number; replacements: number }) {
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const age = (from: string) => daysBetween(from, today);
   const total = projects.length;
   const overallProgress = total ? Math.round(projects.reduce((sum, p) => sum + p.progress, 0) / total) : 0;

@@ -109,7 +109,7 @@ export function useStageReview(projectId: string, stage: string, project: string
 // Final status of each role, combining dummy-data approval + decisions made in the browser
 export type RoleRow = { role: string; name: string; status: DecisionStatus; date?: string; reason?: string; photo?: import("@/components/camera-proof").PhotoProof };
 
-export function roleRows(stage: ProjectStage, state: ReviewState, adminName = "Rajesh Mehta"): RoleRow[] {
+export function roleRows(stage: ProjectStage, state: ReviewState, adminName = "Super Admin"): RoleRow[] {
   // Logged-in role and the roles above it: dummy approval is ignored; stays pending + empty checklist until they decide themselves
   const myIdx = REVIEW_CHAIN.indexOf(appConfig.reviewRole);
   return REVIEW_CHAIN.map((role, idx) => {

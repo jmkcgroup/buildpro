@@ -108,12 +108,19 @@ export async function gateCommand(type: string, c: Record<string, any>): Promise
     if (type === "gate:expect") {
       const name = text(c.name, 80), day = text(c.day, 10), time = text(c.time, 5);
       if (!name || !day) return false;
+      // "Try again" must not add the same visitor twice
+      const same = await list(`${path}?filters[name][$eq]=${enc(name)}&filters[day][$eq]=${day}&filters[state][$eq]=waiting`);
+      if (same.length) return true;
       await call(path, "POST", { project: sites[0].documentId, name, day, time: time ? `${time}:00.000` : null, company: text(c.company, 80), mobile: text(c.mobile, 20), meet: text(c.meet, 60), purpose: text(c.purpose, 120), by, state: "waiting" });
       return true;
     }
     const data = { name: text(c.name, 80), mobile: text(c.mobile, 20), vehicleNo: text(c.vehicleNo, 20).toUpperCase(), reason: text(c.reason, 200), by, at: new Date().toISOString() };
     if (!data.reason || !(data.name || data.mobile || data.vehicleNo)) return false;
-    for (const s of sites) await call(path, "POST", { ...data, project: s.documentId }); // blocked at every site of this login
+    const blocked = await list(`${path}?populate[project]=true`);
+    const same = (b: any, site: string) => !b.inactive && b.project?.documentId === site && (b.name ?? "") === data.name && (b.mobile ?? "") === data.mobile && (b.vehicleNo ?? "") === data.vehicleNo;
+    for (const s of sites) {
+      if (!blocked.some((b) => same(b, s.documentId))) await call(path, "POST", { ...data, project: s.documentId }); // blocked at every site of this login
+    }
     return true;
   } catch {
     return false;

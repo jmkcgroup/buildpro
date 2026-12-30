@@ -66,12 +66,7 @@ export const masters: Record<MasterKey, { label: string; singular: string; hint:
       { name: "name", label: "Material" }, { name: "unit", label: "Unit" },
       { name: "qty", label: "Quantity in stock" }, { name: "minQty", label: "Minimum stock level", optional: true },
     ],
-    defaults: [
-      { id: "Cement", name: "Cement", unit: "bags", qty: "1000", minQty: "200" },
-      { id: "Bricks", name: "Bricks", unit: "nos", qty: "50000", minQty: "10000" },
-      { id: "Steel", name: "Steel (TMT)", unit: "tonnes", qty: "25", minQty: "5" },
-      { id: "Sand", name: "Sand", unit: "brass", qty: "100", minQty: "20" },
-    ],
+    defaults: [],
   },
   materials: {
     label: "Materials", singular: "material", hint: "Material names and units.",

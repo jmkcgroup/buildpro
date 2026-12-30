@@ -6,11 +6,12 @@ import { SITE_DOCS_API, SITE_DOC_CATEGORIES, type SiteDoc } from "@/components/r
 import { buttonStyles } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { inputClass } from "@/components/projects/site-plan-sections";
-import { projects } from "@/data/projects";
+import { useSites } from "@/lib/use-sites";
 
 const MAX = 5 * 1024 * 1024;
 
 export function ManageSiteDocs() {
+  const sites = useSites();
   const [docs, setDocs] = useState<SiteDoc[]>([]);
   const [error, setError] = useState("");
   const load = () => fetch("/api/site-docs", { cache: "no-store" }).then((r) => r.json()).then(setDocs).catch(() => setError("Could not load site documents."));
@@ -43,7 +44,7 @@ export function ManageSiteDocs() {
         <CardTitle title="Add a site document (visible in every dashboard)" />
         <form onSubmit={add} className="grid gap-3 sm:grid-cols-2">
           <input name="site" list="site-doc-sites" required placeholder="Site" aria-label="Site" className={inputClass} />
-          <datalist id="site-doc-sites">{[...new Set([...projects.map((p) => p.name), ...docs.map((d) => d.site)])].map((n) => <option key={n} value={n} />)}</datalist>
+          <datalist id="site-doc-sites">{[...new Set([...sites.map((p) => p.name), ...docs.map((d) => d.site)])].map((n) => <option key={n} value={n} />)}</datalist>
           <select name="category" required aria-label="Category" defaultValue="" className={inputClass}>
             <option value="" disabled>Category…</option>
             {SITE_DOC_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}

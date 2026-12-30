@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { CalendarDays } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/stages";
-import { earliestStart, PRESETS, resolveRange, TODAY, type DateRange } from "@/lib/attendance";
+import { earliestStart, PRESETS, resolveRange, todayIST, type DateRange } from "@/lib/attendance";
 
 // Today / Yesterday / 1 Week / 1 Month / Since Start + calendar (pick one date)
 export function DateRangeFilter({
@@ -56,7 +56,7 @@ export function DateRangeFilter({
           aria-label="Pick a date"
           tabIndex={-1}
           min={earliestStart()}
-          max={TODAY}
+          max={todayIST()}
           value={value.from}
           onChange={(e) => e.target.value && onChange(resolveRange("custom", projectId, { from: e.target.value, to: e.target.value }))}
           className="pointer-events-none absolute bottom-0 left-0 h-0 w-full opacity-0"

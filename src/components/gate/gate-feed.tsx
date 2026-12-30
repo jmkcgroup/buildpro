@@ -1,12 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { dashboards } from "@/lib/config";
+import { createContext, useContext, useEffect, useState } from "react";
 import { gateCommand, gatePhoto, savedGate } from "@/lib/gate-feed-actions";
 
-// Gate data. Saved records come from the backend; what is only at the gate (sample data) still comes through
-// the Gatekeeper's hidden /bridge page.
-const GATE = new URL(dashboards.find((d) => d.title === "Gatekeeper")!.url).origin;
+// Gate data. Only what is saved in the backend is shown.
 
 export type GateWorker = { id: string; name: string; contractor: string; skill: string; phone?: string; aadhaarLast4?: string; photo?: string; kyc: "verified" | "pending"; replacement?: string };
 type Material = { item: string; qty: string; unit: string };
@@ -31,25 +28,6 @@ export const materialText = (list?: Material[]) => (list ?? []).map((m) => [m.qt
 export const cameIn = (e: GateEntry) => e.status === "inside" || e.status === "out";
 
 
-// The gate's own numbers are part of the saved ones ("abc123-GE-1001" is "GE-1001" there)
-const gateId = (id: string) => id.replace(/^[a-z0-9]+-(?=G[EI]-)/, "");
-function merge(saved: GateData | null, bridged: GateData | null): GateData | null {
-  if (!saved || !bridged) return bridged ?? saved;
-  const seen = new Set(saved.entries.map((e) => `${gateId(e.id)}|${e.inAt}`));
-  const labour = new Set(saved.entries.map((e) => `${e.personId}|${e.inAt.slice(0, 10)}`));
-  const workers = new Set(saved.workers.map((w) => w.id));
-  const reports = new Set((saved.issues ?? []).map((i) => `${gateId(i.id)}|${i.at}`));
-  const local = <T extends { id: string }>(list: T[] = []) => list.filter((x) => !x.id.startsWith("S:"));
-  return {
-    ...bridged,
-    workers: [...saved.workers, ...bridged.workers.filter((w) => !workers.has(w.id))],
-    entries: [...saved.entries, ...bridged.entries.filter((e) => !seen.has(`${e.id}|${e.inAt}`) && !(e.personId && labour.has(`${e.personId}|${e.inAt.slice(0, 10)}`)))].sort((a, b) => b.inAt.localeCompare(a.inAt)),
-    issues: [...(saved.issues ?? []), ...(bridged.issues ?? []).filter((i) => !reports.has(`${i.id}|${i.at}`))],
-    expected: [...(saved.expected ?? []), ...local(bridged.expected)],
-    blacklist: [...(saved.blacklist ?? []), ...local(bridged.blacklist)],
-  };
-}
-
 type Value = { data: GateData | null; slow: boolean; photos: Record<string, string>; askPhoto: (id: string) => void; command: (type: string, body: object) => Promise<boolean> };
 const Ctx = createContext<Value | null>(null);
 // data is null until the gate answers
@@ -61,68 +39,32 @@ export function useGateFeed() {
 // Only for pages inside a GateFeed without "background"
 export const useGateData = () => useGateFeed().data!;
 
-export const noAnswer = `No answer from the Gatekeeper dashboard (${GATE}). Check that it is running.`;
-const noop = () => () => {};
+export const noAnswer = "Could not load the gate records. Check the connection.";
 
-// background: show the page at once, without waiting for the gate
+// background: show the page at once, without waiting for the records
 export function GateFeed({ contractor, background, children }: { contractor?: string; background?: boolean; children: React.ReactNode }) {
-  const frame = useRef<HTMLIFrameElement>(null);
   const [data, setData] = useState<GateData | null>(null);
   const [photos, setPhotos] = useState<Record<string, string>>({});
-  // The frame must not be in the server's HTML: it could be ready before this page listens
-  const inBrowser = useSyncExternalStore(noop, () => true, () => false);
   const [slow, setSlow] = useState(false);
-  const [saved, setSaved] = useState<GateData | null>(null);
-  const load = () => savedGate().then((rows) => { if (rows) setSaved(rows); }).catch(() => {});
+  const load = () => savedGate().then((rows) => { if (rows) setData(rows); setSlow(!rows); }).catch(() => setSlow(true));
   useEffect(() => {
     load();
     const timer = setInterval(load, 5000);
     return () => clearInterval(timer);
-  }, []);
-  // saved photos and new visitor / block orders go to the backend; the rest is asked at the gate
+  }, [contractor]);
   const askPhoto = (id: string) => {
-    if (id.startsWith("/uploads/")) gatePhoto(id).then((url) => setPhotos((p) => ({ ...p, [id]: url }))).catch(() => {});
-    else send({ type: "gate:photo", id });
+    gatePhoto(id).then((url) => setPhotos((p) => ({ ...p, [id]: url }))).catch(() => {});
   };
-  const order = async (type: string, body: object) => {
-    const c = body as { op?: string; id?: string };
-    if (c.op !== "add" && !c.id?.startsWith("S:")) return command(type, body);
-    const ok = await gateCommand(type, body as Record<string, unknown>);
+  // true = saved in the backend
+  const command = async (type: string, body: object) => {
+    const ok = await gateCommand(type, body as Record<string, unknown>).catch(() => false);
     await load();
     return ok;
   };
-  const shown = merge(saved, data);
-  const answers = useRef(new Map<string, (ok: boolean) => void>());
-
-  const send = (msg: object) => frame.current?.contentWindow?.postMessage(msg, GATE);
-
-  // true = saved at the gate
-  const command = (type: string, body: object) => new Promise<boolean>((resolve) => {
-    const key = `${type}-${Date.now()}-${answers.current.size}`;
-    const done = (ok: boolean) => { clearTimeout(timer); answers.current.delete(key); resolve(ok); };
-    const timer = setTimeout(() => done(false), 5000);
-    answers.current.set(key, done);
-    send({ ...body, type, key });
-  });
-
-  useEffect(() => {
-    const onMessage = (e: MessageEvent) => {
-      if (e.origin !== GATE || e.source !== frame.current?.contentWindow) return;
-      if (e.data?.type === "gate:ready") send({ type: "gate:get", contractor });
-      if (e.data?.type === "gate:data") setData(e.data.data);
-      if (e.data?.type === "gate:photo") setPhotos((p) => ({ ...p, [e.data.id]: e.data.url }));
-      if (e.data?.type === "gate:decided") answers.current.get(e.data.key)?.(e.data.ok === true);
-    };
-    window.addEventListener("message", onMessage);
-    const timer = setTimeout(() => setSlow(true), 10000);
-    return () => { window.removeEventListener("message", onMessage); clearTimeout(timer); };
-  }, [contractor]);
 
   return (
     <>
-      {/* a new contractor gets a new frame, so the old one's data cannot stay */}
-      {inBrowser && <iframe key={contractor} ref={frame} src={`${GATE}/bridge`} title="Gatekeeper data" aria-hidden tabIndex={-1} className="hidden" />}
-      {shown || background ? <Ctx.Provider value={{ data: shown, slow, photos, askPhoto, command: order }}>{children}</Ctx.Provider> : (
+      {data || background ? <Ctx.Provider value={{ data, slow, photos, askPhoto, command }}>{children}</Ctx.Provider> : (
         <p role="status" className="rounded-xl border border-border bg-surface px-4 py-10 text-center text-sm text-muted">
           {slow ? noAnswer : "Loading gate data…"}
         </p>
@@ -131,7 +73,7 @@ export function GateFeed({ contractor, background, children }: { contractor?: st
   );
 }
 
-// Same screens, with data the server already has (no hidden frame)
+// Same screens, with data the server already has
 export function SavedGate({ data, photos, children }: { data: GateData; photos: Record<string, string>; children: React.ReactNode }) {
   return <Ctx.Provider value={{ data, slow: false, photos, askPhoto: () => {}, command: async () => false }}>{children}</Ctx.Provider>;
 }

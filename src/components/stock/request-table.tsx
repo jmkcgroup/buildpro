@@ -1,13 +1,14 @@
 "use client";
 
-import { projects } from "@/data/projects";
+import { siteName, useSites } from "@/lib/use-sites";
 import { canAct, fmtDT, roleLabel, statusMeta, waitingText, type Role, type StockRequest } from "@/lib/stock-flow";
 import { cn } from "@/lib/utils";
 import { Empty, td, th, tableWrap } from "./ui";
 
-export const siteName = (id: string) => projects.find((p) => p.id === id)?.name ?? id;
+export { siteName };
 
 export function RequestTable({ rows, role, onOpen, empty = "No requests here." }: { rows: StockRequest[]; role: Role; onOpen: (id: string) => void; empty?: string }) {
+  useSites();
   return (
     <div className={tableWrap}>
       {rows.length === 0 ? (

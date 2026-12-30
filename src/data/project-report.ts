@@ -1,12 +1,11 @@
-// Project Report tab data: mostly existing data (issues, checklists, stages)
-// is calculated. Cost data is dummy: on-track slightly under budget,
-// at-risk / delayed slightly over.
+// Project Report tab data, calculated from the backend's issues, checklists and stages.
 import type { Checklist, Issue, Project } from "@/types";
-import { daysBetween, isoToMs } from "@/lib/stages";
+import { daysBetween, todayIST } from "@/lib/stages";
 import { getProjectStages } from "./project-details";
 
+export type CostPoint = { label: string; planned: number; actual: number | null };
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const costFactor = { "on-track": 0.97, "at-risk": 1.04, delayed: 1.08 } as const;
 
 // "2026-04-15" -> { y: 2026, m: 3 }
 function ym(iso: string) {
@@ -18,36 +17,6 @@ function monthLabel(y: number, m: number) {
   return `${MONTHS[m]} ${String(y).slice(2)}`;
 }
 
-const today = () => new Date().toLocaleDateString("en-CA");
-
-// Cumulative planned vs actual spend for each month from project start to target (₹ Cr)
-function costCurve(p: Project) {
-  const start = isoToMs(p.startDate);
-  const span = isoToMs(p.targetDate) - start;
-  const asOf = isoToMs(today());
-  const factor = costFactor[p.health];
-  const s = ym(p.startDate);
-  const e = ym(p.targetDate);
-  const points: { label: string; planned: number; actual: number | null }[] = [];
-
-  const months = (e.y - s.y) * 12 + (e.m - s.m) + 1;
-
-  for (let i = 0; i < months; i++) {
-    const y = s.y + Math.floor((s.m + i) / 12);
-    const m = (s.m + i) % 12;
-    const monthEnd = Math.min(Date.UTC(y, m + 1, 0), isoToMs(p.targetDate));
-    const t = Math.min(Math.max((monthEnd - start) / span, 0), 1);
-    const planned = p.budgetCr * (3 * t * t - 2 * t * t * t); // S-curve
-    const drift = 1 + (factor - 1) * t * 2 + Math.sin(i * 1.7) * 0.015;
-    const inPast = Date.UTC(y, m, 1) <= asOf;
-    points.push({
-      label: monthLabel(y, m),
-      planned: Math.round(planned * 100) / 100,
-      actual: inPast ? Math.round(planned * drift * 100) / 100 : null,
-    });
-  }
-  return points;
-}
 
 export function getProjectReport(p: Project, allIssues: Issue[], allChecklists: Checklist[]) {
   const issues = allIssues.filter((i) => i.projectId === p.id);
@@ -57,7 +26,7 @@ export function getProjectReport(p: Project, allIssues: Issue[], allChecklists: 
     : 0;
 
   // Last 6 full months: raised vs closed
-  const asOf = ym(today());
+  const asOf = ym(todayIST());
   const issueTrend = Array.from({ length: 6 }, (_, k) => {
     const d = new Date(Date.UTC(asOf.y, asOf.m - 6 + k, 1));
     const key = d.toISOString().slice(0, 7); // "2026-06"
@@ -67,12 +36,6 @@ export function getProjectReport(p: Project, allIssues: Issue[], allChecklists: 
       closed: issues.filter((i) => i.closedOn?.startsWith(key)).length,
     };
   });
-
-  const cost = costCurve(p);
-  const lastActual = [...cost].reverse().find((c) => c.actual !== null);
-  const spent = lastActual?.actual ?? 0;
-  const plannedToDate = lastActual?.planned ?? 0;
-  const variancePct = plannedToDate ? Math.round(((spent - plannedToDate) / plannedToDate) * 1000) / 10 : 0;
 
   const checklists = allChecklists.filter((c) => c.projectId === p.id);
   const reviewed = checklists.filter((c) => c.status === "approved" || c.status === "rejected");
@@ -85,19 +48,13 @@ export function getProjectReport(p: Project, allIssues: Issue[], allChecklists: 
     avgResolution,
     stages: getProjectStages(p),
     issueTrend,
-    cost: {
-      points: cost,
-      budget: p.budgetCr,
-      spent,
-      plannedToDate,
-      variancePct,
-      usedPct: Math.round((spent / p.budgetCr) * 100),
-    },
+    // the backend keeps no spend per month yet, so only the budget is known
+    cost: { points: [] as CostPoint[], budget: p.budgetCr },
     safety: {
       total: checklists.length,
       safety: checklists.filter((c) => c.type === "safety").length,
       quality: checklists.filter((c) => c.type === "quality").length,
-      passRate: reviewed.length ? Math.round((reviewed.filter((c) => c.status === "approved").length / reviewed.length) * 100) : 100,
+      passRate: reviewed.length ? Math.round((reviewed.filter((c) => c.status === "approved").length / reviewed.length) * 100) : null,
       failedItems: items.filter((i) => i.result === "not-ok").length,
       pending: checklists.filter((c) => c.status === "pending").length,
     },

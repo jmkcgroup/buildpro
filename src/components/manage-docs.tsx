@@ -7,11 +7,12 @@ import { DOCS_API, type AllottedDoc } from "@/components/role-documents";
 import { buttonStyles } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { inputClass } from "@/components/projects/site-plan-sections";
-import { projects } from "@/data/projects";
+import { useSites } from "@/lib/use-sites";
 
 const roleName = (id: string) => allotRoles.find((r) => r[0] === id)?.[1] ?? id;
 
 export function ManageDocs() {
+  const sites = useSites();
   const [docs, setDocs] = useState<AllottedDoc[]>([]);
   const [error, setError] = useState("");
   const load = () => fetch(DOCS_API, { cache: "no-store" }).then((r) => r.json()).then(setDocs).catch(() => setError("Could not load documents."));
@@ -35,7 +36,7 @@ export function ManageDocs() {
         <CardTitle title="Allot a new document / drawing" />
         <form onSubmit={(e) => send(e)} className="grid gap-3 sm:grid-cols-2">
           <input name="site" list="sites" required placeholder="Site" aria-label="Site" className={inputClass} />
-          <datalist id="sites">{[...new Set([...projects.map((p) => p.name), ...docs.map((d) => d.site)])].map((n) => <option key={n} value={n} />)}</datalist>
+          <datalist id="sites">{[...new Set([...sites.map((p) => p.name), ...docs.map((d) => d.site)])].map((n) => <option key={n} value={n} />)}</datalist>
           <select name="role" required aria-label="Role" defaultValue="" className={inputClass}>
             <option value="" disabled>Allot to role…</option>
             {allotRoles.map(([id, label]) => <option key={id} value={id}>{label}</option>)}

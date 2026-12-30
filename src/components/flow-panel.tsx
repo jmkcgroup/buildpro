@@ -12,7 +12,6 @@ export const STAGES: Record<string, string[]> = {
   "Interior & Services": ["Plumbing", "False ceiling", "Painting", "Fixtures", "Fire safety"],
   Handover: ["Snag list", "Final cleaning", "Documentation & NOC", "Client walkthrough", "Key handover"],
 };
-const SITES = ["Shanti Residency · Block A", "Orbit Trade Center · Block A", "Palm Meadows · Block A"];
 
 export type Proof = { src: string; type: "image" | "video"; lat: number; lng: number; at: string };
 type Entry = { id: string; role: string; action: string; remark: string; at: string; proof: Proof };
@@ -133,14 +132,18 @@ export function Item({ e, title }: { e: Entry; title: string }) {
 export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: boolean; site?: string }) {
   const [open, setOpen] = useState(!!inline);
   const [tab, setTab] = useState<"issues" | "daily">("issues");
-  const [data, setData] = useState<{ issues: Issue[]; daily: Daily[] }>({ issues: [], daily: [] });
+  const [data, setData] = useState<{ issues: Issue[]; daily: Daily[]; sites?: string[] }>({ issues: [], daily: [] });
   const [role, setRole] = useState(roles[0]);
   const [sel, setSel] = useState("");
-  const [form, setForm] = useState({ site: SITES[0], stage: "RCC", activity: "", percent: "", remark: "" });
+  const [form, setForm] = useState({ site: "", stage: "RCC", activity: "", percent: "", remark: "" });
   const [proof, setProof] = useState<Proof | null>(null);
   const [msg, setMsg] = useState("");
   const [choice, setChoice] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+
+  const sites = data.sites ?? []; // this login's sites, sent by the backend
+  // the same number on a retry, so the backend saves it once
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   const load = useCallback(() => {
     fetch("/api/flow").then((r) => r.json()).then(setData).catch(() => {});
@@ -156,16 +159,18 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
   const field = (k: keyof typeof form) => ({ value: form[k], onChange: (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value }) });
 
   async function send(body: object) {
-    const res = await fetch("/api/flow", { method: "POST", body: JSON.stringify({ ...form, role, proof, ...body }) });
+    const res = await fetch("/api/flow", { method: "POST", body: JSON.stringify({ ...form, site: form.site || sites[0], role, proof, requestId, ...body }) }).catch(() => null);
+    if (!res) return setMsg("Not saved: could not reach the server. Press the button again to try again.");
     if (!res.ok) return setMsg((await res.json().catch(() => null))?.error ?? "Could not save.");
     reset();
+    setRequestId(crypto.randomUUID());
     load();
     window.dispatchEvent(new Event("flow-saved"));
   }
 
   const siteStage = (
     <div className="grid grid-cols-2 gap-2">
-      <select className={input} {...field("site")}>{SITES.map((s) => <option key={s}>{s}</option>)}</select>
+      <select className={input} {...field("site")}>{sites.map((s) => <option key={s}>{s}</option>)}</select>
       <select className={input} {...field("stage")}>{Object.keys(STAGES).map((s) => <option key={s}>{s}</option>)}</select>
     </div>
   );
@@ -227,7 +232,7 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
             )}
             <p className="font-semibold">All stages & steps - full history</p>
             {Object.entries(STAGES).map(([stage, steps]) => {
-              const list = data.daily.filter((d) => d.site === form.site && d.stage === stage);
+              const list = data.daily.filter((d) => d.site === (form.site || sites[0]) && d.stage === stage);
               return (
                 <details key={stage} className="rounded-lg border border-border p-3">
                   <summary className="cursor-pointer font-semibold">{stage} <span className="text-xs font-normal text-muted">({list.length} updates)</span></summary>

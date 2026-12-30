@@ -14,7 +14,7 @@ const PAGE = "pagination[pageSize]=100";
 export async function GateLists({ project, day, error }: { project?: string; day?: string; error?: string }) {
   let sites: Site[] = [], visitors: Visitor[] = [], blocked: Person[] = [];
   let failed = error;
-  const date = day || new Date().toLocaleDateString("en-CA");
+  const date = day || new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   let site = project ?? "";
   try {
     sites = (await send("GET", `/projects?fields[0]=name&${PAGE}`)).data;

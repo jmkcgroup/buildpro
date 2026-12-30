@@ -4,13 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { BadgeCheck, DoorOpen, LogIn, LogOut, Plus, ShieldAlert, Trash2, Truck } from "lucide-react";
 import { gateKindMeta, gateStatusMeta, type GateKind, type GateStatus } from "@/data/gate-pass";
-import { projects } from "@/data/projects";
+import { useSites, siteName } from "@/lib/use-sites";
+import { usePasses } from "@/lib/use-passes";
 import { duration, fmtDT, nowLocal } from "@/lib/stock-flow";
-import { useStockData } from "@/lib/stock-store";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { siteName } from "@/components/stock/request-table";
 import { areaClass, Drawer, Empty, Field, fieldClass, Modal, td, th, tableWrap } from "@/components/stock/ui";
 
 const maskId = (s?: string) => (s ? `XXXX ${s.replace(/\s/g, "").slice(-4)}` : "â€”");
@@ -48,33 +47,43 @@ function PhotoInput({ label, value, onChange }: { label: string; value?: string;
 }
 
 function GateForm({ onClose, onSaved }: { onClose: () => void; onSaved: (id: string) => void }) {
-  const d = useStockData();
   const [kind, setKind] = useState<GateKind>("material");
-  const [f, setF] = useState({ siteId: projects[0].id, company: "", vehicleNo: "", vehicleType: "", driverName: "", driverMobile: "", aadhaar: "", licence: "", companyCard: "", challan: "", peopleCount: "1", peopleNames: "", purpose: "", inTime: nowLocal(), verifiedBy: "", remark: "" });
+  const [f, setF] = useState({ siteId: "", company: "", vehicleNo: "", vehicleType: "", driverName: "", driverMobile: "", aadhaar: "", licence: "", companyCard: "", challan: "", peopleCount: "1", peopleNames: "", purpose: "", inTime: nowLocal(), verifiedBy: "", remark: "" });
   const [driverPhoto, setDriverPhoto] = useState("");
   const [vehiclePhoto, setVehiclePhoto] = useState("");
   const [materials, setMaterials] = useState([{ item: "", qty: "", unit: "" }]);
   const [err, setErr] = useState("");
+  const sites = useSites();
+  const { savePass } = usePasses();
+  // one number for this form, so "Try again" cannot make a second pass
+  const [passId] = useState(() => `GP-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 4).toUpperCase()}`);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const siteId = f.siteId || sites[0]?.slug || "";
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   const isMaterial = kind === "material";
   const idsGiven = [f.aadhaar, f.licence, f.companyCard].filter((x) => x.trim()).length;
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!f.driverName.trim() || !/^[+\d\s-]{8,}$/.test(f.driverMobile.trim())) return setErr(`${isMaterial ? "Driver" : "Visitor"} name and a valid mobile no. are required.`);
     if (isMaterial && !f.vehicleNo.trim()) return setErr("Vehicle number is required.");
     if (!f.verifiedBy.trim()) return setErr("Enter the gate keeper who verified.");
-    const id = d.nextPassId();
-    onSaved(id);
-    d.savePass({
-      id, kind, siteId: f.siteId, company: f.company.trim(), vehicleNo: f.vehicleNo.trim().toUpperCase(), vehicleType: f.vehicleType.trim(),
+    if (!siteId) return setErr("Not saved: no site is given to this login.");
+    setBusy(true);
+    setErr("");
+    const error = await savePass({
+      id: passId, kind, siteId, company: f.company.trim(), vehicleNo: f.vehicleNo.trim().toUpperCase(), vehicleType: f.vehicleType.trim(),
       vehiclePhoto, driverName: f.driverName.trim(), driverMobile: f.driverMobile.trim(), driverPhoto,
       aadhaar: f.aadhaar.trim(), licence: f.licence.trim(), companyCard: f.companyCard.trim(),
       materials: isMaterial ? materials.filter((m) => m.item.trim()) : [], challan: f.challan.trim(),
       peopleCount: Number(f.peopleCount) || 1, peopleNames: f.peopleNames.trim(), purpose: f.purpose.trim(),
       inTime: f.inTime, verified: idsGiven > 0, verifiedBy: f.verifiedBy.trim(), remark: f.remark.trim(), status: "inside",
     });
+    setBusy(false);
+    if (error) { setFailed(true); return setErr(`Not saved: ${error}`); }
+    onSaved(passId);
     onClose();
   }
 
@@ -87,7 +96,7 @@ function GateForm({ onClose, onSaved }: { onClose: () => void; onSaved: (id: str
               {(Object.keys(gateKindMeta) as GateKind[]).map((k) => <option key={k} value={k}>{gateKindMeta[k]}</option>)}
             </select>
           </Field>
-          <Field label="Site"><select value={f.siteId} onChange={set("siteId")} className={fieldClass}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+          <Field label="Site"><select value={siteId} onChange={set("siteId")} className={fieldClass}>{sites.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}</select></Field>
           <Field label="In time"><input type="datetime-local" value={f.inTime} onChange={set("inTime")} className={fieldClass} /></Field>
         </div>
 
@@ -146,7 +155,7 @@ function GateForm({ onClose, onSaved }: { onClose: () => void; onSaved: (id: str
         {err && <p className="text-xs text-danger">{err}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={buttonStyles("outline")}>Cancel</button>
-          <button type="submit" className={buttonStyles("primary")}>Allow entry</button>
+          <button type="submit" disabled={busy} className={buttonStyles("primary")}>{busy ? "Saving…" : failed ? "Try again" : "Allow entry"}</button>
         </div>
       </form>
     </Modal>
@@ -154,10 +163,14 @@ function GateForm({ onClose, onSaved }: { onClose: () => void; onSaved: (id: str
 }
 
 function GateDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const d = useStockData();
-  const p = d.passes.find((x) => x.id === id);
+  const { passes, savePass } = usePasses();
+  useSites();
+  const p = passes.find((x) => x.id === id);
   if (!p) return null;
-  const set = (status: GateStatus) => d.savePass({ ...p, status, outTime: nowLocal() });
+  const set = async (status: GateStatus) => {
+    const error = await savePass({ ...p, status, outTime: nowLocal() });
+    if (error) window.alert(`Not saved: ${error}`);
+  };
 
   const rows: [string, string][] = [
     ["Site", siteName(p.siteId)],
@@ -210,7 +223,8 @@ function GateDrawer({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 export function GatePassView() {
-  const { passes } = useStockData();
+  const { passes, error } = usePasses();
+  useSites();
   const [kind, setKind] = useState<GateKind | "all">("all");
   const [status, setStatus] = useState<GateStatus | "all">("all");
   const [open, setOpen] = useState<string | null>(null);
@@ -248,6 +262,8 @@ export function GatePassView() {
           {(["all", "inside", "exited", "rejected"] as const).map((s) => <button key={s} onClick={() => setStatus(s)} className={chip(status === s)}>{s === "all" ? "Any status" : gateStatusMeta[s].label}</button>)}
         </div>
       </div>
+
+      {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
 
       <div className={tableWrap}>
         {rows.length === 0 ? <Empty text="No gate passes match." /> : (

@@ -157,70 +157,70 @@ const roles = {
     rules: ["Upload or replace drawings and keep only the latest revision active", "Allot each site and drawing to a role", "Old revisions stay on record, never deleted"],
     drawing: { no: "AR-001 Rev B", title: "Master site layout", plan: "master" },
     work: ["Check every site has an approved layout", "Allot the layout to the Project Manager"],
-    docs: [{ title: "Building plan sanction", note: "Authority approval needed before work starts" }],
+    docs: [],
   },
   pm: {
     role: "Project Manager",
     rules: ["Release a drawing to the site only after it is marked Good For Construction", "Any design change needs a new revision before work", "Review delayed stages every week"],
     drawing: { no: "AR-001 Rev B", title: "Site layout of allotted site", plan: "master" },
     work: ["Block A: finish RCC, then release flooring", "Confirm the material yard is ready before the next delivery"],
-    docs: [{ title: "Work schedule", note: "Block A: RCC by 15 Jan, flooring by 28 Feb" }],
+    docs: [],
   },
   apm: {
     role: "Assistant PM",
     rules: ["Work only from the revision released by the PM", "Report a mismatch between drawing and site the same day", "Keep the site team's drawing copies updated"],
     drawing: { no: "AR-001 Rev B", title: "Site layout of allotted site", plan: "master" },
     work: ["Check Block A progress against the schedule", "Verify contractor manpower at Block A"],
-    docs: [{ title: "Contractor work order", note: "XYZ Build - flooring, Block A" }],
+    docs: [],
   },
   senior: {
     role: "Senior Engineer",
     rules: ["Work only from the latest released drawing", "Report a mismatch between drawing and site the same day"],
     drawing: { no: "AR-001 Rev B", title: "Site layout of allotted site", plan: "master" },
     work: ["Check Block A work against the drawing"],
-    docs: [{ title: "Work schedule", note: "Block A: RCC by 15 Jan, flooring by 28 Feb" }],
+    docs: [],
   },
   junior: {
     role: "Junior Engineer",
     rules: ["Work only from the latest released drawing", "Report a mismatch between drawing and site the same day"],
     drawing: { no: "AR-001 Rev B", title: "Site layout of allotted site", plan: "master" },
     work: ["Check Block A work against the drawing"],
-    docs: [{ title: "Work schedule", note: "Block A: RCC by 15 Jan, flooring by 28 Feb" }],
+    docs: [],
   },
   quality: {
     role: "Quality Engineer",
     rules: ["Check every step against the drawing and checklist", "Do not approve if size, cover or spacing differs", "Attach a live photo with every rejection"],
     drawing: { no: "ST-104 Rev A", title: "Column C1 reinforcement detail", plan: "column" },
     work: ["Column size 300 x 450 mm", "8 bars of 16 mm, 40 mm clear cover", "Stirrups 8 mm at 150 mm spacing"],
-    docs: [{ title: "Concrete cube test", note: "M25: test at 7 and 28 days" }],
+    docs: [],
   },
   safety: {
     role: "Safety Engineer",
     rules: ["No work at height without harness and permit", "Keep the emergency route and assembly point clear", "Stop work at once on any unsafe condition"],
     drawing: { no: "SF-002 Rev A", title: "Safety layout - danger zone and assembly point", plan: "safety" },
     work: ["Barricade the crane swing area", "Put edge protection on the open slab of Block A"],
-    docs: [{ title: "Work at height permit", note: "Valid for one day, signed before the shift" }],
+    docs: [],
   },
   supervisor: {
     role: "Supervisor",
     rules: ["Get work done only from the latest drawing shown here", "Check each step on site before verifying it", "Do not change any size or level on your own: raise an issue"],
     drawing: { no: "AR-210 Rev C", title: "Block A typical floor - flooring layout", plan: "floor" },
     work: ["Living room: 600 x 600 tiles, start from the door line", "Toilet: 25 mm slope towards the drain", "Kitchen: finish screed level before tiling"],
-    docs: [{ title: "Method of work - tiling", note: "Screed, adhesive, tile, grout; cure for 3 days" }],
+    docs: [],
   },
   contractor: {
     role: "Contractor",
     rules: ["Work only on your allotted stage and area", "Use the latest drawing; old prints are not valid", "Submit each step to the supervisor before starting the next"],
     drawing: { no: "AR-210 Rev C", title: "Block A typical floor - flooring layout", plan: "floor" },
     work: ["Living room: 600 x 600 tiles, start from the door line", "Toilet: 25 mm slope towards the drain"],
-    docs: [{ title: "Work order", note: "Flooring, Block A - XYZ Build" }],
+    docs: [],
   },
   gatekeeper: {
     role: "Gatekeeper",
     rules: ["Send every vehicle only on the marked route", "Visitors go to the site office only, with a helmet", "Keep Gate 1 and the emergency route free at all times"],
     drawing: { no: "GT-001 Rev A", title: "Site map and entry routes", plan: "route" },
     work: ["Material truck: Gate 1 → Material yard (orange)", "Visitor: Gate 1 → Site office (blue)", "Ambulance / fire: Gate 2 → Block A (red)"],
-    docs: [{ title: "Gate duty instruction", note: "Check challan and vehicle number before entry" }],
+    docs: [],
   },
 } satisfies Record<string, RoleDoc>;
 
@@ -242,6 +242,7 @@ export function RoleDocuments({ role, siteDocs = true }: { role: RoleKey; siteDo
         </section>
         <section className={card}>
           <h2 className="mb-2 text-sm font-semibold">My documents</h2>
+          {!r.docs.length && <p className="text-sm text-muted">No document yet.</p>}
           {r.docs.map((d) => <p key={d.title} className="text-sm"><span className="font-medium">{d.title}</span><br /><span className="text-muted">{d.note}</span></p>)}
         </section>
     </div>

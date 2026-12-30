@@ -10,7 +10,7 @@ const two = (n: number) => String(n).padStart(2, "0");
 const local = (at?: string | null) => {
   if (!at) return "";
   const d = new Date(at);
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
+  return d.toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" }).slice(0, 16).replace(" ", "T");
 };
 const iso = (at?: string) => (at ? new Date(at).toISOString() : null);
 const title = (s?: string | null) => (s ? s[0].toUpperCase() + s.slice(1) : "Normal");

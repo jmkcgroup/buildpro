@@ -11,17 +11,17 @@ import { useDismiss } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 import type { Notification } from "@/data/notifications";
 import { getNotifications } from "@/lib/app-actions";
-import { getProject } from "@/data/projects";
+import { useSites } from "@/lib/use-sites";
 import { logout } from "@/app/login/actions";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { CommandPalette } from "./command-palette";
 
-// "/sites/sunrise/..." -> ["Shanti Residency"]
-function projectCrumb(pathname: string): Crumb[] {
+// "/sites/<id>/..." -> [the site's name]
+function projectCrumb(pathname: string, sites: { slug: string; name: string }[]): Crumb[] {
   const id = pathname.match(/^\/sites\/([^/]+)/)?.[1];
   if (!id) return [];
   if (id === "new") return [{ label: "New Site", href: "/sites/new" }];
-  const project = getProject(id);
+  const project = sites.find((x) => x.slug === id);
   return project ? [{ label: project.name, href: `/sites/${id}` }] : [];
 }
 
@@ -34,7 +34,8 @@ const dotColor: Record<Notification["type"], string> = {
 
 export function Header({ onMenuClick }: { onMenuClick: () => void }) {
   const pathname = usePathname();
-  const crumbs = [...getBreadcrumb(pathname), ...projectCrumb(pathname)];
+  const sites = useSites();
+  const crumbs = [...getBreadcrumb(pathname), ...projectCrumb(pathname, sites)];
   const [searchOpen, setSearchOpen] = useState(false);
   const closeSearch = () => setSearchOpen(false);
 

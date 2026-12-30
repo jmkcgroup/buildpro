@@ -30,7 +30,7 @@ export function WorkforceOverview({ workers, replacements: replacementRequests, 
     {
       label: single ? `Present · ${label}` : `Present man-days · ${label}`,
       value: s.present,
-      sub: single ? `of ${s.total} assigned` : `avg ${s.avgPerDay}/day over ${s.days} days`,
+      sub: single ? `of ${workers.length} assigned` : `avg ${s.avgPerDay}/day over ${s.days} days`,
       icon: HardHat, tone: "bg-success/10 text-success",
     },
     { label: single ? "Came late" : "Late arrivals", value: s.late, sub: "after 9:15 AM", icon: Clock, tone: "bg-warning/10 text-warning" },
@@ -42,7 +42,9 @@ export function WorkforceOverview({ workers, replacements: replacementRequests, 
   const byProject = projects
     .map((p) => {
       const sm = summarize(records.filter((r) => r.projectId === p.id));
-      return { id: p.id, name: p.name, here: sm.present, total: sm.total, pct: sm.pct };
+      // one day: every worker of the site counts, with or without attendance
+      const total = single ? workers.filter((w) => w.projectId === p.id).length : sm.total;
+      return { id: p.id, name: p.name, here: sm.present, total, pct: total ? Math.round((sm.present / total) * 100) : 0 };
     })
     .sort((a, b) => a.pct - b.pct);
 

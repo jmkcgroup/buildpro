@@ -79,10 +79,17 @@ export function AttendanceTable({
         else row.present++;
         map.set(r.workerId, row);
       }
+      // a worker without any attendance is listed too
+      for (const w of workers) if (!map.has(w.id) && ok(w)) map.set(w.id, { key: w.id, worker: w, wage: 0, present: 0, late: 0, absent: 0 });
       return [...map.values()];
     }
 
-    return records
+    const marked = new Set(records.map((r) => r.workerId));
+    const unmarked: Row[] = single && status === "all"
+      ? workers.filter((w) => !marked.has(w.id) && ok(w)).map((w) => ({ key: w.id, worker: w, wage: 0, present: 0, late: 0, absent: 0 }))
+      : [];
+
+    const rows: Row[] = records
       .filter((r) => workerById[r.workerId] && ok(workerById[r.workerId]) && (status === "all" || r.status === status))
       .sort((a, b) => b.date.localeCompare(a.date))
       .map((r) => ({
@@ -97,7 +104,8 @@ export function AttendanceTable({
         late: 0,
         absent: 0,
       }));
-  }, [records, workerById, query, project, contractor, status, summary]);
+    return [...rows, ...unmarked];
+  }, [records, workers, workerById, query, project, contractor, status, summary, single]);
 
   const totalWages = visible.reduce((s, r) => s + r.wage, 0);
   const projectNames = Object.fromEntries((projectOptions ?? []).map((p) => [p.id, p.name]));
@@ -251,7 +259,7 @@ export function AttendanceTable({
                         <td className="px-4 py-2.5 text-right tabular-nums text-warning">{r.late}</td>
                         <td className="px-4 py-2.5 text-right tabular-nums text-danger">{r.absent}</td>
                         <td className="px-4 py-2.5 text-right tabular-nums">
-                          {Math.round(((r.present + r.late) / Math.max(days, 1)) * 100)}%
+                          {days ? `${Math.round(((r.present + r.late) / days) * 100)}%` : "—"}
                         </td>
                       </>
                     ) : (
@@ -264,8 +272,8 @@ export function AttendanceTable({
                     <td className="px-4 py-2.5 text-right tabular-nums">{r.wage ? `₹${r.wage.toLocaleString("en-IN")}` : "—"}</td>
                     {!summary && (
                       <td className="px-4 py-2.5">
-                        <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", attendanceMeta[r.status!].badge)}>
-                          {attendanceMeta[r.status!].label}
+                        <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", r.status ? attendanceMeta[r.status].badge : "bg-surface-muted text-muted")}>
+                          {r.status ? attendanceMeta[r.status].label : "Not marked"}
                         </span>
                       </td>
                     )}

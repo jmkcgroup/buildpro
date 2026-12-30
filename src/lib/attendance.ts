@@ -2,7 +2,7 @@
 import type { AttendanceStatus, Worker } from "@/types";
 import { addDays, formatDate } from "@/lib/stages";
 
-export const TODAY = new Date().toLocaleDateString("en-CA");
+export const todayIST = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 export type AttendanceRecord = {
   workerId: string;
@@ -31,7 +31,7 @@ export type DateRange = { preset: RangePreset; from: string; to: string };
 export const earliestStart = () => "2020-01-01";
 
 export function resolveRange(preset: RangePreset, _projectId?: string, custom?: { from: string; to: string }): DateRange {
-  const today = TODAY;
+  const today = todayIST();
   switch (preset) {
     case "yesterday": return { preset, from: addDays(today, -1), to: addDays(today, -1) };
     case "week": return { preset, from: addDays(today, -6), to: today };

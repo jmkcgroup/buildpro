@@ -131,7 +131,7 @@ export function SiteInfoFields({ plan, onChange }: { plan: SitePlan; onChange: P
           <MasterOptions from="project-types" />
         </select>
       </Label>
-      {txt("client", "Client / landowner", "e.g. Patil Developers")}
+      {txt("client", "Client / landowner", "Client name")}
       {txt("rera", "RERA number", "e.g. P52100012345")}
     </div>
   );

@@ -23,7 +23,7 @@ export const getWorkforce = cache(async () => {
     all("/attendances?populate[worker]=true&sort=date:asc"),
     all("/replacement-requests?populate[project]=true&populate[contractor]=true&sort=raisedOn:desc"),
   ]);
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const workers: Worker[] = people.map((w: { documentId: string; code: string; name: string; project: Site; contractor: Ref; skill: Worker["skill"] | null; kyc: Worker["kyc"] | null; photo: { url: string } | null; age: number | null; phone: string | null; address: string | null }) => {
     const base = { workerId: w.code, projectId: w.project?.slug ?? "", contractorId: w.contractor?.documentId ?? "" };
     const history = days

@@ -10,7 +10,7 @@ import { getAssignmentsByProject } from "@/data/contractors";
 import { stagesOf, useContractorLookup, useMaster, type MasterItem } from "@/lib/masters";
 import { floorOf, useSiteBlocks, useSiteZones, type Zone } from "./block-zones";
 import { priorityMeta } from "@/lib/health";
-import { DATA_AS_OF, stageTint } from "@/lib/stages";
+import { todayIST, stageTint } from "@/lib/stages";
 import { removeSiteItem, saveSiteItem, updateSiteItem, useEditMode, useSiteItems, type SiteKind } from "@/lib/site-store";
 import { buttonStyles } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -121,7 +121,7 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
         },
       ],
       build: (v): Issue => ({
-        id: `IR-${shortId()}`, projectId: p.id, projectName: p.name, stage: p.stage, status: "open", raisedBy: "Super Admin", raisedOn: DATA_AS_OF, ...issueValues(v),
+        id: `IR-${shortId()}`, projectId: p.id, projectName: p.name, stage: p.stage, status: "open", raisedBy: "Super Admin", raisedOn: todayIST(), ...issueValues(v),
       }),
       patch: (v) => issueValues(v),
     },
@@ -135,7 +135,7 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
       ],
       build: (v): Checklist => ({
         id: `CL-${shortId()}`, projectId: p.id, projectName: p.name, title: v.title, type: v.type as Checklist["type"], stage: p.stage,
-        location: v.location || "Site", status: "pending", submittedBy: p.manager, submittedOn: DATA_AS_OF,
+        location: v.location || "Site", status: "pending", submittedBy: p.manager, submittedOn: todayIST(),
         items: (v.items || "General check").split("\n").map((t) => t.trim()).filter(Boolean).map((text) => ({ text, result: "pending" as const })),
       }),
       // Keep the result (ok / not-ok) of points that already existed
@@ -148,7 +148,7 @@ function addOptions(p: Project, siteContractors: { value: string; label: string 
     {
       kind: "workforce", label: "Worker", hint: "Labour under a contractor", icon: HardHat,
       fields: [
-        { name: "name", label: "Worker name", placeholder: "e.g. Ramesh Pawar" },
+        { name: "name", label: "Worker name", placeholder: "Full name" },
         { name: "contractorId", label: "Contractor", options: siteContractors },
         { name: "skill", label: "Skill", options: opts(lists.skills.map((s) => s.name)) },
       ],

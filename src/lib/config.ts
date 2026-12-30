@@ -9,9 +9,9 @@ export const appConfig = {
   reviewRole: "Super Admin", // this role acts in the stage checklist/approval
   dashboardTitle: "Super Admin",
   currentUser: {
-    name: "Rajesh Mehta",
+    name: "", // filled from the login
     role: "VP - CEO",
-    initials: "RM",
+    initials: "",
   },
 };
 

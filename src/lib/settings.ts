@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { appConfig } from "./config";
+import { myName } from "./site-actions";
 import { notifyCategories, type NotifyCategory } from "@/data/notifications";
 import { getCompany, saveCompany } from "@/lib/app-actions";
 
@@ -25,7 +26,7 @@ export const defaultSettings: AppSettings = {
   phone: "",
 };
 
-const KEY = "app-settings";
+const KEY = "app-settings-v3";
 const EVENT = "settings-saved";
 
 export const initialsOf = (name: string) =>
@@ -34,11 +35,16 @@ export const initialsOf = (name: string) =>
 // one request for all the components that show the company name
 let company: ReturnType<typeof getCompany> | undefined;
 
+// the person who is signed in
+let person: ReturnType<typeof myName> | undefined;
+
 export function useSettings() {
   const [settings, setSettings] = useState<AppSettings>(defaultSettings);
   useEffect(() => {
-    const load = () => setSettings({ ...defaultSettings, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") });
+    let name = appConfig.currentUser.name;
+    const load = () => setSettings({ ...defaultSettings, ...JSON.parse(localStorage.getItem(KEY) ?? "{}"), ...(name && { userName: name }) });
     load();
+    (person ??= myName()).then((n) => { name = appConfig.currentUser.name = n; load(); }).catch(() => { person = undefined; });
     (company ??= getCompany()).then((c) => {
       if (!c) return;
       localStorage.setItem(KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(KEY) ?? "{}"), ...c }));

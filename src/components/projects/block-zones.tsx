@@ -6,7 +6,7 @@ import type { Issue, Project, Worker } from "@/types";
 import { Card, CardTitle } from "@/components/ui/card";
 import { buttonStyles } from "@/components/ui/button";
 import { sites } from "@/data/sites";
-import { projects } from "@/data/projects";
+import { useSites } from "@/lib/use-sites";
 import { getProjectTeam } from "@/data/project-details";
 import { getAssignmentsByProject } from "@/data/contractors";
 import { DEFAULT_STAGES, useContractorLookup } from "@/lib/masters";
@@ -67,9 +67,11 @@ export function useBlockZones(project: Project, blockId: string) {
 // Zones of all sites (with block name) — for the Contractors page
 export type ZoneRow = Zone & { projectId: string; projectName: string; blockName: string };
 export function useAllZones(): ZoneRow[] {
+  const sites = useSites();
   const tick = useSiteTick();
   if (!tick) return [];
-  return projects.flatMap((p) => {
+  return sites.flatMap((x) => {
+    const p = { id: x.slug, name: x.name } as Project;
     const blocks = readSiteItems("blocks", p.id, blockBase(p));
     return readSiteItems("zones", p.id, dummyZones(p)).flatMap((z) => {
       const b = blocks.find((x) => x.id === z.blockId);

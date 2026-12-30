@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+process.env.TZ = "Asia/Kolkata";
+
 const nextConfig: NextConfig = {
   output: "standalone",
   // Uploaded files of the backend, served from this site

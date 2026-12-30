@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { PrintButton } from "@/components/ui/print-button";
-import { CostByProjectChart, IssueTrendChart } from "@/components/projects/report/charts";
+import { IssueTrendChart } from "@/components/projects/report/charts";
 
 export const metadata: Metadata = { title: "Reports & Analytics" };
 
@@ -24,11 +24,11 @@ export default async function ReportsPage() {
   const sum = (f: (x: (typeof rows)[number]) => number) => rows.reduce((s, x) => s + f(x), 0);
 
   const budget = sum((x) => x.r.cost.budget);
-  const spent = sum((x) => x.r.cost.spent);
   const closed = sum((x) => x.r.issuesClosed);
   const raised = sum((x) => x.r.issuesTotal);
   const avgProgress = Math.round(sum((x) => x.p.progress) / rows.length);
-  const avgPass = Math.round(sum((x) => x.r.safety.passRate) / rows.length);
+  const reviewed = rows.flatMap((x) => (x.r.safety.passRate === null ? [] : [x.r.safety.passRate]));
+  const avgPass = reviewed.length ? Math.round(reviewed.reduce((a, b) => a + b, 0) / reviewed.length) : null;
 
   // 9B: sum the issue trend of all sites (month-wise), plus each site's cost snapshot
   const issueTrend = rows[0].r.issueTrend.map((m, i) => ({
@@ -36,27 +36,21 @@ export default async function ReportsPage() {
     raised: sum((x) => x.r.issueTrend[i].raised),
     closed: sum((x) => x.r.issueTrend[i].closed),
   }));
-  const costByProject = rows.map(({ p, r }) => ({
-    label: p.name.split(" ")[0],
-    budget: r.cost.budget,
-    planned: r.cost.plannedToDate,
-    spent: r.cost.spent,
-  }));
 
   const ranking = getContractorRanking(contractors, issues);
 
   const kpis = [
     { label: "Portfolio progress", value: `${avgProgress}%`, sub: `${projects.length} sites`, icon: Gauge, tone: "bg-primary-soft text-primary" },
-    { label: "Budget spent", value: `₹${spent.toFixed(1)} Cr`, sub: `${budget ? Math.round((spent / budget) * 100) : 0}% of ₹${budget} Cr`, icon: IndianRupee, tone: "bg-warning/10 text-warning" },
+    { label: "Budget spent", value: "—", sub: `of ₹${budget} Cr budget`, icon: IndianRupee, tone: "bg-warning/10 text-warning" },
     { label: "Issues closed", value: closed, sub: `of ${raised} raised`, icon: CircleCheck, tone: "bg-success/10 text-success" },
-    { label: "Checklist pass rate", value: `${avgPass}%`, sub: "avg. across sites", icon: ShieldCheck, tone: "bg-info/10 text-info" },
+    { label: "Checklist pass rate", value: avgPass === null ? "—" : `${avgPass}%`, sub: "avg. across sites", icon: ShieldCheck, tone: "bg-info/10 text-info" },
   ];
 
   return (
     <>
       <PageHeader
         title="Reports & Analytics"
-        description={`Portfolio-wide performance · Data as of ${formatDate(new Date().toLocaleDateString("en-CA"))}`}
+        description={`Portfolio-wide performance · Data as of ${formatDate(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }))}`}
         actions={<PrintButton />}
       />
 
@@ -81,7 +75,7 @@ export default async function ReportsPage() {
           </Card>
           <Card className="break-inside-avoid lg:col-span-3">
             <CardTitle title="Cost by Site" action={<span className="text-[11px] text-muted">Budget · Planned to date · Spent (₹ Cr)</span>} />
-            <CostByProjectChart data={costByProject} />
+            <p className="py-10 text-center text-sm text-muted">No spend data yet.</p>
           </Card>
         </div>
 
@@ -104,7 +98,6 @@ export default async function ReportsPage() {
               </thead>
               <tbody>
                 {rows.map(({ p, r }) => {
-                  const over = r.cost.variancePct > 0;
                   return (
                     <tr key={p.id} className="border-b border-border last:border-0 hover:bg-surface-muted/50">
                       <td className="py-3 pr-3">
@@ -127,14 +120,12 @@ export default async function ReportsPage() {
                         </div>
                       </td>
                       <td className="px-3 tabular-nums">
-                        {r.cost.usedPct}% <span className="text-[11px] text-muted">of ₹{r.cost.budget} Cr</span>
+                        — <span className="text-[11px] text-muted">of ₹{r.cost.budget} Cr</span>
                       </td>
-                      <td className={cn("px-3 tabular-nums font-medium", over ? "text-danger" : "text-success")}>
-                        {over ? "+" : ""}{r.cost.variancePct}%
-                      </td>
+                      <td className="px-3 tabular-nums text-muted">—</td>
                       <td className="px-3 tabular-nums">{r.issuesClosed}/{r.issuesTotal}</td>
                       <td className="px-3 tabular-nums">{r.avgResolution} days</td>
-                      <td className={cn("pl-3 tabular-nums", r.safety.passRate < 80 && "text-danger")}>{r.safety.passRate}%</td>
+                      <td className={cn("pl-3 tabular-nums", r.safety.passRate !== null && r.safety.passRate < 80 && "text-danger")}>{r.safety.passRate === null ? "—" : `${r.safety.passRate}%`}</td>
                     </tr>
                   );
                 })}

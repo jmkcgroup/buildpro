@@ -39,6 +39,7 @@ export type SiteSummary = {
 
 export type Project = SiteSummary & {
   stageProgress: number;  // how much of the current stage is done (%)
+  stageList?: { name: string; progress: number; plannedStart?: string; plannedEnd?: string; activities: { name: string; done: boolean }[] }[];
   manager: string;
   budgetCr: number;       // budget (crore)
   startDate: string;      // ISO "2026-04-01"

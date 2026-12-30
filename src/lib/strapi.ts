@@ -34,18 +34,31 @@ async function api<T>(path: string): Promise<T | null> {
   return res.json();
 }
 
-export type Me = { username: string; fullName: string; email: string; role: string; projects: string[] };
+export type Me = { username: string; fullName: string; email: string; role: string; projects: string[]; sites?: { slug: string; name: string; area: string }[] };
 export const getMe = cache(() => api<Me>("/me"));
 
-type ApiStage = { name: string; order: number; progress: number; plannedEnd: string | null };
+type ApiStage = { name: string; order: number; progress: number; plannedStart: string | null; plannedEnd: string | null; activities?: { name: string; done: boolean | null }[] };
 type ApiProject = {
   name: string; slug: string; area: string | null; lat: number | null; lng: number | null; manager: string | null;
   budgetCr: number | null; startDate: string | null; targetDate: string | null; plan: object | null;
   blocks: { stages: ApiStage[] }[]; contractors: unknown[];
 };
 
-const today = () => new Date().toLocaleDateString("en-CA");
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const average = (list: number[]) => (list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : 0);
+
+// the same stage of every block, as one row
+function stageList(stages: ApiStage[]) {
+  return STAGES.flatMap(({ name }) => {
+    const own = stages.filter((s) => s.name === name);
+    if (!own.length) return [];
+    const starts = own.flatMap((s) => s.plannedStart ?? []).sort();
+    const ends = own.flatMap((s) => s.plannedEnd ?? []).sort();
+    const activities = [...new Set(own.flatMap((s) => (s.activities ?? []).map((a) => a.name)))]
+      .map((a) => ({ name: a, done: own.every((s) => s.activities?.find((x) => x.name === a)?.done ?? true) }));
+    return [{ name, progress: average(own.map((s) => s.progress)), plannedStart: starts[0], plannedEnd: ends.at(-1), activities }];
+  });
+}
 
 // Stage, progress and health are not stored: they come from the stage records
 function toProject(p: ApiProject, issues: Issue[]): Project {
@@ -62,6 +75,7 @@ function toProject(p: ApiProject, issues: Issue[]): Project {
     targetDate: p.targetDate ?? `${Number(startDate.slice(0, 4)) + 1}${startDate.slice(4)}`,
     stage: current?.name ?? (stages.length ? "Handover" : "RCC"),
     stageProgress: current?.progress ?? (stages.length ? 100 : 0),
+    stageList: stageList(stages),
     progress: average(stages.map((s) => s.progress)),
     health,
     sites: p.blocks.length,
@@ -70,7 +84,7 @@ function toProject(p: ApiProject, issues: Issue[]): Project {
   };
 }
 
-const POPULATE = "populate[blocks][populate][0]=stages&populate[contractors]=true";
+const POPULATE = "populate[blocks][populate][stages][populate][0]=activities&populate[contractors]=true";
 
 export const getProjects = cache(async () => {
   const res = await api<{ data: ApiProject[] }>(`/projects?${POPULATE}&pagination[pageSize]=100&sort=createdAt:asc`);
@@ -93,7 +107,7 @@ type ApiIssue = {
   photo: ApiProof; fixPhoto: ApiProof;
 };
 
-const day = (at: string) => new Date(at).toLocaleDateString("en-CA");
+const day = (at: string) => new Date(at).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const photo = (p: ApiProof | undefined) =>
   p?.file ? { src: p.file.url, lat: p.lat ?? undefined, lng: p.lng ?? undefined, at: p.takenAt ?? undefined } : undefined;
 

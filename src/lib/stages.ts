@@ -19,7 +19,8 @@ export function stageTint(name: string) {
 
 // ---------- Date helpers (ISO "YYYY-MM-DD", UTC) ----------
 // Which day the dummy data is a "snapshot" of (issue age, stage windows come from this)
-export const DATA_AS_OF = "2026-12-17";
+// today in India, whatever the clock of the server or the browser says
+export const todayIST = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 const DAY = 86_400_000;
 
@@ -42,7 +43,7 @@ export function daysBetween(fromIso: string, toIso: string) {
 
 // "Today" / "1 day ago" / "5 days ago" (relative to DATA_AS_OF)
 export function daysAgoText(iso: string) {
-  const d = daysBetween(iso, new Date().toLocaleDateString("en-CA"));
+  const d = daysBetween(iso, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
   return d <= 0 ? "Today" : d === 1 ? "1 day ago" : `${d} days ago`;
 }
 

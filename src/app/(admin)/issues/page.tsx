@@ -40,7 +40,7 @@ function BarList({ rows, color }: { rows: [string, number][]; color: string }) {
 export default async function IssuesPage() {
   const [issues, projects] = await Promise.all([getIssues(), getProjects()]);
   const { open, resolved: awaiting } = countByStatus(issues);
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const criticalOverdue = issues.filter((i) => i.status === "open" && i.priority === "critical" && daysBetween(i.raisedOn, today) > 3).length;
   const times = issues.flatMap((i) => (i.closedOn ? [daysBetween(i.raisedOn, i.closedOn)] : []));
   const average = times.length ? `${Math.round((times.reduce((a, b) => a + b, 0) / times.length) * 10) / 10} days` : "—";

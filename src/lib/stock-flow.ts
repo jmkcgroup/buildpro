@@ -7,13 +7,13 @@ export type Role = "superadmin" | "pm" | "accountant" | "stock-keeper" | "senior
 
 // Each dashboard's role is fixed by config.defaultRole (will come from the user on login).
 export const roles: { id: Role; label: string; user: string }[] = [
-  { id: "superadmin", label: "Superadmin", user: "Rajesh Mehta" },
-  { id: "pm", label: "Project Manager", user: "Amit Sharma" },
-  { id: "accountant", label: "Accountant", user: "Neha Joshi" },
-  { id: "stock-keeper", label: "Store Keeper", user: "Ramesh Pawar" },
-  { id: "senior", label: "Senior Engineer", user: "Vikas Rane" },
-  { id: "junior", label: "Junior Engineer", user: "Sagar More" },
-  { id: "contractor", label: "Contractor", user: "XYZ Build" },
+  { id: "superadmin", label: "Superadmin", user: "" },
+  { id: "pm", label: "Project Manager", user: "" },
+  { id: "accountant", label: "Accountant", user: "" },
+  { id: "stock-keeper", label: "Store Keeper", user: "" },
+  { id: "senior", label: "Senior Engineer", user: "" },
+  { id: "junior", label: "Junior Engineer", user: "" },
+  { id: "contractor", label: "Contractor", user: "" },
 ];
 export const roleLabel = (r: Role) => roles.find((x) => x.id === r)!.label;
 
@@ -85,10 +85,9 @@ export const reasonTypes = ["Fault / rework", "Shortage", "Extra work", "Replace
 
 // ---------- Dates (timezone-safe local strings "YYYY-MM-DDTHH:mm") ----------
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const pad = (n: number) => String(n).padStart(2, "0");
 export function nowLocal() {
   const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return d.toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" }).slice(0, 16).replace(" ", "T");
 }
 export function fmtDT(s?: string) {
   if (!s) return "—";

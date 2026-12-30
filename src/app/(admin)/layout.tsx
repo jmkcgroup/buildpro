@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/layout/admin-shell";
 import { FlowPanel } from "@/components/flow-panel";
-import { PassSync } from "@/components/gate-pass/pass-sync";
 import { getConfig } from "@/lib/builder";
 import { getIssues, getMe } from "@/lib/strapi";
 
@@ -13,7 +12,6 @@ export default async function AdminLayout({ children }: LayoutProps<"/">) {
   return (
     <AdminShell openIssues={openIssues}>
       {children}
-      <PassSync />
       <FlowPanel roles={["Super Admin"]} />
     </AdminShell>
   );

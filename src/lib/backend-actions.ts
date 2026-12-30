@@ -56,6 +56,11 @@ function master(key: string) {
     to: (r: Row) => ({ kind: "material", name: str(r.name), unit: str(r.unit) }),
     from: (d: any) => ({ id: d.documentId, name: d.name, unit: d.unit ?? "" }),
   };
+  if (key === "stock-inventory") return {
+    path: "/materials", query: "/materials",
+    to: (r: Row) => ({ name: str(r.name), unit: str(r.unit) }),
+    from: (d: any) => ({ id: d.documentId, name: d.name, unit: d.unit ?? "", qty: String(d.stockQty ?? 0), minQty: d.minQty == null ? "" : String(d.minQty) }),
+  };
   const kind = KINDS[key];
   if (!kind) throw new Error("Unknown list.");
   return {
@@ -124,7 +129,7 @@ async function saveChecklist(slug: string, item: Row) {
   if (old) return update("/checklists", old.documentId, data);
   await create("/checklists", {
     ...data, code: item.id, project: (await project(slug)).documentId, stageName: str(item.stage),
-    state: "pending", submittedBy: str(item.submittedBy), submittedOn: new Date().toLocaleDateString("en-CA"),
+    state: "pending", submittedBy: str(item.submittedBy), submittedOn: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }),
   });
 }
 
@@ -138,7 +143,7 @@ async function saveWorker(slug: string, item: Row) {
   const dailyWage = WAGES[data.skill] ?? 600;
   const made = await create("/workers", { ...data, code: item.id, project: (await project(slug)).documentId, kyc: "pending", dailyWage });
   // added by hand = on site today
-  await create("/attendances", { worker: made.documentId, date: new Date().toLocaleDateString("en-CA"), state: "present", inTime: "09:00:00.000", wage: dailyWage });
+  await create("/attendances", { worker: made.documentId, date: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }), state: "present", inTime: "09:00:00.000", wage: dailyWage });
 }
 
 export async function getSiteItems(kind: ServerKind, slug: string): Promise<Row[]> {

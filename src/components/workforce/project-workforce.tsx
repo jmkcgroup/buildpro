@@ -117,7 +117,7 @@ export function ProjectWorkforce({ project, saved, assignments, replacements }: 
               {assignments.map((a) => {
                 const c = getContractor(a.contractorId);
                 const cs = summarize(records.filter((r) => r.contractorId === a.contractorId));
-                const crew = { length: cs.total };
+                const crew = { length: single ? workers.filter((w) => w.contractorId === a.contractorId).length : cs.total };
                 const here = cs.present;
                 const wages = cs.wages;
                 return (
