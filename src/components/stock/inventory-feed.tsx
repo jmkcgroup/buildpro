@@ -2,11 +2,10 @@
 
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { dashboards } from "@/lib/config";
+import { savedStock, stockCommand } from "@/lib/inventory-actions";
 
-// Stock data from the Stock Inventory dashboard, through its hidden /bridge page (frontend only, so both
-// dashboards must be open in the same browser). The Superadmin can only READ it, and send two things back:
-// a stock plan for a new site, and approve / reject for a request waiting for the Superadmin.
-// When the backend exists, replace this file with an API call.
+// Stock data. Saved records come from the backend; the sample ones of the Stock Inventory dashboard still come
+// through its hidden /bridge page. A saved record replaces the sample one with the same number.
 export const INVENTORY_URL = dashboards.find((d) => d.title === "Stock Inventory")!.url;
 const INVENTORY = new URL(INVENTORY_URL).origin;
 
@@ -26,6 +25,27 @@ export type InventoryData = {
   requests: { id: string; siteName: string; item: string; unit: string; qty: number; requestedBy: string; status: string; waiting: string; stage: string }[];
 };
 
+// a saved record replaces the bridged one with the same key
+function merge(saved: InventoryData, bridged: InventoryData): InventoryData {
+  const join = <T,>(a: T[] = [], b: T[] = [], key: (x: T) => string, hidden = new Set<string>()) => {
+    const known = new Set(a.map(key));
+    return [...a, ...b.filter((x) => !known.has(key(x)) && !hidden.has(key(x)))];
+  };
+  const byId = (x: { id: string }) => x.id;
+  const savedIds = new Set(saved.requests.map(byId)); // a saved request that no longer waits must not wait here either
+  return {
+    ...bridged, ...saved,
+    central: join(saved.central, bridged.central, (x) => x.name),
+    // the bridged ledger already counts the saved records of the same browser
+    ledger: join(bridged.ledger, saved.ledger, (x) => `${x.siteId}|${x.item}`),
+    plans: join(saved.plans, bridged.plans, byId),
+    approvals: join(saved.approvals, bridged.approvals, byId, savedIds),
+    allocations: join(saved.allocations, bridged.allocations, byId),
+    siteRequests: join(saved.siteRequests, bridged.siteRequests, (x) => String(x.id)),
+    requests: join(saved.requests, bridged.requests, byId),
+  };
+}
+
 type Value = { data: InventoryData | null; slow: boolean; command: (type: string, body: object) => Promise<{ ok: boolean; error?: string }> };
 const Ctx = createContext<Value | null>(null);
 
@@ -42,19 +62,36 @@ export function InventoryFeed({ children }: { children: React.ReactNode }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [data, setData] = useState<InventoryData | null>(null);
   const [slow, setSlow] = useState(false);
+  const [saved, setSaved] = useState<InventoryData | null>(null);
+  const load = () => savedStock().then((rows) => { if (rows) setSaved(rows as unknown as InventoryData); }).catch(() => {});
   // The frame must not be in the server's HTML: it could be ready before this page listens
   const inBrowser = useSyncExternalStore(noop, () => true, () => false);
   const answers = useRef(new Map<string, (r: { ok: boolean; error?: string }) => void>());
 
   const send = (msg: object) => frame.current?.contentWindow?.postMessage(msg, INVENTORY);
 
-  const command = (type: string, body: object) => new Promise<{ ok: boolean; error?: string }>((resolve) => {
+  // what is in the backend is changed there; only a sample record is changed through the bridge
+  const command = async (type: string, body: object) => {
+    const id = (body as { id?: string }).id;
+    if (type === "stock:decide" && !saved?.requests.some((r) => r.id === id)) return bridge(type, body);
+    const result = await stockCommand(type, body as Record<string, unknown>);
+    await load();
+    return result;
+  };
+
+  const bridge = (type: string, body: object) => new Promise<{ ok: boolean; error?: string }>((resolve) => {
     const key = `${type}-${Date.now()}-${answers.current.size}`;
     const done = (r: { ok: boolean; error?: string }) => { clearTimeout(timer); answers.current.delete(key); resolve(r); };
     const timer = setTimeout(() => done({ ok: false, error: noAnswer }), 5000);
     answers.current.set(key, done);
     send({ ...body, type, key });
   });
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 5000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -71,7 +108,7 @@ export function InventoryFeed({ children }: { children: React.ReactNode }) {
   return (
     <>
       {inBrowser && <iframe ref={frame} src={`${INVENTORY}/bridge`} title="Stock Inventory data" aria-hidden tabIndex={-1} className="hidden" />}
-      <Ctx.Provider value={{ data, slow, command }}>{children}</Ctx.Provider>
+      <Ctx.Provider value={{ data: saved && data ? merge(saved, data) : saved ?? data, slow, command }}>{children}</Ctx.Provider>
     </>
   );
 }

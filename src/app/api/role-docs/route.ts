@@ -2,12 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { connection } from "next/server";
 import { addRevision, addRoleFile } from "@/lib/doc-sync";
+import { DOC_ROLE, refuseOthers, roleOfCaller, signIn } from "@/lib/admin-only";
 
 // Documents / drawings that Super Admin allots to roles, saved in one file (demo).
-// Every dashboard can read (CORS open); only the Super Admin app can write (no CORS on POST).
-// ponytail: no auth / DB, files kept as base64 in the JSON. Move to real storage with the backend.
+// Reading needs a login; only the Super Admin can write.
+// ponytail: no DB, files kept as base64 in the JSON. Move to real storage with the backend.
 const FILE = path.join(process.cwd(), "data", "role-docs.json");
-const CORS = { "Access-Control-Allow-Origin": "*" };
 
 type Version = { rev: number; at: string; change: string; fileName: string; file: string };
 type Item = Version & { sid?: string; id: string; site: string; role: string; title: string; note: string; old: Version[] };
@@ -17,9 +17,13 @@ const fail = (error: string) => Response.json({ error }, { status: 400 });
 
 export async function GET(req: Request) {
   await connection();
+  const role = await roleOfCaller(req);
+  if (!role) return signIn();
+  // everyone except the Super Admin gets only what is allotted to their role
+  const mine = () => read().filter((x) => role === "superadmin" || x.role === "all" || x.role === DOC_ROLE[role]);
   const id = new URL(req.url).searchParams.get("file");
   if (id) {
-    const item = read().find((x) => x.id === id);
+    const item = mine().find((x) => x.id === id);
     if (!item) return new Response(null, { status: 404 });
     const [head, data] = item.file.split(",");
     const type = head.slice(5).split(";")[0];
@@ -33,10 +37,12 @@ export async function GET(req: Request) {
     });
   }
   // the list is sent without the file data
-  return Response.json(read().map(({ file: _file, old: _old, ...x }) => x), { headers: CORS }); // eslint-disable-line @typescript-eslint/no-unused-vars
+  return Response.json(mine().map(({ file: _file, old: _old, ...x }) => x)); // eslint-disable-line @typescript-eslint/no-unused-vars
 }
 
 export async function POST(req: Request) {
+  const refused = await refuseOthers();
+  if (refused) return refused;
   if (!req.headers.get("content-type")?.startsWith("application/json")) return fail("JSON only.");
   const b = await req.json();
   if (b.file && (!String(b.file).startsWith("data:") || b.file.length > 7_000_000)) return fail("File must be under 5 MB.");

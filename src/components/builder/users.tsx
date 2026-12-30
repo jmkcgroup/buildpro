@@ -8,9 +8,9 @@ import type { Role, Site, User } from "@/lib/builder-types";
 import { check, Err, input, useSave } from "./ui";
 
 type Form = Omit<User, "id" | "self"> & { id?: number; password: string; self?: boolean };
-const blank: Form = { email: "", fullName: "", role: 0, blocked: false, projects: [], password: "" };
+const blank: Form = { email: "", fullName: "", role: 0, blocked: false, projects: [], password: "", contractor: "" };
 
-export function Users({ users, roles, sites }: { users: User[]; roles: Role[]; sites: Site[] }) {
+export function Users({ users, roles, sites, contractors }: { users: User[]; roles: Role[]; sites: Site[]; contractors: { id: string; name: string }[] }) {
   const { save, error, pending } = useSave();
   const [form, setForm] = useState<Form | null>(null);
   const roleName = (id: number) => roles.find((r) => r.id === id)?.name ?? "No role";
@@ -28,6 +28,12 @@ export function Users({ users, roles, sites }: { users: User[]; roles: Role[]; s
               <option value="">Role…</option>
               {roles.filter((r) => r.active || r.id === form.role).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
+            {roles.find((r) => r.id === form.role)?.type === "contractor" && (
+              <select aria-label="Contractor" value={form.contractor} onChange={(e) => setForm({ ...form, contractor: e.target.value })} className={input}>
+                <option value="">Contractor… (none: sees no records)</option>
+                {contractors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            )}
             <fieldset disabled={form.self} className="flex flex-wrap gap-4 text-sm sm:col-span-2">
               <legend className="mb-1 text-xs text-muted">Sites</legend>
               {sites.map((s) => (

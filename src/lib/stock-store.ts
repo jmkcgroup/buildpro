@@ -10,6 +10,8 @@ import { buildLedger, roles, type Role, type Allocation, type Movement, type Sto
 
 // Saved in the browser (localStorage). "site-" prefix: cleared via Settings > Data management.
 const EVENT = "stock-saved";
+// a new number that another device cannot also make
+const uid = () => `${Date.now().toString(36).slice(-6)}${Math.random().toString(36).slice(2, 4)}`.toUpperCase();
 
 export function useStore<T extends { id: string }>(key: string, seed: T[]) {
   const [items, setItems] = useState<T[]>(seed);
@@ -53,16 +55,16 @@ export function useStockData() {
     const c = central.find((m) => m.name === a.item);
     if (!c || Number(c.qty) < a.qty) return false;
     saveCentral(central.map((m) => (m.id === c.id ? { ...m, qty: String(Number(m.qty) - a.qty) } : m)));
-    setAllocations([{ id: `AL-${1000 + allocations.length + 1}`, ...a }, ...allocations]);
+    setAllocations([{ id: `AL-${uid()}`, ...a }, ...allocations]);
     return true;
   };
 
   return {
     requests, allocations, movements, passes, central, ledger, balance, allocate,
     saveRequest: (r: StockRequest) => setRequests(requests.some((x) => x.id === r.id) ? requests.map((x) => (x.id === r.id ? r : x)) : [r, ...requests]),
-    nextRequestId: () => `SR-${1000 + requests.length + 1}`,
-    addMovements: (list: Omit<Movement, "id">[]) => setMovements([...list.map((m, i) => ({ id: `MV-${1001 + movements.length + i}`, ...m })).reverse(), ...movements]),
+    nextRequestId: () => `SR-${uid()}`,
+    addMovements: (list: Omit<Movement, "id">[]) => setMovements([...list.map((m, i) => ({ id: `MV-${uid()}`, ...m })).reverse(), ...movements]),
     savePass: (p: GatePass) => setPasses(passes.some((x) => x.id === p.id) ? passes.map((x) => (x.id === p.id ? p : x)) : [p, ...passes]),
-    nextPassId: () => `GP-${1000 + passes.length + 1}`,
+    nextPassId: () => `GP-${uid()}`,
   };
 }

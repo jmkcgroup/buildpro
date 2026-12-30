@@ -6,9 +6,9 @@ import { useEffect, useState } from "react";
 
 // Same file in every dashboard: change all copies together. Demo data, will come from the backend.
 // Allotted documents live in the Super Admin app (/api/role-docs), so it must be running.
-export const DOCS_API = (process.env.NEXT_PUBLIC_CEO_URL ?? "http://localhost:3000") + "/api/role-docs";
+export const DOCS_API = "/api/role-docs";
 export type AllottedDoc = { id: string; site: string; role: string; title: string; note: string; change: string; rev: number; at: string; fileName: string };
-export const SITE_DOCS_API = (process.env.NEXT_PUBLIC_CEO_URL ?? "http://localhost:3000") + "/api/site-docs";
+export const SITE_DOCS_API = "/api/site-docs";
 export type SiteDoc = { id: string; site: string; category: string; title: string; note: string; at: string; fileName: string };
 export const SITE_DOC_CATEGORIES = ["Site Graphics", "Measurements", "Maps & Layouts", "Fire Safety & Exit", "Other"];
 const SEEN = "docs-seen";

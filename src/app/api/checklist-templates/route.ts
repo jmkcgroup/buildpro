@@ -1,28 +1,26 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { syncTemplates } from "@/lib/template-sync";
+import { refuseOthers, roleOfCaller, signIn } from "@/lib/admin-only";
 
 // Super Admin's checklist templates are saved in one JSON file, so the other dashboards (PM, team) can see them.
-// GET: every dashboard can read (CORS open). PUT: Super Admin app only (same-origin) — no CORS header is sent, so writes from another origin will not work.
+// GET: any signed-in user. PUT: the Super Admin only.
 const FILE = path.join(process.cwd(), "data", "checklist-templates.json");
 
-const readCors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS" };
-
-export async function GET() {
+export async function GET(req: Request) {
+  if (!(await roleOfCaller(req))) return signIn();
   try {
     const items = JSON.parse(await fs.readFile(FILE, "utf8"));
-    return Response.json({ items }, { headers: readCors });
+    return Response.json({ items });
   } catch {
     // Nothing saved yet: the client will use its own defaults
-    return Response.json({ items: null }, { headers: readCors });
+    return Response.json({ items: null });
   }
 }
 
-export async function OPTIONS() {
-  return new Response(null, { status: 204, headers: readCors });
-}
-
 export async function PUT(request: Request) {
+  const refused = await refuseOthers();
+  if (refused) return refused;
   const { items } = await request.json().catch(() => ({ items: null }));
   if (!Array.isArray(items)) return Response.json({ error: "items must be an array" }, { status: 400 });
   await fs.mkdir(path.dirname(FILE), { recursive: true });

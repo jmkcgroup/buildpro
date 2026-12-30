@@ -2,12 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { connection } from "next/server";
 import { addSiteFile, removeSiteFile } from "@/lib/doc-sync";
+import { refuseOthers, roleOfCaller, signIn } from "@/lib/admin-only";
 
 // Site documents (site maps, measurements, fire exit layouts...) that the admin uploads for everyone (demo).
-// Every dashboard can read (CORS open); only the Super Admin app can write (no CORS on POST / DELETE).
-// ponytail: no auth / DB, files kept as base64 in the JSON. Move to real storage with the backend.
+// Reading needs a login; only the Super Admin can write.
+// ponytail: no DB, files kept as base64 in the JSON. Move to real storage with the backend.
 const FILE = path.join(process.cwd(), "data", "site-docs.json");
-const CORS = { "Access-Control-Allow-Origin": "*" };
 
 type Item = { sid?: string; id: string; site: string; category: string; title: string; note: string; at: string; fileName: string; file: string };
 
@@ -17,6 +17,7 @@ const fail = (error: string) => Response.json({ error }, { status: 400 });
 
 export async function GET(req: Request) {
   await connection();
+  if (!(await roleOfCaller(req))) return signIn();
   const id = new URL(req.url).searchParams.get("file");
   if (id) {
     const item = read().find((x) => x.id === id);
@@ -26,7 +27,6 @@ export async function GET(req: Request) {
     const viewable = !new URL(req.url).searchParams.has("dl") && /^(application\/pdf|image\/(png|jpe?g|webp))$/.test(type);
     return new Response(Buffer.from(data, "base64"), {
       headers: {
-        ...CORS,
         "Content-Type": viewable ? type : "application/octet-stream",
         "Content-Disposition": `${viewable ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(item.fileName)}`,
         "X-Content-Type-Options": "nosniff",
@@ -34,10 +34,12 @@ export async function GET(req: Request) {
     });
   }
   // the list is sent without the file data
-  return Response.json(read().map(({ file: _file, ...x }) => x), { headers: CORS }); // eslint-disable-line @typescript-eslint/no-unused-vars
+  return Response.json(read().map(({ file: _file, ...x }) => x)); // eslint-disable-line @typescript-eslint/no-unused-vars
 }
 
 export async function POST(req: Request) {
+  const refused = await refuseOthers();
+  if (refused) return refused;
   if (!req.headers.get("content-type")?.startsWith("application/json")) return fail("JSON only.");
   const b = await req.json();
   if (!b.site?.trim() || !b.category?.trim() || !b.title?.trim() || !b.file) return fail("Site, category, title and file are required.");
@@ -56,6 +58,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const refused = await refuseOthers();
+  if (refused) return refused;
   const id = new URL(req.url).searchParams.get("id");
   const items = read();
   const item = items.find((x) => x.id === id);

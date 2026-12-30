@@ -2,10 +2,10 @@
 
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { dashboards } from "@/lib/config";
+import { decidePayment, paymentApprovals } from "@/lib/accounts-actions";
 
-// Payment approval requests from the Accountant dashboard, through its hidden /bridge page (frontend only, so both
-// dashboards must be open in the same browser). The Superadmin can only READ them and approve / reject.
-// When the backend exists, replace this file with an API call.
+// Payment approval requests of the Accountant dashboard. The saved ones come from the backend; the sample one still
+// comes through the hidden /bridge page. The Superadmin can only READ them and approve / reject.
 export const ACCOUNTANT_URL = dashboards.find((d) => d.title === "Accountant")!.url;
 const ACCOUNTANT = new URL(ACCOUNTANT_URL).origin;
 
@@ -32,19 +32,35 @@ export function AccountsFeed({ children }: { children: React.ReactNode }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [data, setData] = useState<AccountsData | null>(null);
   const [slow, setSlow] = useState(false);
+  const [saved, setSaved] = useState<PayApproval[] | null>(null);
+  const load = () => paymentApprovals().then((rows) => { if (rows) setSaved(rows); });
   // The frame must not be in the server's HTML: it could be ready before this page listens
   const inBrowser = useSyncExternalStore(noop, () => true, () => false);
   const answers = useRef(new Map<string, (r: { ok: boolean; error?: string }) => void>());
 
   const send = (msg: object) => frame.current?.contentWindow?.postMessage(msg, ACCOUNTANT);
 
-  const command = (type: string, body: object) => new Promise<{ ok: boolean; error?: string }>((resolve) => {
+  const command = async (type: string, body: object) => {
+    const d = body as { id: string; action: "approve" | "reject"; remark: string; by: string };
+    if (type !== "acct:decide" || !saved?.some((a) => a.id === d.id)) return bridge(type, body);
+    const result = await decidePayment(d.id, d.action, d.remark, d.by);
+    await load();
+    return result;
+  };
+
+  const bridge = (type: string, body: object) => new Promise<{ ok: boolean; error?: string }>((resolve) => {
     const key = `${type}-${Date.now()}-${answers.current.size}`;
     const done = (r: { ok: boolean; error?: string }) => { clearTimeout(timer); answers.current.delete(key); resolve(r); };
     const timer = setTimeout(() => done({ ok: false, error: noAnswer }), 5000);
     answers.current.set(key, done);
     send({ ...body, type, key });
   });
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 5000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -58,10 +74,16 @@ export function AccountsFeed({ children }: { children: React.ReactNode }) {
     return () => { window.removeEventListener("message", onMessage); clearTimeout(timer); };
   }, []);
 
+  // a saved request replaces the one with the same number
+  const ids = new Set(saved?.map((a) => a.id));
+  const merged: AccountsData | null = data || saved?.length
+    ? { limit: data?.limit ?? 50000, approvals: [...(saved ?? []), ...(data?.approvals ?? []).filter((a) => !ids.has(a.id))].sort((x, y) => y.at.localeCompare(x.at)) }
+    : null;
+
   return (
     <>
       {inBrowser && <iframe ref={frame} src={`${ACCOUNTANT}/bridge`} title="Accountant data" aria-hidden tabIndex={-1} className="hidden" />}
-      <Ctx.Provider value={{ data, slow, command }}>{children}</Ctx.Provider>
+      <Ctx.Provider value={{ data: merged, slow, command }}>{children}</Ctx.Provider>
     </>
   );
 }

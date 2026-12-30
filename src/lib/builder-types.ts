@@ -9,9 +9,9 @@ export type Field = { id: string; key: string; label: string; type: string; requ
 export type Module = { id: string; key: string; name: string; active: boolean; records: number; fields: Field[] };
 export type Role = { id: number; type: string; name: string; custom: boolean; active: boolean };
 export type Rule = { role: number; module: string; actions: string[]; scope: string; fieldAccess: Record<string, string> };
-export type User = { id: number; email: string; fullName: string; role: number; blocked: boolean; projects: string[]; self: boolean };
+export type User = { id: number; email: string; fullName: string; role: number; blocked: boolean; projects: string[]; self: boolean; contractor: string };
 export type Site = { id: string; name: string };
-export type BuilderState = { modules: Module[]; roles: Role[]; rules: Rule[]; users: User[]; sites: Site[] };
+export type BuilderState = { modules: Module[]; roles: Role[]; rules: Rule[]; users: User[]; sites: Site[]; contractors: { id: string; name: string }[] };
 
 export type ViewField = { key: string; label: string; type: string; required: boolean; options: string[]; showInList: boolean; access: "view" | "edit" };
 export type ViewModule = { key: string; name: string; actions: string[]; scope: string; fields: ViewField[] };
