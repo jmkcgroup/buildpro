@@ -3,11 +3,9 @@ import { CalendarDays, CircleAlert, MapPin, UserRound } from "lucide-react";
 import type { Project } from "@/types";
 import { healthMeta } from "@/lib/health";
 import { formatDate, stageColor } from "@/lib/stages";
-import { cn } from "@/lib/utils";
+import { cn, initials } from "@/lib/utils";
 
-export function initials(name: string) {
-  return name.split(" ").map((w) => w[0]).join("").slice(0, 2);
-}
+export { initials };
 
 export function ProjectCard({ project: p }: { project: Project }) {
   const health = healthMeta[p.health];
@@ -61,7 +59,7 @@ export function ProjectCard({ project: p }: { project: Project }) {
             <CircleAlert size={13} className="shrink-0" /> {p.openIssues} issues
           </span>
           <span className="flex items-center gap-1" title="Project manager">
-            <UserRound size={13} className="shrink-0" /> <span className="truncate">{p.manager.split(" ")[0]}</span>
+            <UserRound size={13} className="shrink-0" /> <span className="truncate">{p.manager?.trim().split(" ")[0] || "Not set"}</span>
           </span>
         </div>
       </div>

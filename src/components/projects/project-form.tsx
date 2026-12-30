@@ -130,7 +130,7 @@ function Form({ project, team = [], contractorIds = [] }: { project?: SavedProje
       if (!d.file || !d.role) continue;
       const error = await sendDoc({ site: values.name, role: d.role, title: `${d.category} - ${d.name}`, note: d.note ?? "" }, d.file);
       if (error) return setErrors({ docs: error });
-      d.file = undefined;
+      setValues((v) => ({ ...v, docs: v.docs.map((x) => (x === d ? { ...x, file: undefined } : x)) }));
     }
     setStockMsg(null);
     const { name, area, startDate, targetDate, manager, budgetCr, checklistIds, extraPoints, materials, plan } = values;

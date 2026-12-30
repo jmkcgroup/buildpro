@@ -42,7 +42,8 @@ export function daysBetween(fromIso: string, toIso: string) {
 }
 
 // "Today" / "1 day ago" / "5 days ago" (relative to DATA_AS_OF)
-export function daysAgoText(iso: string) {
+export function daysAgoText(iso?: string | null) {
+  if (!iso) return "Not set";
   const d = daysBetween(iso, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
   return d <= 0 ? "Today" : d === 1 ? "1 day ago" : `${d} days ago`;
 }
@@ -50,14 +51,16 @@ export function daysAgoText(iso: string) {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // ("2026-05-04", "2026-06-10") -> "4 May – 10 Jun 2026" (the first date omits the year if it is the same year)
-export function formatRange(startIso: string, endIso: string) {
+export function formatRange(startIso?: string | null, endIso?: string | null) {
+  if (!startIso || !endIso) return "Not set";
   const [sy, sm, sd] = startIso.split("-").map(Number);
   const start = sy === Number(endIso.slice(0, 4)) ? `${sd} ${MONTHS[sm - 1]}` : formatDate(startIso);
   return `${start} – ${formatDate(endIso)}`;
 }
 
 // "2027-03-31" -> "31 Mar 2027" (same output on server and browser)
-export function formatDate(iso: string) {
+export function formatDate(iso?: string | null) {
+  if (!iso) return "Not set";
   const [y, m, d] = iso.split("-").map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }

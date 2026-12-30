@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 const noop = () => () => {};
 
 function isoToMs(iso: string) {
-  const [y, m, d] = iso.split("-").map(Number);
+  const [y, m, d] = (iso ?? "").split("-").map(Number);
   return Date.UTC(y, m - 1, d);
 }
 
@@ -19,7 +19,7 @@ export function TodayMarker({ start, end }: { start: string; end: string }) {
     },
     () => null,
   );
-  if (fraction === null || fraction < 0 || fraction > 1) return null;
+  if (fraction === null || !Number.isFinite(fraction) || fraction < 0 || fraction > 1) return null;
 
   return (
     <div className="pointer-events-none absolute inset-y-0 z-10" style={{ left: `${fraction * 100}%` }}>

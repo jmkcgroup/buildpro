@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronRight, CircleAlert, ClipboardList, Flag, Hand
 import type { Issue, Project } from "@/types";
 import { getProjectStages, getProjectTeam } from "@/data/project-details";
 import { priorityMeta } from "@/lib/health";
+import { send } from "@/lib/strapi";
 import { daysAgoText, formatDate, stageTint } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -199,8 +200,13 @@ function NextMilestone({ project }: { project: Project }) {
   );
 }
 
-function ProjectTeam({ project }: { project: Project }) {
-  const team = getProjectTeam(project);
+// The site record's manager, then everyone saved on the site (New Site form and Team tab)
+async function ProjectTeam({ project }: { project: Project }) {
+  const saved = await send("GET", `/site-team-members?filters[project][slug][$eq]=${encodeURIComponent(project.id)}&populate[member]=true&pagination[pageSize]=100`)
+    .then((r) => r.data as { role: string | null; member: { name: string | null } | null }[])
+    .catch(() => []);
+  const team = [...getProjectTeam(project), ...saved.map((t) => ({ name: t.member?.name ?? "", role: t.role ?? "" }))]
+    .filter((m, i, all) => m.name && all.findIndex((x) => x.name === m.name && x.role === m.role) === i);
 
   return (
     <Card>
@@ -208,7 +214,7 @@ function ProjectTeam({ project }: { project: Project }) {
       {!team.length && <p className="text-sm text-muted">No team added yet.</p>}
       <ul className="space-y-3">
         {team.map((m) => (
-          <li key={m.name}className="flex items-center gap-3">
+          <li key={`${m.name}-${m.role}`}className="flex items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
               {initials(m.name)}
             </span>

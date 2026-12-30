@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { X } from "lucide-react";
 import type { AttendanceStatus, Worker } from "@/types";
-import { cn } from "@/lib/utils";
+import { cn, initials } from "@/lib/utils";
 import { buildAttendance, summarize } from "@/lib/attendance";
 import { formatDate } from "@/lib/stages";
 
@@ -48,7 +48,7 @@ export function WorkerProfile({ worker: w, contractorName, onClose }: { worker: 
             <img src={w.photo} alt={w.name} className="size-20 shrink-0 rounded-xl border border-border object-cover" />
           ) : (
             <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-2xl font-semibold text-primary">
-              {w.name.split(" ").map((p) => p[0]).join("")}
+              {initials(w.name)}
             </div>
           )}
           <div className="min-w-0 flex-1">
