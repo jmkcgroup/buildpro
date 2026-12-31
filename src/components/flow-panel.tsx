@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { stageTint } from "@/lib/stages";
 
 // Issue status chain + contractor daily progress, same data in every dashboard (/api/flow).
@@ -16,7 +16,7 @@ export const STAGES: Record<string, string[]> = {
 export type Proof = { src: string; type: "image" | "video"; lat: number; lng: number; at: string };
 type Entry = { id: string; role: string; action: string; remark: string; at: string; proof: Proof };
 export type Issue = { id: string; title: string; site: string; stage: string; source: string; step: number; resolved: boolean; pending?: string; history: Entry[] };
-export type Daily = Entry & { site: string; stage: string; activity: string; percent?: number };
+export type Daily = Entry & { site: string; stage: string; activity: string; percent?: number } & { report?: string; edits?: { by: string; role: string }[] };
 
 const when = (at: string) => new Date(at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 const input = "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm";
@@ -132,10 +132,10 @@ export function Item({ e, title }: { e: Entry; title: string }) {
 export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: boolean; site?: string }) {
   const [open, setOpen] = useState(!!inline);
   const [tab, setTab] = useState<"issues" | "daily">("issues");
-  const [data, setData] = useState<{ issues: Issue[]; daily: Daily[]; sites?: string[] }>({ issues: [], daily: [] });
+  const [data, setData] = useState<{ issues: Issue[]; daily: Daily[]; sites?: string[]; can?: { raise: boolean; dailyAdd: boolean; dailyEdit: boolean } }>({ issues: [], daily: [] });
   const [role, setRole] = useState(roles[0]);
   const [sel, setSel] = useState("");
-  const [form, setForm] = useState({ site: "", stage: "RCC", activity: "", percent: "", remark: "" });
+  const [form, setForm] = useState({ title: "", site: "", stage: "RCC", activity: "", percent: "", remark: "" });
   const [proof, setProof] = useState<Proof | null>(null);
   const [msg, setMsg] = useState("");
   const [choice, setChoice] = useState("");
@@ -155,7 +155,7 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
     return () => clearInterval(t);
   }, [open, load]);
 
-  const reset = () => { setProof(null); setMsg(""); setChoice(""); setForm((f) => ({ ...f, activity: "", percent: "", remark: "" })); };
+  const reset = () => { setProof(null); setMsg(""); setChoice(""); setForm((f) => ({ ...f, title: "", activity: "", percent: "", remark: "" })); };
   const field = (k: keyof typeof form) => ({ value: form[k], onChange: (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value }) });
 
   async function send(body: object) {
@@ -166,6 +166,15 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
     setRequestId(crypto.randomUUID());
     load();
     window.dispatchEvent(new Event("flow-saved"));
+  }
+
+  // a correction needs no new photo; the earlier words are kept by the backend
+  function editReport(d: Daily) {
+    const percent = prompt("Work done %", String(d.percent ?? ""));
+    if (percent === null) return;
+    const remark = prompt("Remark", d.remark);
+    if (remark === null) return;
+    send({ kind: "daily-edit", report: d.report, percent, remark });
   }
 
   const siteStage = (
@@ -219,7 +228,7 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
         {tab === "daily" ? (
           <>
             {siteStage}
-            {role === "Contractor" && (
+            {data.can?.dailyAdd && (
               <div className="space-y-2 rounded-lg border border-border p-3">
                 <p className="font-semibold">Today&apos;s work update · {form.stage}</p>
                 <input className={input} placeholder="Step (e.g. Columns)" list="flow-steps" {...field("activity")} />
@@ -243,7 +252,13 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
                         <details key={step} className="rounded-lg bg-surface-muted p-2">
                           <summary className="cursor-pointer">{step} <span className="text-xs text-muted">· {history.length ? `${history.find((d) => d.percent != null)?.percent ?? "-"}% done · ${history.length} updates` : "no update yet"}</span></summary>
                           {/* media is loaded only when the step is opened (images lazy, video metadata) */}
-                          <ul className="mt-2 space-y-3">{history.map((d) => <Item key={d.id} e={d} title={d.percent == null ? `${d.role} - ${d.action}` : `${d.percent}% done - ${d.role}`} />)}</ul>
+                          <ul className="mt-2 space-y-3">{history.map((d) => (
+                            <Fragment key={d.id}>
+                              <Item e={d} title={d.percent == null ? `${d.role} - ${d.action}` : `${d.percent}% done - ${d.role}`} />
+                              {d.edits?.length ? <li className="text-[11px] text-muted">Edited by {d.edits.at(-1)!.by} ({d.edits.at(-1)!.role})</li> : null}
+                              {data.can?.dailyEdit && d.report && !["Verified", "Approved", "Not OK"].includes(d.action) && <li><button className={btn} onClick={() => editReport(d)}>Edit report</button></li>}
+                            </Fragment>
+                          ))}</ul>
                         </details>
                       );
                     })}
@@ -282,6 +297,17 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
           </>
         ) : (
           <>
+            {data.can?.raise && !site && (
+              <details className="rounded-lg border border-border p-3">
+                <summary className="cursor-pointer font-semibold">Raise issue</summary>
+                <div className="mt-2 space-y-2">
+                  <input className={input} placeholder="Issue title" {...field("title")} />
+                  {siteStage}
+                  <Capture value={proof} onChange={setProof} />
+                  <button className={main} disabled={!proof || !form.title.trim()} onClick={() => send({ kind: "raise", action: "Raised" })}>Raise</button>
+                </div>
+              </details>
+            )}
             <div className="flex flex-wrap gap-1.5">
               {FILTERS.map((f) => (
                 <button key={f} className={filter === f ? main : btn} onClick={() => setFilter(f)}>

@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { buttonStyles } from "@/components/ui/button";
 import { ACTIONS, SCOPES, type Module, type Role, type Rule } from "@/lib/builder-types";
+import { FlowAccess, FLOW_ACCESS_ROLES } from "./flow-access";
 import { PageAccess } from "./page-access";
 import { check, Err, input, useSave } from "./ui";
 
@@ -15,7 +16,8 @@ type Draft = Pick<Rule, "actions" | "scope" | "fieldAccess">;
 export function Permissions({ modules, roles, rules }: { modules: Module[]; roles: Role[]; rules: Rule[] }) {
   const list = roles.filter((r) => r.type !== "superadmin" && r.active);
   const [role, setRole] = useState(list[0]?.id ?? 0);
-  const type = list.find((r) => r.id === role)?.type;
+  const current = list.find((r) => r.id === role);
+  const type = current?.type;
   return (
     <>
       <PageHeader title="Permissions" description="Choose a role, then choose what it can do." />
@@ -30,6 +32,7 @@ export function Permissions({ modules, roles, rules }: { modules: Module[]; role
       ) : (
         <Matrix key={role} role={role} modules={modules.filter((m) => m.active)} rules={rules.filter((r) => r.role === role)} />
       )}
+      {type && (current.custom || FLOW_ACCESS_ROLES.includes(type)) && <FlowAccess key={`flow-${type}`} role={type} custom={current.custom} />}
       {type && <PageAccess key={type} role={type} />}
     </>
   );

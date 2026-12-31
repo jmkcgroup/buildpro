@@ -31,3 +31,19 @@ export async function savePageRules(role: string, rules: PageRule[]): Promise<{ 
     return { error: e instanceof Error ? e.message : "Could not save." };
   }
 }
+
+// Permissions that can be given as well as taken away: the choice is always stored
+export async function saveFlowRules(role: string, rules: PageRule[]): Promise<{ error?: string }> {
+  try {
+    const saved = await list(role);
+    for (const rule of rules) {
+      const row = saved.find((r) => r.area === rule.area);
+      const data = { code: `${role}:${rule.area}`, role, ...rule };
+      if (row) await send("PUT", `/page-rules/${row.documentId}`, { data });
+      else await send("POST", "/page-rules", { data });
+    }
+    return {};
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not save." };
+  }
+}
