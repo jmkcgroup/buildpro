@@ -10,8 +10,8 @@ const local = (at: string) => new Date(at).toLocaleString("sv-SE").slice(0, 16).
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export async function getGateData(siteId?: string): Promise<{ data: GateData; photos: Record<string, string> }> {
   const sites: any[] = (await send("GET", "/projects?fields[0]=name&fields[1]=slug&pagination[pageSize]=100")).data;
-  const site = sites.find((s) => s.documentId === siteId) ?? sites[0];
-  if (!site) throw new Error("No sites yet.");
+  const site = siteId ? sites.find((s) => s.documentId === siteId) : sites[0];
+  if (!site) throw new Error(siteId ? "Site not found." : "No sites yet.");
 
   const [res, { workers }, { contractors }] = await Promise.all([
     send("GET", `/gate-passes?filters[project][documentId][$eq]=${encodeURIComponent(site.documentId)}&populate[driverPhoto]=true&populate[vehiclePhoto]=true&populate[challanPhoto]=true&populate[materials]=true&populate[worker]=true&sort=inTime:desc&pagination[pageSize]=200`),

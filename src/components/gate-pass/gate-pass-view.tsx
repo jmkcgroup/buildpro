@@ -12,7 +12,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { areaClass, Drawer, Empty, Field, fieldClass, Modal, td, th, tableWrap } from "@/components/stock/ui";
 
-const maskId = (s?: string) => (s ? `XXXX ${s.replace(/\s/g, "").slice(-4)}` : "â€”");
+const maskId = (s?: string) => (s ? `XXXX ${s.replace(/\s/g, "").slice(-4)}` : "—");
 
 // Make the photo a small thumbnail (to save space in browser storage)
 function fileToThumb(file: File, max = 280): Promise<string> {
@@ -59,7 +59,7 @@ function GateForm({ onClose, onSaved }: { onClose: () => void; onSaved: (id: str
   const [passId] = useState(() => `GP-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 4).toUpperCase()}`);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const siteId = f.siteId || sites[0]?.slug || "";
+  const siteId = f.siteId || (sites.length === 1 ? sites[0].slug : ""); // never guess between sites
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   const isMaterial = kind === "material";
@@ -70,7 +70,7 @@ function GateForm({ onClose, onSaved }: { onClose: () => void; onSaved: (id: str
     if (!f.driverName.trim() || !/^[+\d\s-]{8,}$/.test(f.driverMobile.trim())) return setErr(`${isMaterial ? "Driver" : "Visitor"} name and a valid mobile no. are required.`);
     if (isMaterial && !f.vehicleNo.trim()) return setErr("Vehicle number is required.");
     if (!f.verifiedBy.trim()) return setErr("Enter the gate keeper who verified.");
-    if (!siteId) return setErr("Not saved: no site is given to this login.");
+    if (!siteId) return setErr(sites.length ? "Select the site." : "Not saved: no site is given to this login.");
     setBusy(true);
     setErr("");
     const error = await savePass({
@@ -96,7 +96,7 @@ function GateForm({ onClose, onSaved }: { onClose: () => void; onSaved: (id: str
               {(Object.keys(gateKindMeta) as GateKind[]).map((k) => <option key={k} value={k}>{gateKindMeta[k]}</option>)}
             </select>
           </Field>
-          <Field label="Site"><select value={siteId} onChange={set("siteId")} className={fieldClass}>{sites.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}</select></Field>
+          <Field label="Site"><select value={siteId} onChange={set("siteId")} className={fieldClass}><option value="">Select site</option>{sites.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}</select></Field>
           <Field label="In time"><input type="datetime-local" value={f.inTime} onChange={set("inTime")} className={fieldClass} /></Field>
         </div>
 
@@ -151,7 +151,7 @@ function GateForm({ onClose, onSaved }: { onClose: () => void; onSaved: (id: str
           <Field label="Verified by (gate keeper)"><input value={f.verifiedBy} onChange={set("verifiedBy")} className={fieldClass} /></Field>
           <Field label="Remark (optional)"><textarea value={f.remark} onChange={set("remark")} rows={1} className={areaClass} /></Field>
         </div>
-        <p className="text-xs text-muted">{idsGiven > 0 ? `${idsGiven} ID document(s) recorded â€” marked as verified.` : "No ID document number entered â€” pass will be marked â€œdocuments pendingâ€."}</p>
+        <p className="text-xs text-muted">{idsGiven > 0 ? `${idsGiven} ID document(s) recorded — marked as verified.` : "No ID document number entered — pass will be marked “documents pending”."}</p>
         {err && <p className="text-xs text-danger">{err}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={buttonStyles("outline")}>Cancel</button>
@@ -174,16 +174,16 @@ function GateDrawer({ id, onClose }: { id: string; onClose: () => void }) {
 
   const rows: [string, string][] = [
     ["Site", siteName(p.siteId)],
-    ["Company", p.company || "â€”"],
-    ...(p.kind === "material" ? ([["Vehicle", `${p.vehicleNo ?? "â€”"} Â· ${p.vehicleType || "â€”"}`], ["Challan / invoice", p.challan || "â€”"]] as [string, string][]) : [["Purpose", p.purpose || "â€”"] as [string, string]]),
+    ["Company", p.company || "—"],
+    ...(p.kind === "material" ? ([["Vehicle", `${p.vehicleNo ?? "—"} · ${p.vehicleType || "—"}`], ["Challan / invoice", p.challan || "—"]] as [string, string][]) : [["Purpose", p.purpose || "—"] as [string, string]]),
     [p.kind === "material" ? "Driver" : "Visitor", p.driverName],
     ["Mobile", p.driverMobile],
     ["Aadhaar", maskId(p.aadhaar)],
-    ...(p.kind === "material" ? ([["Driving licence", p.licence || "â€”"]] as [string, string][]) : []),
-    ["Company ID card", p.companyCard || "â€”"],
-    ["People came", `${p.peopleCount}${p.peopleNames ? ` Â· ${p.peopleNames}` : ""}`],
+    ...(p.kind === "material" ? ([["Driving licence", p.licence || "—"]] as [string, string][]) : []),
+    ["Company ID card", p.companyCard || "—"],
+    ["People came", `${p.peopleCount}${p.peopleNames ? ` · ${p.peopleNames}` : ""}`],
     ["In time", fmtDT(p.inTime)],
-    ["Out time", p.outTime ? `${fmtDT(p.outTime)} (${duration(p.inTime, p.outTime)} inside)` : "â€”"],
+    ["Out time", p.outTime ? `${fmtDT(p.outTime)} (${duration(p.inTime, p.outTime)} inside)` : "—"],
     ["Verified by", p.verifiedBy],
   ];
 
@@ -214,7 +214,7 @@ function GateDrawer({ id, onClose }: { id: string; onClose: () => void }) {
       {p.materials.length > 0 && (
         <div>
           <p className="mb-2 text-sm font-semibold">Material</p>
-          <ul className="space-y-1 text-sm">{p.materials.map((m, i) => <li key={i} className="rounded-lg bg-surface-muted px-3 py-2">{m.qty} {m.unit} Â· {m.item}</li>)}</ul>
+          <ul className="space-y-1 text-sm">{p.materials.map((m, i) => <li key={i} className="rounded-lg bg-surface-muted px-3 py-2">{m.qty} {m.unit} · {m.item}</li>)}</ul>
         </div>
       )}
       {p.remark && <p className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-muted">{p.remark}</p>}
@@ -276,10 +276,10 @@ export function GatePassView() {
                 {rows.map((p) => (
                   <tr key={p.id} onClick={() => setOpen(p.id)} className="cursor-pointer hover:bg-surface-muted">
                     <td className={td}><p className="font-mono text-xs">{p.id}</p><p className="text-xs text-muted">{gateKindMeta[p.kind]}</p></td>
-                    <td className={td}><p className="font-medium">{p.vehicleNo || p.company || "â€”"}</p><p className="text-xs text-muted">{p.company}{p.vehicleType && ` Â· ${p.vehicleType}`}</p></td>
-                    <td className={td}>{p.driverName}<p className="text-xs text-muted">{p.peopleCount} {p.peopleCount === 1 ? "person" : "people"} Â· {siteName(p.siteId)}</p></td>
-                    <td className={cn(td, "text-muted")}>{p.materials.map((m) => `${m.qty} ${m.unit} ${m.item}`).join(", ") || "â€”"}</td>
-                    <td className={cn(td, "tabular-nums")}>{fmtDT(p.inTime)}<p className="text-xs text-muted">{p.outTime ? fmtDT(p.outTime) : "â€”"}</p></td>
+                    <td className={td}><p className="font-medium">{p.vehicleNo || p.company || "—"}</p><p className="text-xs text-muted">{p.company}{p.vehicleType && ` · ${p.vehicleType}`}</p></td>
+                    <td className={td}>{p.driverName}<p className="text-xs text-muted">{p.peopleCount} {p.peopleCount === 1 ? "person" : "people"} · {siteName(p.siteId)}</p></td>
+                    <td className={cn(td, "text-muted")}>{p.materials.map((m) => `${m.qty} ${m.unit} ${m.item}`).join(", ") || "—"}</td>
+                    <td className={cn(td, "tabular-nums")}>{fmtDT(p.inTime)}<p className="text-xs text-muted">{p.outTime ? fmtDT(p.outTime) : "—"}</p></td>
                     <td className={td}>
                       <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", gateStatusMeta[p.status].badge)}>{gateStatusMeta[p.status].label}</span>
                       {!p.verified && <p className="mt-1 text-[11px] text-warning">Docs pending</p>}

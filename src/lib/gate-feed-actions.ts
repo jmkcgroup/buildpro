@@ -102,16 +102,17 @@ export async function gateCommand(type: string, c: Record<string, any>): Promise
       await call(`${path}/${enc(String(c.id).replace(/^S:/, ""))}`, "PUT", type === "gate:expect" ? { state: "cancelled" } : { inactive: true });
       return true;
     }
-    const sites = await list("/projects?fields[0]=name");
+    const sites = await list("/projects?fields[0]=name&fields[1]=slug");
     if (!sites.length) return false;
     const by = text(c.by, 60);
     if (type === "gate:expect") {
       const name = text(c.name, 80), day = text(c.day, 10), time = text(c.time, 5);
-      if (!name || !day) return false;
+      const site = sites.length === 1 ? sites[0] : sites.find((s) => s.slug === c.siteSlug);
+      if (!name || !day || !site) return false;
       // "Try again" must not add the same visitor twice
       const same = await list(`${path}?filters[name][$eq]=${enc(name)}&filters[day][$eq]=${day}&filters[state][$eq]=waiting`);
       if (same.length) return true;
-      await call(path, "POST", { project: sites[0].documentId, name, day, time: time ? `${time}:00.000` : null, company: text(c.company, 80), mobile: text(c.mobile, 20), meet: text(c.meet, 60), purpose: text(c.purpose, 120), by, state: "waiting" });
+      await call(path, "POST", { project: site.documentId, name, day, time: time ? `${time}:00.000` : null, company: text(c.company, 80), mobile: text(c.mobile, 20), meet: text(c.meet, 60), purpose: text(c.purpose, 120), by, state: "waiting" });
       return true;
     }
     const data = { name: text(c.name, 80), mobile: text(c.mobile, 20), vehicleNo: text(c.vehicleNo, 20).toUpperCase(), reason: text(c.reason, 200), by, at: new Date().toISOString() };

@@ -198,6 +198,7 @@ function BlockDetail({ project, block, onBack }: { project: Project; block: Bloc
               stages={stages}
               current={block.stage}
               onMove={(at) =>
+                confirm(`Change the stage of ${block.name}? This is saved for everyone.`) &&
                 updateSiteItem("blocks", project.id, {
                   ...block,
                   stage: at >= stages.length ? COMPLETED : stages[at],

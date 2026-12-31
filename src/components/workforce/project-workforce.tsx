@@ -15,9 +15,12 @@ import { AttendanceTable } from "./attendance-table";
 import { DateRangeFilter } from "./date-range-filter";
 import { buildAttendance, inRange, isSingleDay, rangeLabel, resolveRange, summarize } from "@/lib/attendance";
 
-export function ProjectWorkforce({ project, saved, assignments, replacements }: { project: Project; saved: Worker[]; assignments: Assignment[]; replacements: ReplacementRequest[] }) {
+export function ProjectWorkforce({ project, saved, assignments: assigned, replacements }: { project: Project; saved: Worker[]; assignments: Assignment[]; replacements: ReplacementRequest[] }) {
   const workers = useSiteItems<Worker>("workforce", project.id, saved);
   const editMode = useEditMode();
+  // the site's own contractor list, the same one the Contractors tab shows
+  const linked = useSiteItems<{ id: string; behindSchedule?: boolean }>("contractors", project.id, []);
+  const assignments = [...assigned, ...linked.filter((c) => !assigned.some((a) => a.contractorId === c.id)).map((c) => ({ projectId: project.id, contractorId: c.id, behindSchedule: !!c.behindSchedule }))];
 
   const [range, setRange] = useState(() => resolveRange("today", project.id));
   const all = useMemo(() => buildAttendance(workers), [workers]);

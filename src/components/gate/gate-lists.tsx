@@ -18,7 +18,7 @@ export async function GateLists({ project, day, error }: { project?: string; day
   let site = project ?? "";
   try {
     sites = (await send("GET", `/projects?fields[0]=name&${PAGE}`)).data;
-    site ||= sites[0]?.documentId ?? "";
+    if (!site && sites.length === 1) site = sites[0].documentId;
     if (site) {
       const bySite = `filters[project][documentId][$eq]=${encodeURIComponent(site)}&${PAGE}`;
       [visitors, blocked] = await Promise.all([
@@ -39,6 +39,7 @@ export async function GateLists({ project, day, error }: { project?: string; day
       {failed && <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{failed}</p>}
       <form className="flex flex-wrap gap-2">
         <select name="project" aria-label="Site" defaultValue={site} className={fieldClass}>
+          {sites.length !== 1 && <option value="">Select site</option>}
           {sites.map((s) => <option key={s.documentId} value={s.documentId}>{s.name}</option>)}
         </select>
         {input("day", "Day", { type: "date", defaultValue: date })}

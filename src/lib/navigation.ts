@@ -95,7 +95,7 @@ export type FlatNavItem = { label: string; href: string; icon: LucideIcon; group
 export const flatNavigation: FlatNavItem[] = navigation.flatMap((group) =>
   group.items.flatMap((item) =>
     item.children
-      ? item.children.map((child) => ({ ...child, group: `${group.title} â€º ${item.label}` }))
+      ? item.children.map((child) => ({ ...child, group: `${group.title} › ${item.label}` }))
       : [{ label: item.label, href: item.href, icon: item.icon, group: group.title }],
   ),
 );

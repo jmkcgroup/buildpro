@@ -159,7 +159,7 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
   const field = (k: keyof typeof form) => ({ value: form[k], onChange: (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value }) });
 
   async function send(body: object) {
-    const res = await fetch("/api/flow", { method: "POST", body: JSON.stringify({ ...form, site: form.site || sites[0], role, proof, requestId, ...body }) }).catch(() => null);
+    const res = await fetch("/api/flow", { method: "POST", body: JSON.stringify({ ...form, site: form.site || (sites.length === 1 ? sites[0] : ""), role, proof, requestId, ...body }) }).catch(() => null);
     if (!res) return setMsg("Not saved: could not reach the server. Press the button again to try again.");
     if (!res.ok) return setMsg((await res.json().catch(() => null))?.error ?? "Could not save.");
     reset();
@@ -170,7 +170,7 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
 
   const siteStage = (
     <div className="grid grid-cols-2 gap-2">
-      <select className={input} {...field("site")}>{sites.map((s) => <option key={s}>{s}</option>)}</select>
+      <select className={input} {...field("site")}>{sites.length !== 1 && <option value="">Select site</option>}{sites.map((s) => <option key={s}>{s}</option>)}</select>
       <select className={input} {...field("stage")}>{Object.keys(STAGES).map((s) => <option key={s}>{s}</option>)}</select>
     </div>
   );
@@ -232,7 +232,7 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
             )}
             <p className="font-semibold">All stages & steps - full history</p>
             {Object.entries(STAGES).map(([stage, steps]) => {
-              const list = data.daily.filter((d) => d.site === (form.site || sites[0]) && d.stage === stage);
+              const list = data.daily.filter((d) => d.site === (form.site || (sites.length === 1 ? sites[0] : "")) && d.stage === stage);
               return (
                 <details key={stage} className="rounded-lg border border-border p-3">
                   <summary className="cursor-pointer font-semibold">{stage} <span className="text-xs font-normal text-muted">({list.length} updates)</span></summary>

@@ -169,30 +169,65 @@ export async function getSiteItems(kind: ServerKind, slug: string): Promise<Row[
     }));
   }
   // team rows are identified by the member's name, contractor rows by the contractor's id
-  if (kind === "team") return (await teamOf(slug)).filter((t) => t.member).map((t) => ({ id: t.member.name, name: t.member.name, role: t.role ?? "" }));
+  if (kind === "team") {
+    const rows = (await teamOf(slug)).filter((t) => t.member).map((t) => ({ id: t.member.name as string, name: t.member.name as string, role: (t.role ?? "") as string }));
+    const manager = str((await project(slug)).manager);
+    return manager && !rows.some((r) => r.name === manager) ? [{ id: manager, name: manager, role: "Project Manager" }, ...rows] : rows;
+  }
   const behind = new Map((await assignmentsOf(slug)).map((a) => [a.contractor?.documentId, !!a.behindSchedule]));
   return ((await project(slug)).contractors ?? []).map((c: any) => ({ id: c.documentId, contractorId: c.documentId, behindSchedule: behind.get(c.documentId) ?? false }));
 }
 
-async function createStages(block: string, names: string[]) {
-  for (const [order, name] of names.entries()) await create("/stages", { name, order, progress: 0, block, activities: [] });
+// Stage Templates hold the stage names; these are the standard activities of the main stages
+const ACTIVITIES: Record<string, string[]> = {
+  RCC: ["Excavation & footing", "Columns", "Beams", "Slabs", "Curing"],
+  "Floor Finishing": ["Screeding", "Tiling", "Grouting & levelling", "Skirting", "Polishing"],
+  Electricals: ["Conduit laying", "Wiring", "DB installation", "Earthing", "Testing"],
+  "Interior & Services": ["Plumbing", "False ceiling", "Painting", "Fixtures", "Fire safety"],
+  Handover: ["Snag list", "Final cleaning", "Documentation & NOC", "Client walkthrough", "Key handover"],
+};
+const activitiesOf = (stage: string) => (ACTIVITIES[stage] ?? []).map((name) => ({ name, done: false }));
+
+export type Schedule = { start: string | null; target: string | null; milestones: Record<string, string> };
+
+// A stage ends on its milestone date; stages without one share the time up to the next milestone or the target date
+function stageDates(names: string[], { start, target, milestones }: Schedule) {
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const ends = names.map((n) => (milestones[n] ? Date.parse(milestones[n]) : NaN));
+  if (target && ends.length && Number.isNaN(ends[ends.length - 1])) ends[ends.length - 1] = Date.parse(target);
+  let from = start ? Date.parse(start) : NaN;
+  return names.map((_, i) => {
+    let to = ends[i];
+    if (Number.isNaN(to)) {
+      const next = ends.findIndex((e, k) => k > i && !Number.isNaN(e));
+      if (next > 0 && !Number.isNaN(from)) to = from + Math.max(ends[next] - from, 0) / (next - i + 1);
+    }
+    const dates = { plannedStart: Number.isNaN(from) ? null : day(from), plannedEnd: Number.isNaN(to) ? null : day(to) };
+    from = to;
+    return dates;
+  });
 }
 
-async function saveBlock(slug: string, item: Row) {
+async function createStages(block: string, names: string[], schedule?: Schedule) {
+  const dates = schedule ? stageDates(names, schedule) : [];
+  for (const [order, name] of names.entries()) await create("/stages", { name, order, progress: 0, block, activities: activitiesOf(name), ...dates[order] });
+}
+
+async function saveBlock(slug: string, item: Row, schedule?: Schedule) {
   const blocks = await blocksOf(slug);
   const old = blocks.find((b) => b.documentId === item.id);
   const data = { name: str(item.name), blockType: str(item.type), floors: Number(item.floors) || 0 };
   const names: string[] = item.stages ?? [];
   if (!old) {
     const made = await create("/blocks", { ...data, order: blocks.length, project: (await project(slug)).documentId });
-    return createStages(made.documentId, names);
+    return createStages(made.documentId, names, schedule ?? (await siteSchedule(slug)));
   }
   await update("/blocks", old.documentId, data);
   const stages = inOrder(old.stages ?? []);
   // type changed: the block gets the new type's stages
   if (stages.map((s) => s.name).join("\n") !== names.join("\n")) {
     for (const s of stages) await remove("/stages", s.documentId);
-    return createStages(old.documentId, names);
+    return createStages(old.documentId, names, await siteSchedule(slug));
   }
   // stage moved: earlier stages are done, later ones not started
   const at = item.stage === COMPLETED ? stages.length : Math.max(names.indexOf(item.stage), 0);
@@ -202,6 +237,11 @@ async function saveBlock(slug: string, item: Row) {
     const activities = (s.activities ?? []).map(({ name, start, end, reason }: any) => ({ name, start, end, reason, done: progress === 100 }));
     await update("/stages", s.documentId, { progress, activities });
   }
+}
+
+async function siteSchedule(slug: string): Promise<Schedule> {
+  const p = await project(slug);
+  return { start: p.startDate, target: p.targetDate, milestones: p.plan?.plan?.milestones ?? {} };
 }
 
 async function saveZone(slug: string, item: Row) {
@@ -302,8 +342,19 @@ export async function saveSite(slug: string | null, input: SiteInput): Promise<R
       startDate: input.startDate || null, targetDate: input.targetDate || null,
       budgetCr: input.budgetCr ? Number(input.budgetCr) : null, plan: input.extras,
     };
-    if (id) await update("/projects", (await project(id)).documentId, data);
-    else {
+    if (id) {
+      const before = await siteSchedule(id);
+      await update("/projects", (await project(id)).documentId, data);
+      const after = await siteSchedule(id);
+      // the form's dates were changed: the planned dates of the stages follow them (progress is not touched)
+      if (JSON.stringify(before) !== JSON.stringify(after)) {
+        for (const b of await blocksOf(id)) {
+          const stages = inOrder(b.stages ?? []);
+          const dates = stageDates(stages.map((s) => s.name), after);
+          for (const [i, s] of stages.entries()) await update("/stages", s.documentId, dates[i]);
+        }
+      }
+    } else {
       const taken = new Set((await list("/projects?fields[0]=slug")).map((p) => p.slug));
       const base = slugify(data.name);
       let next = base === "new" ? "new-site" : base;
@@ -311,7 +362,9 @@ export async function saveSite(slug: string | null, input: SiteInput): Promise<R
       await create("/projects", { ...data, slug: next });
       id = next;
       const [type] = await list("/block-types?filters[name][$eq]=Block");
-      for (const b of input.blocks) await saveBlock(next, { id: "", name: b.name, type: "Block", floors: b.floors, stages: type?.stages ?? [] });
+      const schedule = await siteSchedule(next);
+      // a site always has at least one block, so that it has stages
+      for (const b of input.blocks.length ? input.blocks : [{ name: "Block A", floors: 0 }]) await saveBlock(next, { id: "", name: b.name, type: "Block", floors: b.floors, stages: type?.stages ?? [] }, schedule);
     }
     await setContractors(id, input.contractorIds);
     await linkFiles(id, (input.extras as { docs?: { category: string; name: string }[] }).docs ?? []);
