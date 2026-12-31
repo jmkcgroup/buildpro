@@ -11,9 +11,11 @@ const ROWS = [
   { area: "flow-daily", name: "Daily report", add: ["contractor"], edit: ["contractor"] as string[] | null },
   { area: "flow-raise", name: "Raise issue", add: ["quality-engineer", "safety-engineer"], edit: null },
 ];
-export const FLOW_ACCESS_ROLES = ["project-manager", "assistant-pm", "senior-engineer", "junior-engineer", "supervisor", "quality-engineer", "safety-engineer", "contractor"];
+export const FLOW_ACCESS_ROLES = ["project-manager", "assistant-pm", "senior-engineer", "junior-engineer", "supervisor", "quality-engineer", "safety-engineer", "contractor", "store-keeper", "accountant", "gatekeeper"];
+// these (and roles made from Login Roles) also need View, everything is off until ticked
+export const OPT_IN_ROLES = ["store-keeper", "accountant", "gatekeeper"];
 
-// custom: a role made from Login Roles, which also needs View to see these in its dashboard
+// custom: this role also needs View to see these in its dashboard
 export function FlowAccess({ role, custom }: { role: string; custom?: boolean }) {
   const [draft, setDraft] = useState<PageRule[] | null>(null);
   const [error, setError] = useState("");

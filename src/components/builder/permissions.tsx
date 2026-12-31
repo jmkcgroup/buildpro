@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { buttonStyles } from "@/components/ui/button";
 import { ACTIONS, SCOPES, type Module, type Role, type Rule } from "@/lib/builder-types";
-import { FlowAccess, FLOW_ACCESS_ROLES } from "./flow-access";
+import { FlowAccess, FLOW_ACCESS_ROLES, OPT_IN_ROLES } from "./flow-access";
 import { PageAccess } from "./page-access";
 import { check, Err, input, useSave } from "./ui";
 
@@ -32,7 +32,7 @@ export function Permissions({ modules, roles, rules }: { modules: Module[]; role
       ) : (
         <Matrix key={role} role={role} modules={modules.filter((m) => m.active)} rules={rules.filter((r) => r.role === role)} />
       )}
-      {type && (current.custom || FLOW_ACCESS_ROLES.includes(type)) && <FlowAccess key={`flow-${type}`} role={type} custom={current.custom} />}
+      {type && (current.custom || FLOW_ACCESS_ROLES.includes(type)) && <FlowAccess key={`flow-${type}`} role={type} custom={current.custom || OPT_IN_ROLES.includes(type)} />}
       {type && <PageAccess key={type} role={type} />}
     </>
   );

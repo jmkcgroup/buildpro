@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getConfig } from "@/lib/builder";
 import { RoleShell } from "@/components/builder/role-shell";
-import { FlowPanel } from "@/components/flow-panel";
+import { GrantedFlow } from "@/components/granted-flow";
 
 // Only for roles made from the UI. Everything here comes from what the server allows this user.
 export default async function RoleLayout({ children }: { children: React.ReactNode }) {
@@ -11,7 +11,7 @@ export default async function RoleLayout({ children }: { children: React.ReactNo
   return (
     <RoleShell name={config.user.fullName} role={config.user.role} modules={config.modules.map((m) => ({ key: m.key, name: m.name }))}>
       {children}
-      <FlowPanel roles={[config.user.role]} />
+      <GrantedFlow role={config.user.role} />
     </RoleShell>
   );
 }

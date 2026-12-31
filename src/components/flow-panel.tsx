@@ -139,6 +139,7 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
   const [proof, setProof] = useState<Proof | null>(null);
   const [msg, setMsg] = useState("");
   const [choice, setChoice] = useState("");
+  const [editing, setEditing] = useState<{ report: string; percent: string; remark: string } | null>(null);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
 
   const sites = data.sites ?? []; // this login's sites, sent by the backend
@@ -160,27 +161,24 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
 
   async function send(body: object) {
     const res = await fetch("/api/flow", { method: "POST", body: JSON.stringify({ ...form, site: form.site || (sites.length === 1 ? sites[0] : ""), role, proof, requestId, ...body }) }).catch(() => null);
-    if (!res) return setMsg("Not saved: could not reach the server. Press the button again to try again.");
-    if (!res.ok) return setMsg((await res.json().catch(() => null))?.error ?? "Could not save.");
+    if (!res) { setMsg("Not saved: could not reach the server. Press the button again to try again."); return false; }
+    if (!res.ok) { setMsg((await res.json().catch(() => null))?.error ?? "Could not save."); return false; }
     reset();
     setRequestId(crypto.randomUUID());
     load();
     window.dispatchEvent(new Event("flow-saved"));
+    return true;
   }
 
   // a correction needs no new photo; the earlier words are kept by the backend
-  function editReport(d: Daily) {
-    const percent = prompt("Work done %", String(d.percent ?? ""));
-    if (percent === null) return;
-    const remark = prompt("Remark", d.remark);
-    if (remark === null) return;
-    send({ kind: "daily-edit", report: d.report, percent, remark });
+  async function saveEdit() {
+    if (editing && (await send({ kind: "daily-edit", ...editing }))) setEditing(null);
   }
 
   const siteStage = (
     <div className="grid grid-cols-2 gap-2">
       <select className={input} {...field("site")}>{sites.length !== 1 && <option value="">Select site</option>}{sites.map((s) => <option key={s}>{s}</option>)}</select>
-      <select className={input} {...field("stage")}>{Object.keys(STAGES).map((s) => <option key={s}>{s}</option>)}</select>
+      <select className={input} value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value, activity: "" })}>{Object.keys(STAGES).map((s) => <option key={s}>{s}</option>)}</select>
     </div>
   );
   const issues = site ? data.issues.filter((i) => i.site.startsWith(site)) : data.issues;
@@ -231,8 +229,10 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
             {data.can?.dailyAdd && (
               <div className="space-y-2 rounded-lg border border-border p-3">
                 <p className="font-semibold">Today&apos;s work update · {form.stage}</p>
-                <input className={input} placeholder="Step (e.g. Columns)" list="flow-steps" {...field("activity")} />
-                <datalist id="flow-steps">{STAGES[form.stage].map((s) => <option key={s} value={s} />)}</datalist>
+                <select aria-label="Step" className={input} {...field("activity")}>
+                  <option value="">Select step</option>
+                  {STAGES[form.stage].map((s) => <option key={s}>{s}</option>)}
+                </select>
                 <input className={input} type="number" min={0} max={100} placeholder="Work done %" {...field("percent")} />
                 <input className={input} placeholder="Remark" {...field("remark")} />
                 <Capture value={proof} onChange={setProof} />
@@ -250,13 +250,27 @@ export function FlowPanel({ roles, inline, site }: { roles: string[]; inline?: b
                       const history = list.filter((d) => d.activity === step); // newest first
                       return (
                         <details key={step} className="rounded-lg bg-surface-muted p-2">
-                          <summary className="cursor-pointer">{step} <span className="text-xs text-muted">· {history.length ? `${history.find((d) => d.percent != null)?.percent ?? "-"}% done · ${history.length} updates` : "no update yet"}</span></summary>
+                          <summary className="cursor-pointer">{step} <span className="text-xs text-muted">· {history.length ? `${history.some((d) => d.percent != null) ? `${history.find((d) => d.percent != null)!.percent}% done · ` : ""}${history.length} updates` : "no update yet"}</span></summary>
                           {/* media is loaded only when the step is opened (images lazy, video metadata) */}
                           <ul className="mt-2 space-y-3">{history.map((d) => (
                             <Fragment key={d.id}>
                               <Item e={d} title={d.percent == null ? `${d.role} - ${d.action}` : `${d.percent}% done - ${d.role}`} />
                               {d.edits?.length ? <li className="text-[11px] text-muted">Edited by {d.edits.at(-1)!.by} ({d.edits.at(-1)!.role})</li> : null}
-                              {data.can?.dailyEdit && d.report && !["Verified", "Approved", "Not OK"].includes(d.action) && <li><button className={btn} onClick={() => editReport(d)}>Edit report</button></li>}
+                              {data.can?.dailyEdit && d.report && !["Verified", "Approved", "Not OK"].includes(d.action) && (editing?.report === d.report ? (
+                                <li className="space-y-2 rounded-lg border border-border bg-surface p-3">
+                                  <label className="block text-xs font-semibold">Work done %
+                                    <input className={`${input} mt-1 font-normal`} type="number" min={0} max={100} value={editing.percent} onChange={(e) => setEditing({ ...editing, percent: e.target.value })} />
+                                  </label>
+                                  <label className="block text-xs font-semibold">Remark
+                                    <input className={`${input} mt-1 font-normal`} value={editing.remark} onChange={(e) => setEditing({ ...editing, remark: e.target.value })} />
+                                  </label>
+                                  {msg && <p className="text-xs text-danger">{msg}</p>}
+                                  <div className="flex gap-2">
+                                    <button type="button" className={main} onClick={saveEdit}>Save</button>
+                                    <button type="button" className={btn} onClick={() => { setEditing(null); setMsg(""); }}>Cancel</button>
+                                  </div>
+                                </li>
+                              ) : <li><button className={btn} onClick={() => { setMsg(""); setEditing({ report: d.report!, percent: String(d.percent ?? ""), remark: d.remark }); }}>Edit report</button></li>)}
                             </Fragment>
                           ))}</ul>
                         </details>
